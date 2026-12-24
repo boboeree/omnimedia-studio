@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniMedia Studio · 声浪工坊 — 反同质化自媒体全链路创作中台</title>
+  <meta name="description" content="融合 AIHOT 精选情报流、全网热点雷达、反同质化拆解、视频去水印采集、神经网络配音混剪、微信公众号内联排版与四平台合规一键分发的一站式创作者工作台。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E34D1C'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36' fill='%23FFFFFF' font-family='serif'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles/index.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Left Sidebar Rail -->
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">声</div>
+        <div>
+          <div class="brand-name">声浪工坊</div>
+          <div class="brand-sub">OMNIMEDIA STUDIO</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button id="nav-aihot" class="nav-item active" data-view="aihot">
+          <span class="nav-idx">01</span>
+          <span class="nav-text">AI 情报流 (AIHOT)</span>
+        </button>
+        <button id="nav-radar" class="nav-item" data-view="radar">
+          <span class="nav-idx">02</span>
+          <span class="nav-text">全网热点雷达</span>
+        </button>
+        <button id="nav-extractor" class="nav-item" data-view="extractor">
+          <span class="nav-idx">03</span>
+          <span class="nav-text">爬视频与去水印</span>
+        </button>
+        <button id="nav-wechat" class="nav-item" data-view="wechat">
+          <span class="nav-idx">04</span>
+          <span class="nav-text">公众号图文工坊</span>
+        </button>
+        <button id="nav-video" class="nav-item" data-view="video">
+          <span class="nav-idx">05</span>
+          <span class="nav-text">AI 视频制片厂</span>
+        </button>
+        <button id="nav-publish" class="nav-item" data-view="publish">
+          <span class="nav-idx">06</span>
+          <span class="nav-text">四端合规与分发</span>
+        </button>
+        <button id="nav-settings" class="nav-item" data-view="settings">
+          <span class="nav-idx">07</span>
+          <span class="nav-text">开源蓝图与设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-stats">
+        <div class="stat-row"><span>AI 精选情报</span><strong id="stat-ai-selected">0</strong></div>
+        <div class="stat-row"><span>全网热榜条数</span><strong id="stat-trends">0</strong></div>
+        <div class="stat-row"><span>素材库视频</span><strong id="stat-assets">0</strong></div>
+        <div class="stat-row"><span>图文 / 视频成片</span><strong id="stat-outputs">0 / 0</strong></div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-canvas">
+      <header class="topbar">
+        <div class="topbar-context">
+          <span class="context-label">当前创作选题</span>
+          <span id="active-topic-label" class="context-topic">点击任意 AIHOT 情报或全网热点锁定选题</span>
+          <span id="active-angle-tag" class="tag-chip">反共识逆向拆解</span>
+        </div>
+        <div id="toast-bar" class="toast-bar" role="status" aria-live="polite"></div>
+      </header>
+
+      <!-- VIEW 01: AIHOT AI Intelligence Feed -->
+      <section id="view-aihot" class="view active">
+        <div class="view-header">
+          <div>
+            <h1>AI 情报流与每日精选日报</h1>
+            <p class="lead">复刻数字生命卡兹克 <code>AIHOT</code> 六步管线：直连一手官方信源、双次独立评分与 T1(60)/T2(76) 分级门槛、事件聚簇与一键成刊。</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-refresh-aihot" class="btn btn-secondary">抓取最新信源</button>
+            <button id="btn-compile-digest" class="btn btn-primary">一键生成今日 AI 日报</button>
+            <button id="btn-toggle-sources" class="btn btn-ghost">管理信源</button>
+          </div>
+        </div>
+
+        <!-- Source Manager Drawer (hidden by default) -->
+        <div id="aihot-sources-panel" class="panel hidden">
+          <div class="panel-head">
+            <h2>信源池管理（T1 官方一手门槛 60 分 · T2 媒体/研究者门槛 76 分）</h2>
+          </div>
+          <form id="form-add-source" class="inline-form">
+            <input id="input-src-name" type="text" placeholder="信源名称，例如 Latent Space" required />
+            <input id="input-src-url" type="url" placeholder="RSS / Atom / JSON Feed URL" required />
+            <select id="select-src-kind">
+              <option value="rss">RSS 2.0</option>
+              <option value="atom">Atom</option>
+              <option value="json">JSON</option>
+            </select>
+            <select id="select-src-tier">
+              <option value="T1">T1 一手 (60分)</option>
+              <option value="T2" selected>T2 媒体/个人 (76分)</option>
+            </select>
+            <button id="btn-add-source" type="submit" class="btn btn-primary">添加信源</button>
+          </form>
+          <div id="aihot-sources-list" class="sources-grid"></div>
+        </div>
+
+        <!-- Digest Preview Card -->
+        <div id="aihot-digest-panel" class="panel digest-card hidden">
+          <div class="panel-head">
+            <div>
+              <span class="kicker">AIHOT 成刊预览</span>
+              <h2 id="digest-title">AI 前沿精选日报</h2>
+              <p id="digest-lead" class="muted"></p>
+            </div>
+            <div class="btn-group">
+              <button id="btn-digest-to-article" class="btn btn-primary">一键转公众号早报</button>
+              <button id="btn-digest-to-video" class="btn btn-secondary">一键转 60 秒早报视频</button>
+            </div>
+          </div>
+          <div id="digest-body" class="digest-sections"></div>
+        </div>
+
+        <!-- Hot Clusters Strip -->
+        <div class="section-block">
+          <div class="section-title-row">
+            <h2>当前 AI 热点事件簇（按独立信源数加权）</h2>
+            <span class="muted small">同一事件多源聚簇，拒绝重复刷屏</span>
+          </div>
+          <div id="aihot-clusters-grid" class="clusters-grid"></div>
+        </div>
+
+        <!-- Filtered AI Feed -->
+        <div class="section-block">
+          <div class="filter-bar">
+            <div class="tab-pills" id="aihot-cat-tabs">
+              <button class="pill active" data-cat="all">全部</button>
+              <button class="pill" data-cat="ai-models">模型</button>
+              <button class="pill" data-cat="ai-products">产品</button>
+              <button class="pill" data-cat="paper">论文</button>
+              <button class="pill" data-cat="industry">行业</button>
+              <button class="pill" data-cat="tip">教程</button>
+              <button class="pill" data-cat="opinion">观点</button>
+            </div>
+            <label class="toggle-check">
+              <input id="chk-aihot-selected" type="checkbox" checked />
+              <span>仅看双评过门槛精选</span>
+            </label>
+          </div>
+          <div id="aihot-items-list" class="editorial-feed"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 02: Trend Radar & Anti-Homogenization -->
+      <section id="view-radar" class="view">
+        <div class="view-header">
+          <div>
+            <h1>全网热点雷达与反同质化破局</h1>
+            <p class="lead">直连抖音、B站、知乎、头条、百度、V2EX、Hacker News 七大热榜，结合横纵分析法拆解爆款并强迫输出差异化视角。</p>
+          </div>
+          <div class="btn-group">
+            <input id="input-radar-search" type="text" class="search-input" placeholder="搜索热点或对标关键词…" />
+            <button id="btn-search-benchmarks" class="btn btn-secondary">找对标爆款</button>
+            <button id="btn-refresh-trends" class="btn btn-primary">刷新七大热榜</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="tab-pills" id="radar-platform-tabs">
+            <button class="pill active" data-platform="all">全部平台</button>
+            <button class="pill" data-platform="douyin">抖音热搜</button>
+            <button class="pill" data-platform="bilibili">B站热门</button>
+            <button class="pill" data-platform="zhihu">知乎热榜</button>
+            <button class="pill" data-platform="toutiao">今日头条</button>
+            <button class="pill" data-platform="baidu">百度热搜</button>
+            <button class="pill" data-platform="v2ex">V2EX</button>
+            <button class="pill" data-platform="hackernews">Hacker News</button>
+          </div>
+        </div>
+
+        <div class="split-radar">
+          <div id="trends-list" class="trends-table"></div>
+          <aside class="panel ideation-box">
+            <div class="panel-head">
+              <h2>反同质化 4 视角拆解台</h2>
+              <button id="btn-analyze-topic" class="btn btn-secondary btn-sm">重新拆解</button>
+            </div>
+            <div id="ideation-result">
+              <p class="muted">点击左侧任意热点或 AIHOT 情报，系统将预警大众跟风雷区，并生成 4 套高辨识度破局切口。</p>
+            </div>
+            <hr class="divider" />
+            <div id="benchmarks-result">
+              <h3>B站对标爆款（支持一键去水印采集）</h3>
+              <div id="benchmarks-list" class="bench-list"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 03: Video Extractor & Dewatermarking Lab -->
+      <section id="view-extractor" class="view">
+        <div class="view-header">
+          <div>
+            <h1>跨平台爬视频与 FFmpeg 双层去水印</h1>
+            <p class="lead">支持 B站 BV 号/链接原生无水印 MP4 流提取、抖音口令解析、`yt-dlp` 通用下载与本地上传，叠加 FFmpeg `delogo` 角落去水印与防查重处理。</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="extract-bar">
+            <input id="input-extract-url" type="text" placeholder="粘贴 B站视频链接 / BV号，或抖音分享口令…" />
+            <button id="btn-extract-video" class="btn btn-primary">解析提取无水印视频</button>
+            <label class="btn btn-secondary file-btn">
+              上传本地视频
+              <input id="input-upload-video" type="file" accept="video/*" hidden />
+            </label>
+          </div>
+          <div class="quick-picks">
+            <span class="muted small">当前 B站热门对标快选：</span>
+            <div id="bili-quick-chips" class="chip-row"></div>
+          </div>
+        </div>
+
+        <div class="split-two">
+          <div class="panel">
+            <h2>FFmpeg 像素级去水印与原创去重工台</h2>
+            <div class="form-grid">
+              <label>
+                <span>选择待处理素材</span>
+                <select id="select-dewm-asset"></select>
+              </label>
+              <label>
+                <span>水印抹除位置 (delogo)</span>
+                <select id="select-dewm-region">
+                  <option value="top_right">右上角台标/ID</option>
+                  <option value="bottom_right">右下角平台水印</option>
+                  <option value="top_left">左上角角标</option>
+                  <option value="bottom_left">左下角字幕/水印</option>
+                </select>
+              </label>
+              <label>
+                <span>防查重变速倍率</span>
+                <select id="select-dewm-speed">
+                  <option value="1.00">1.00× 原速</option>
+                  <option value="1.02" selected>1.02× 轻度去重（推荐）</option>
+                  <option value="1.05">1.05× 快节奏</option>
+                </select>
+              </label>
+            </div>
+            <div class="check-row">
+              <label class="toggle-check"><input id="chk-dewm-crop" type="checkbox" /> <span>裁除边缘黑边水印</span></label>
+              <label class="toggle-check"><input id="chk-dewm-flip" type="checkbox" /> <span>水平镜像翻转</span></label>
+              <label class="toggle-check"><input id="chk-dewm-color" type="checkbox" checked /> <span>微调对比度与饱和度</span></label>
+            </div>
+            <button id="btn-dewatermark" class="btn btn-primary">执行 FFmpeg 去水印并入库</button>
+            <div id="dewm-status" class="status-note"></div>
+          </div>
+
+          <div class="monitor-card">
+            <div class="monitor-head">
+              <span id="asset-monitor-title">素材监视器</span>
+              <span id="asset-monitor-meta" class="mono small">待选择</span>
+            </div>
+            <video id="asset-preview-player" controls playsinline class="monitor-video"></video>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <h2>本地素材库（可直接绑定进 AI 视频制片厂作为真实 B-Roll）</h2>
+          <div id="assets-grid" class="assets-grid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 04: WeChat Official Account Studio -->
+      <section id="view-wechat" class="view">
+        <div class="view-header">
+          <div>
+            <h1>微信公众号深度图文与内联排版工坊</h1>
+            <p class="lead">内置 <code>khazix-writer</code> 去 AI 味禁忌词检测 + 4 套 100% 内联 CSS 社论主题，一键生成 900×383 首图并富文本直贴公众号后台。</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-clean-cliches" class="btn btn-secondary">净化 AI 套话</button>
+            <button id="btn-gen-wechat-cover" class="btn btn-secondary">重绘 2.35:1 首图</button>
+            <button id="btn-copy-wechat" class="btn btn-primary">一键复制富文本贴公众号</button>
+          </div>
+        </div>
+
+        <div class="panel toolbar-row">
+          <input id="input-article-topic" type="text" placeholder="输入文章选题，或从热点雷达/AIHOT 自动带入…" />
+          <select id="select-article-angle">
+            <option value="contrarian">反共识逆向拆解</option>
+            <option value="playbook">一线实操避坑 SOP</option>
+            <option value="cross_domain">跨界降维类比</option>
+            <option value="micro_case">微观算账与个体叙事</option>
+          </select>
+          <select id="select-wechat-theme">
+            <option value="vermilion_editorial">赤金社论（推荐）</option>
+            <option value="emerald_biz">翡翠商业</option>
+            <option value="warm_essay">暖阳人文</option>
+            <option value="swiss_minimal">瑞士极简</option>
+          </select>
+          <button id="btn-generate-article" class="btn btn-primary">AI 生成深度长文</button>
+        </div>
+
+        <div class="split-wechat">
+          <div class="panel editor-pane">
+            <div class="panel-head">
+              <div class="score-line">
+                <span>原创度与去 AI 味：</span>
+                <strong id="article-orig-score" class="score-num">--</strong>
+                <span id="article-orig-risk" class="muted small">等待生成</span>
+              </div>
+              <select id="select-saved-article"></select>
+            </div>
+            <input id="input-article-title" class="title-field" type="text" placeholder="公众号标题（≤64字）" />
+            <input id="input-article-digest" class="digest-field" type="text" placeholder="文章摘要（≤120字）" />
+            <textarea id="textarea-article-md" class="md-editor" rows="18" placeholder="在此编写或编辑 Markdown 正文，右侧实时渲染微信公众号 100% 内联 CSS 效果…"></textarea>
+            <div id="article-orig-tips" class="tips-box"></div>
+          </div>
+
+          <div class="phone-stage">
+            <div class="phone-frame">
+              <div class="phone-notch">微信公众号 · 375px 真机预览</div>
+              <div id="wechat-preview-box" class="phone-body">
+                <p class="muted" style="padding:20px;">点击「AI 生成深度长文」或在左侧输入 Markdown，即可实时预览微信内联排版效果。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 05: AI Video Production Studio -->
+      <section id="view-video" class="view">
+        <div class="view-header">
+          <div>
+            <h1>AI 视频全能制片厂</h1>
+            <p class="lead">支持抖音 9:16、视频号 3:4、B站 16:9；自由混剪去水印真实 B-Roll 与 AI 分镜卡，edge-tts 四主播配音 + 透明中文字幕图层 + FFmpeg 一键合成 MP4。</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-gen-script" class="btn btn-secondary">生成分镜剧本</button>
+            <button id="btn-render-video" class="btn btn-primary">一键配音并合成成片 MP4</button>
+          </div>
+        </div>
+
+        <div class="panel form-grid-wide">
+          <label>
+            <span>视频选题</span>
+            <input id="input-video-topic" type="text" placeholder="自动同步当前选题，亦可手动修改…" />
+          </label>
+          <label>
+            <span>目标平台与画幅</span>
+            <select id="select-video-platform">
+              <option value="douyin">抖音 · 9:16 竖屏</option>
+              <option value="wechat_channels">微信视频号 · 3:4 竖屏</option>
+              <option value="bilibili">B站 · 16:9 横屏</option>
+            </select>
+          </label>
+          <label>
+            <span>神经网络配音音色</span>
+            <select id="select-video-voice">
+              <option value="zh-CN-YunxiNeural">云希 · 阳光叙事男声</option>
+              <option value="zh-CN-YunjianNeural">云健 · 沉稳财经男声</option>
+              <option value="zh-CN-XiaoxiaoNeural">晓晓 · 知性干练女声</option>
+              <option value="zh-CN-XiaoyiNeural">晓伊 · 活力种草女声</option>
+            </select>
+          </label>
+          <label>
+            <span>语速</span>
+            <select id="select-video-rate">
+              <option value="+0%">1.0× 正常</option>
+              <option value="+6%" selected>1.06× 短视频黄金节奏</option>
+              <option value="+12%">1.12× 紧凑解说</option>
+            </select>
+          </label>
+          <label>
+            <span>背景音乐</span>
+            <select id="select-video-bgm">
+              <option value="tech_pulse">科技脉冲环境音</option>
+              <option value="deep_narrative">沉稳叙事氛围</option>
+              <option value="warm_piano">温暖和弦垫音</option>
+              <option value="none">纯人声无配乐</option>
+            </select>
+          </label>
+          <label>
+            <span>视觉主题</span>
+            <select id="select-video-theme">
+              <option value="vermilion">深炭赤金</option>
+              <option value="emerald">翡翠商业</option>
+              <option value="slate">广播暗灰</option>
+              <option value="paper">暖白纸感</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="split-video">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>分镜剧本编排（支持单镜绑定去水印 B-Roll）</h2>
+              <select id="select-saved-video"></select>
+            </div>
+            <div class="form-grid-two">
+              <input id="input-video-title" type="text" placeholder="完整视频标题" />
+              <input id="input-video-short-title" type="text" placeholder="视频号短标题 (严格 6-16 字)" />
+            </div>
+            <div id="scenes-editor-list" class="scenes-list"></div>
+          </div>
+
+          <div class="monitor-card sticky-monitor">
+            <div class="monitor-head">
+              <span>成片监视器</span>
+              <span id="video-render-meta" class="mono small">未合成</span>
+            </div>
+            <video id="studio-video-player" controls playsinline class="monitor-video"></video>
+            <div class="monitor-sub">
+              <span class="small muted">纯人声轨试听：</span>
+              <audio id="studio-audio-player" controls class="mini-audio"></audio>
+            </div>
+            <div class="monitor-links">
+              <a id="link-download-video" class="btn btn-secondary btn-sm hidden" download>下载 MP4 成片</a>
+              <a id="link-download-srt" class="btn btn-ghost btn-sm hidden" download>下载 SRT 字幕</a>
+              <button id="btn-video-to-publish" class="btn btn-primary btn-sm">送去四端合规发布</button>
+            </div>
+            <img id="video-cover-preview" class="cover-thumb hidden" alt="视频封面预览" />
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 06: 4-Platform Compliance & One-Click Publisher -->
+      <section id="view-publish" class="view">
+        <div class="view-header">
+          <div>
+            <h1>四平台合规质检与一键分发中心</h1>
+            <p class="lead">按微信公众号、抖音、微信视频号（6-16字短标题硬校验）、B站（16:9 横屏 + 分区 + 章节）原生规范逐项体检、一键自动修复并打包下载全套发布物料。</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-load-publish-draft" class="btn btn-secondary">拉取最新图文/成片</button>
+            <button id="btn-autofix-all" class="btn btn-secondary">一键自动修复 &amp; 派生四端画幅</button>
+            <button id="btn-publish-all" class="btn btn-primary">一键四端发布并打包 ZIP</button>
+          </div>
+        </div>
+
+        <div id="publish-bundle-banner" class="bundle-banner hidden">
+          <div>
+            <strong>全平台发布物料包已生成</strong>
+            <span id="publish-bundle-info" class="muted small"></span>
+          </div>
+          <a id="link-download-bundle" class="btn btn-primary btn-sm" download>下载完整发布包 (.zip)</a>
+        </div>
+
+        <div id="publish-platforms-grid" class="publish-grid"></div>
+
+        <div class="section-block">
+          <h2>历史分发记录</h2>
+          <div id="publish-jobs-list" class="jobs-table"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 07: OSS Architecture & Settings -->
+      <section id="view-settings" class="view">
+        <div class="view-header">
+          <div>
+            <h1>开源项目调研蓝图与系统配置</h1>
+            <p class="lead">配置博主差异化人设、可选自定义大模型 API Key（兼容 OpenAI / DeepSeek / 通义）以及微信公众号/视频平台发布凭据。</p>
+          </div>
+        </div>
+
+        <div class="split-two">
+          <div class="panel">
+            <h2>博主人设与大模型引擎设置</h2>
+            <form id="form-settings" class="settings-form">
+              <label>
+                <span>公众号/频道署名</span>
+                <input id="set-author-name" type="text" placeholder="声浪观察局" />
+              </label>
+              <label>
+                <span>博主差异化人设（注入反同质化拆解与写作）</span>
+                <textarea id="set-persona" rows="3"></textarea>
+              </label>
+              <label>
+                <span>可选 LLM Base URL（留空使用内置零成本引擎）</span>
+                <input id="set-llm-url" type="url" placeholder="例如 https://api.deepseek.com/v1" />
+              </label>
+              <label>
+                <span>可选 LLM 模型名</span>
+                <input id="set-llm-model" type="text" placeholder="gpt-4o-mini / deepseek-chat" />
+              </label>
+              <label>
+                <span>可选 LLM API Key（加密脱敏存储）</span>
+                <input id="set-llm-key" type="password" placeholder="sk-..." />
+              </label>
+              <label>
+                <span>可选微信公众号 AppID</span>
+                <input id="set-wechat-appid" type="text" placeholder="wx..." />
+              </label>
+              <label>
+                <span>可选微信公众号 AppSecret</span>
+                <input id="set-wechat-secret" type="password" placeholder="选填，填写后自动推送草稿箱" />
+              </label>
+              <button id="btn-save-settings" type="submit" class="btn btn-primary">保存配置</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h2>本机自动化发布 Cookie 状态</h2>
+            <p class="muted small">下载发布包后运行 <code>run_local_upload.py</code> 扫码即可生成 Playwright 登录态；也可直接上传 <code>storage_state.json</code>。</p>
+            <div id="cookie-status-list" class="cookie-list"></div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <h2>6 大赛道 15+ 核心开源项目调研与选型矩阵</h2>
+          <div id="oss-matrix-table" class="oss-table"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

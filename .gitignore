@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Secrets & Environment
+.env
+.env.local
+*.pem
+*.key
+
+# Runtime Data & Media Outputs
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+storage/assets/*
+storage/renders/*
+storage/exports/*
+storage/cookies/*
+storage/covers/*
+!data/.gitkeep
+!storage/assets/.gitkeep
+!storage/renders/.gitkeep
+!storage/exports/.gitkeep
+!storage/cookies/.gitkeep
+!storage/covers/.gitkeep
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
