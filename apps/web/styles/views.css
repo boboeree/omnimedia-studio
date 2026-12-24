@@ -1,0 +1,684 @@
+/* OmniMedia Studio · 声浪工坊 — View-Specific Layouts (01–08) */
+
+/* =========================================================
+   01 AIHOT Intelligence & Periodicals
+   ========================================================= */
+.intel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.intel-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line-subtle);
+  align-items: start;
+  min-width: 0;
+  transition: background var(--t-fast);
+}
+
+.intel-row:last-child {
+  border-bottom: none;
+}
+
+.intel-row:hover {
+  background: #fcfaf6;
+}
+
+.score-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-warm);
+  border: 1px solid var(--line-subtle);
+  text-align: center;
+}
+
+.score-dial.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.score-dial .score-main {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.score-dial.selected .score-main {
+  color: var(--accent-hover);
+}
+
+.score-dial .score-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.intel-body {
+  min-width: 0;
+}
+
+.intel-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.intel-title a {
+  color: inherit;
+}
+
+.intel-title a:hover {
+  color: var(--accent);
+}
+
+.intel-summary {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.intel-reason {
+  margin: 5px 0 0;
+  padding-left: 9px;
+  border-left: 2px solid var(--accent-border);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.intel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+/* Cluster Cards */
+.cluster-card {
+  padding: 14px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.heat-meter {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* Periodical Editorial Preview */
+.periodical-paper {
+  background: #fffefb;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+
+.periodical-paper h2 {
+  margin: 4px 0 8px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.periodical-md {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+  max-height: 440px;
+  overflow-y: auto;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line-subtle);
+}
+
+/* Prompt List */
+.prompt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 520px;
+  overflow-y: auto;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+
+.prompt-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 11px;
+  border: none;
+  border-bottom: 1px solid var(--line-subtle);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  transition: background var(--t-fast);
+}
+
+.prompt-item:last-child {
+  border-bottom: none;
+}
+
+.prompt-item:hover {
+  background: var(--bg-surface-warm);
+}
+
+.prompt-item.active {
+  background: var(--accent-soft);
+}
+
+.prompt-item-name {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prompt-item.active .prompt-item-name {
+  color: var(--accent-hover);
+}
+
+/* SelectBench SVG Chart */
+.bench-chart-box {
+  width: 100%;
+  background: var(--bg-surface-warm);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  overflow: hidden;
+}
+
+/* =========================================================
+   02 Omni-Radar 16 Platforms
+   ========================================================= */
+.trend-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bg-surface-warm);
+  color: var(--ink-secondary);
+}
+
+.trend-rank.top {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.scraped-preview {
+  max-height: 260px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+  background: var(--bg-surface-warm);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+}
+
+/* =========================================================
+   03 Viral Replicator Lab (Storyboard & Skeleton)
+   ========================================================= */
+.storyboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.shot-tile {
+  background: var(--bg-surface-warm);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shot-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--cinema-bg);
+  display: block;
+}
+
+.shot-meta {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.transcript-feed {
+  max-height: 260px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line-subtle);
+  margin-top: 10px;
+}
+
+.transcript-line {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line-subtle);
+  font-size: 12.5px;
+}
+
+.transcript-line:last-child {
+  border-bottom: none;
+}
+
+.transcript-ts {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* =========================================================
+   04 Extractor & Dewatermark
+   ========================================================= */
+.asset-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+.asset-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line-subtle);
+  align-items: center;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.asset-row:last-child {
+  border-bottom: none;
+}
+
+.asset-row:hover {
+  background: #fcfaf6;
+}
+
+.asset-row.active {
+  background: var(--accent-soft);
+  margin: 0 -6px;
+  padding: 10px 10px;
+  border-radius: var(--radius-xs);
+}
+
+.asset-thumb {
+  width: 76px;
+  height: 46px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+  background: var(--cinema-bg);
+}
+
+.dhash-compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.dhash-box {
+  background: var(--bg-surface-warm);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  min-width: 0;
+}
+
+.dhash-hex {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  word-break: break-all;
+}
+
+/* Drawer / Accordion for CC subtitles & top comments */
+.drawer-body {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: var(--bg-surface-warm);
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* =========================================================
+   05 Editorial Studio — Phone Frame & 3:4 Social Cards
+   ========================================================= */
+.phone-shell {
+  width: 100%;
+  max-width: 392px;
+  margin: 0 auto;
+  background: #1d2128;
+  border-radius: 30px;
+  padding: 10px;
+  box-shadow: var(--shadow-phone);
+}
+
+.phone-notch {
+  width: 104px;
+  height: 16px;
+  margin: 0 auto 8px;
+  border-radius: 0 0 10px 10px;
+  background: #101318;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: #6f7885;
+}
+
+.phone-screen {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 21px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 620px;
+  min-height: 460px;
+  padding: 14px 12px 24px;
+  color: #222;
+}
+
+.phone-screen img {
+  max-width: 100%;
+  height: auto;
+}
+
+.cards-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.social-card-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.social-card-tile img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-subtle);
+  background: var(--bg-surface-warm);
+}
+
+.hkr-grid {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+}
+
+.hkr-tier {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+.hkr-tier.tier-s {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok-border);
+}
+
+.agent-log-item {
+  padding: 9px 11px;
+  border-left: 3px solid var(--line-strong);
+  background: var(--bg-surface-warm);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  font-size: 12.5px;
+}
+
+.agent-log-item.role-reviewer {
+  border-left-color: var(--warn);
+}
+
+.agent-log-item.role-polisher {
+  border-left-color: var(--ok);
+}
+
+.agent-log-item.role-researcher {
+  border-left-color: var(--info);
+}
+
+.agent-log-item.role-writer {
+  border-left-color: var(--accent);
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 7px;
+}
+
+.theme-swatch-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  cursor: pointer;
+  font-size: 12px;
+  text-align: left;
+  min-width: 0;
+  transition: all var(--t-fast);
+}
+
+.theme-swatch-btn:hover {
+  background: var(--bg-surface-warm);
+}
+
+.theme-swatch-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.swatch-dot {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+/* =========================================================
+   06 AI Video Studio
+   ========================================================= */
+.scene-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 210px;
+  gap: 10px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line-subtle);
+  align-items: start;
+  min-width: 0;
+}
+
+.scene-row:last-child {
+  border-bottom: none;
+}
+
+.scene-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--bg-surface-warm);
+  border: 1px solid var(--line-subtle);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-secondary);
+}
+
+.aspect-pill-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* =========================================================
+   07 Five-Platform Compliance & Publisher Hub
+   ========================================================= */
+.platform-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+.platform-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.platform-card.ok {
+  border-top: 3px solid var(--ok);
+}
+
+.platform-card.warn {
+  border-top: 3px solid var(--warn);
+}
+
+.platform-card.fail {
+  border-top: 3px solid var(--danger);
+}
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ink-secondary);
+}
+
+.check-list li.pass::before {
+  content: "✓";
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.check-list li.fail::before {
+  content: "!";
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.char-counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.char-counter.ok { color: var(--ok); }
+.char-counter.bad { color: var(--danger); }
+
+@media (max-width: 960px) {
+  .intel-row {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  .intel-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .scene-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hkr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dhash-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

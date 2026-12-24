@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniMedia Studio · 声浪工坊 — AI 情报与五端内容制片中台</title>
+  <meta name="description" content="声浪工坊 OmniMedia Studio：融合 AIHOT 情报与成刊站、全网 16 源热点雷达、爆款复制实验室（拆骨换肉）、视频去水印与 dHash 去重精修、公众号图文与 3:4 多图切片工坊、AI 视频多轨制片厂与五端合规发布中心。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E34D1C'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='35' fill='%23FFFFFF' font-family='serif' font-weight='700'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles/tokens.css" />
+  <link rel="stylesheet" href="/static/styles/layout.css" />
+  <link rel="stylesheet" href="/static/styles/components.css" />
+  <link rel="stylesheet" href="/static/styles/views.css" />
+</head>
+<body>
+  <div class="studio-shell">
+    <!-- Left Navigation Rail -->
+    <aside id="sidebar" class="sidebar" aria-label="主导航">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">声</div>
+        <div class="brand-copy">
+          <div class="brand-name">声浪工坊</div>
+          <div class="brand-sub">OMNIMEDIA STUDIO</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="navigation">
+        <button id="nav-aihot" class="nav-item active" data-view="aihot" type="button">
+          <span class="nav-idx">01</span>
+          <span class="nav-text">AIHOT 情报与成刊</span>
+        </button>
+        <button id="nav-radar" class="nav-item" data-view="radar" type="button">
+          <span class="nav-idx">02</span>
+          <span class="nav-text">全网 16 源雷达</span>
+        </button>
+        <button id="nav-replicator" class="nav-item" data-view="replicator" type="button">
+          <span class="nav-idx">03</span>
+          <span class="nav-text">爆款复制实验室</span>
+        </button>
+        <button id="nav-extractor" class="nav-item" data-view="extractor" type="button">
+          <span class="nav-idx">04</span>
+          <span class="nav-text">去水印与去重精修</span>
+        </button>
+        <button id="nav-editorial" class="nav-item" data-view="editorial" type="button">
+          <span class="nav-idx">05</span>
+          <span class="nav-text">文章与多图切片</span>
+        </button>
+        <button id="nav-video" class="nav-item" data-view="video" type="button">
+          <span class="nav-idx">06</span>
+          <span class="nav-text">AI 视频多轨制片</span>
+        </button>
+        <button id="nav-publisher" class="nav-item" data-view="publisher" type="button">
+          <span class="nav-idx">07</span>
+          <span class="nav-text">五端合规与发布</span>
+        </button>
+        <button id="nav-settings" class="nav-item" data-view="settings" type="button">
+          <span class="nav-idx">08</span>
+          <span class="nav-text">路由与架构全景</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-stats" aria-label="实时资产统计">
+        <div class="sidebar-stats-head">工作台实时统计</div>
+        <div class="stat-row"><span>AI 精选情报</span><strong id="stat-ai-selected">0</strong></div>
+        <div class="stat-row"><span>全网热榜 / 档案</span><strong id="stat-trends">0 / 0</strong></div>
+        <div class="stat-row"><span>去水印视频素材</span><strong id="stat-assets">0</strong></div>
+        <div class="stat-row"><span>图文 / 视频成片</span><strong id="stat-outputs">0 / 0</strong></div>
+        <div class="stat-row"><span>五端发布记录</span><strong id="stat-jobs">0</strong></div>
+      </div>
+
+      <div class="sidebar-version">
+        <span><i class="status-dot" id="health-dot"></i><span id="health-label">v2 Studio</span></span>
+        <button id="btn-refresh-overview" class="btn btn-xs btn-ghost" type="button" title="刷新统计">↻</button>
+      </div>
+    </aside>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Main Workspace Canvas -->
+    <main class="main-canvas">
+      <header class="topbar">
+        <div class="topbar-context">
+          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="打开导航菜单">☰</button>
+          <span class="context-label">当前选题</span>
+          <span id="active-topic-label" class="context-topic">点击任意 AI 情报、全网热点或素材锁定创作选题</span>
+          <span id="active-dossier-badge" class="badge badge-accent hidden"></span>
+        </div>
+        <div class="topbar-right">
+          <div id="toast-bar" class="toast-bar" role="status" aria-live="polite"></div>
+          <button id="btn-quick-dossier" class="btn btn-sm btn-secondary" type="button">加入选题档案</button>
+        </div>
+      </header>
+
+      <div class="view-stage">
+        <section id="view-aihot" class="view active" aria-label="01 AIHOT 情报与成刊站"></section>
+        <section id="view-radar" class="view" aria-label="02 全网 16 源热点雷达"></section>
+        <section id="view-replicator" class="view" aria-label="03 爆款复制实验室"></section>
+        <section id="view-extractor" class="view" aria-label="04 视频去水印与去重精修"></section>
+        <section id="view-editorial" class="view" aria-label="05 热点文章与多图切片工坊"></section>
+        <section id="view-video" class="view" aria-label="06 AI 视频多轨制片厂"></section>
+        <section id="view-publisher" class="view" aria-label="07 五端合规与 Playwright 发布中心"></section>
+        <section id="view-settings" class="view" aria-label="08 模型路由、经历库与架构全景"></section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

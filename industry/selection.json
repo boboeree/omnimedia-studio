@@ -1,0 +1,9 @@
+{
+  "thresholds": {
+    "T1": 60,
+    "T1_5": 65,
+    "T2": 76
+  },
+  "understandFloor": 50,
+  "description": "信源分级入选门槛（双次独立评分 0-100 之和 >= 2 * 门槛，卡片展示平均分）。低于门槛但高于 understandFloor 的条目仍走内容理解链路。"
+}

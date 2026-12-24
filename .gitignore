@@ -1,40 +1,38 @@
-# Python
+# Python bytecode & environments
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-.pytest_cache/
 .venv/
 venv/
 env/
+.pytest_cache/
+*.egg-info/
 
-# Secrets & Environment
+# Environment & secrets
 .env
-.env.local
-*.pem
-*.key
+.env.*
+!.env.example
 
-# Runtime Data & Media Outputs
-data/*.db
-data/*.db-journal
-data/*.db-wal
-data/*.db-shm
-storage/assets/*
-storage/renders/*
-storage/exports/*
-storage/cookies/*
-storage/covers/*
+# SQLite databases
+data/*.db*
 !data/.gitkeep
+
+# Generated media, cookies, keyframes, cards, renders, covers, exports
+storage/*/*
+!storage/*/.gitkeep
 !storage/assets/.gitkeep
+!storage/keyframes/.gitkeep
+!storage/cards/.gitkeep
 !storage/renders/.gitkeep
 !storage/exports/.gitkeep
 !storage/cookies/.gitkeep
 !storage/covers/.gitkeep
 
-# OS & Editors
+# Local logs & OS files
+*.log
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/
-*.log
+
+# Node / temporary upstream clones (never inside repo)
+node_modules/
+upstream_oss/

@@ -1,1 +1,0 @@
-# OmniMedia Studio backend package
