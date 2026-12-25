@@ -797,8 +797,9 @@ def generate_wechat_masterpiece(
     if not camp:
         raise LookupError(f"未找到一源三端战役 #{campaign_id}")
 
-    selected_theme_key = theme if theme in WECHAT_TRINITY_THEMES else "tech_insider"
-    selected_theme_cfg = WECHAT_TRINITY_THEMES[selected_theme_key]
+    valid_theme_keys = set(WECHAT_TRINITY_THEMES.keys()) | {"wenyan_orangeheart", "wenyan_lapis"}
+    selected_theme_key = theme if theme in valid_theme_keys else "wenyan_orangeheart"
+    selected_theme_cfg = WECHAT_TRINITY_THEMES.get(selected_theme_key, WECHAT_TRINITY_THEMES["tech_insider"])
 
     topic = str(camp.get("title") or "AI时代一人自媒体如何靠差异化破局").strip()
     angle_key = str(camp.get("counter_angle") or "roi_teardown").strip()
@@ -866,7 +867,9 @@ def generate_wechat_masterpiece(
         sop_chart_url=sop_urls["url"],
     )
 
-    # 5. Compile 3 switchable paste-ready `#js_content` inline-CSS HTML themes & export HTML files
+    # 5. Compile paste-ready `#js_content` inline-CSS HTML themes (3 Trinity themes + 2 @wenyan-md/core OSS themes)
+    from packages.editorial_studio.wenyan_oss_component import render_with_wenyan_oss
+
     themes_payload: dict[str, dict[str, Any]] = {}
     for t_key, t_cfg in WECHAT_TRINITY_THEMES.items():
         html_str = _compile_theme_js_content_html(
@@ -883,12 +886,37 @@ def generate_wechat_masterpiece(
         themes_payload[t_key] = {
             "id": t_key,
             "name": t_cfg["name"],
+            "engine": "doocs/md-inline",
             "html": html_str,
             "has_js_content_root": 'id="js_content"' in html_str,
             "has_script": "<script" in html_str.lower(),
             **h_urls,
         }
 
+    for wy_key, wy_label in (("wenyan_orangeheart", "文颜·橙心"), ("wenyan_lapis", "文颜·青金石")):
+        wy_res = render_with_wenyan_oss(
+            markdown_content=structured["markdown_content"],
+            title=winner_title,
+            subtitle=f"{angle_name} · 四章深度拆解",
+            theme_id=wy_key,
+            author=persona,
+        )
+        wy_html = wy_res["html"]
+        export_html_path = TRINITY_EXPORTS_DIR / f"c{int(campaign_id)}_wechat_{wy_key}.html"
+        export_html_path.write_text(wy_html, encoding="utf-8")
+        h_urls = build_asset_urls(export_html_path)
+        themes_payload[wy_key] = {
+            "id": wy_key,
+            "name": wy_label,
+            "engine": wy_res.get("engine", "@wenyan-md/core + css-inline"),
+            "html": wy_html,
+            "has_js_content_root": 'id="js_content"' in wy_html,
+            "has_script": "<script" in wy_html.lower(),
+            **h_urls,
+        }
+
+    if selected_theme_key not in themes_payload:
+        selected_theme_key = "tech_insider"
     active_html = themes_payload[selected_theme_key]["html"]
 
     # 6. Quality rubric audit (HKR + zero cliché + dual covers + dual charts)
@@ -963,8 +991,8 @@ def generate_wechat_masterpiece(
         "title_ab": ab_scored,
         "active_theme": selected_theme_key,
         "theme_options": [
-            {"id": k, "name": v["name"], "url": themes_payload[k]["url"], "storage_url": themes_payload[k]["storage_url"]}
-            for k, v in WECHAT_TRINITY_THEMES.items()
+            {"id": k, "name": v["name"], "engine": v.get("engine", ""), "url": v["url"], "storage_url": v["storage_url"]}
+            for k, v in themes_payload.items()
         ],
         "themes": themes_payload,
         "themes_html": {k: v["html"] for k, v in themes_payload.items()},

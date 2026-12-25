@@ -284,20 +284,34 @@ DEFAULT_THEME_ID = "vermilion_editorial"
 
 
 def get_theme(theme_id: str | None = None) -> dict[str, Any]:
-    """Return a theme dict by id, falling back to vermilion_editorial."""
+    """Return a theme dict by id, supporting both doocs/md themes and @wenyan-md/core OSS themes."""
+    from packages.editorial_studio.wenyan_oss_component import WENYAN_OSS_THEMES
+
     key = (theme_id or DEFAULT_THEME_ID).strip().lower()
+    if key in WENYAN_OSS_THEMES:
+        w = WENYAN_OSS_THEMES[key]
+        base = dict(WECHAT_THEMES[DEFAULT_THEME_ID])
+        base.update(w)
+        base["primary_soft"] = w["canvas"]
+        return base
     return dict(WECHAT_THEMES.get(key) or WECHAT_THEMES[DEFAULT_THEME_ID])
 
 
 def list_wechat_themes() -> list[dict[str, Any]]:
-    """Return serializable metadata list of all 8 WeChat themes."""
-    return [
+    """Return serializable metadata list of all 14 WeChat themes (8 doocs/md + 6 @wenyan-md/core OSS)."""
+    from packages.editorial_studio.wenyan_oss_component import WENYAN_OSS_THEMES
+
+    builtin = [
         {
             "id": t["id"],
+            "key": t["id"],
             "name": t["name"],
+            "label": t["name"],
             "english_name": t["english_name"],
+            "engine": "doocs/md-inline",
             "description": t["description"],
             "primary": t["primary"],
+            "color": t["primary"],
             "bg": t["bg"],
             "canvas": t["canvas"],
             "text": t["text"],
@@ -306,3 +320,24 @@ def list_wechat_themes() -> list[dict[str, Any]]:
         }
         for t in WECHAT_THEMES.values()
     ]
+    wenyan_items = [
+        {
+            "id": w["id"],
+            "key": w["id"],
+            "name": w["name"],
+            "label": w["label"],
+            "english_name": w["english_name"],
+            "engine": w["engine"],
+            "description": w["description"],
+            "primary": w["primary"],
+            "color": w["primary"],
+            "bg": w["bg"],
+            "canvas": w["canvas"],
+            "text": w["text"],
+            "dark_mode": False,
+            "h2_style": w["h2_style"],
+        }
+        for w in WENYAN_OSS_THEMES.values()
+    ]
+    return wenyan_items + builtin
+

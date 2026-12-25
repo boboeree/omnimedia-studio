@@ -55,16 +55,18 @@ const COUNTER_ANGLES = [
 ];
 
 const WECHAT_THEMES = [
+  { key: 'wenyan_orangeheart', label: '文颜·橙心(开源)', color: '#ef7060' },
+  { key: 'wenyan_lapis', label: '文颜·青金石(开源)', color: '#386797' },
   { key: 'tech_insider', label: '极客深潜', color: '#1b2028' },
-  { key: 'business_brief', label: '商业内参', color: '#e34d1c' },
-  { key: 'warm_editorial', label: '温润人文', color: '#1d8559' },
+  { key: 'business_brief', label: '商业内参', color: '#146c4e' },
+  { key: 'warm_editorial', label: '温润人文', color: '#e34d1c' },
 ];
 
 let root = null;
 let appCtx = null;
 let activeStep = 1; // 1 | 2 | 3 | 4
 let selectedAngle = 'roi_teardown';
-let activeWechatTheme = 'tech_insider';
+let activeWechatTheme = 'wenyan_orangeheart';
 let showDouyinSafeZone = true;
 let quickSeeds = [];
 let selectedSeed = null;
@@ -813,9 +815,9 @@ function renderStage2Wechat(host) {
 
           <!-- Right: 3-Theme Switcher + 375px WeChat Phone Preview -->
           <aside class="stack-sm">
-            <div class="row-between">
-              <strong style="font-size:12.5px;">3 套内联样式实时切换 (375px)</strong>
-              <div class="seg-control">
+            <div class="row-between" style="flex-wrap:wrap;gap:6px;">
+              <strong style="font-size:12.5px;">5 套内联主题 (开源文颜 Wenyan + doocs/md)</strong>
+              <div class="seg-control" style="flex-wrap:wrap;">
                 ${WECHAT_THEMES.map(
                   (t) =>
                     `<button type="button" class="seg-btn ${activeWechatTheme === t.key ? 'active' : ''}" data-wx-theme="${t.key}">${esc(

@@ -9,5 +9,8 @@
     "browser-sdk.js",
     "package.json"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@wenyan-md/core": "^3.0.14"
+  }
 }

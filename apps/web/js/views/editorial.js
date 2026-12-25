@@ -61,7 +61,7 @@ export async function mount(container, ctx, payload = null) {
       <div class="view-header-copy">
         <div class="view-kicker">05 · Editorial, Visual Charts & 3:4 Card Slicer</div>
         <h1>公众号与小红书切片</h1>
-        <p class="view-lead">融合 4 角色 <code>agent-cast</code> 深度写作、HKR 三维评分、8 套 100% 内联 CSS 微信主题、一键生成数据对比图/SOP流程图/金句海报插入正文，以及小红书 <code>3:4</code> 高清组图切片。</p>
+        <p class="view-lead">直接实装集成开源微信公众号排版核心 <code>@wenyan-md/core</code>（文颜 v3.0.14 · 橙心/青金石/少数派/物理猫等）+ Rust <code>css-inline</code> + <code>doocs/md</code> 级双排版内核（共 14 套 100% 内联 CSS 主题），支持一键插图与小红书 <code>3:4</code> 切片。</p>
       </div>
       <div class="btn-group">
         <button id="ed-btn-save" class="btn btn-secondary" type="button" disabled>保存草稿</button>
@@ -100,10 +100,10 @@ export async function mount(container, ctx, payload = null) {
         <!-- HKR Score Card -->
         <div id="ed-hkr-panel" class="panel hidden"></div>
 
-        <!-- 8 WeChat Inline CSS Themes -->
+        <!-- 14 WeChat Inline CSS Themes (Wenyan OSS + doocs/md) -->
         <div class="panel stack-sm">
           <div class="row-between">
-            <h2 class="panel-title">8 套微信公众号内联 CSS 主题</h2>
+            <h2 class="panel-title">14 套微信公众号开源内联主题（文颜 Wenyan + doocs/md 双内核）</h2>
             <button id="ed-btn-rerender" class="btn btn-xs btn-secondary" type="button" disabled>重新排版预览</button>
           </div>
           <div id="ed-theme-swatches" class="theme-swatches"></div>

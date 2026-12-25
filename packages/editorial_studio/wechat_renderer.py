@@ -296,7 +296,23 @@ def render_wechat_article(
 
     Returns dict: {html, theme_id, theme_name, footnotes, word_count, reading_minutes, has_script}.
     """
-    theme = get_theme(theme_id)
+    from packages.editorial_studio.wenyan_oss_component import WENYAN_OSS_THEMES, render_with_wenyan_oss
+
+    norm_theme = (theme_id or "vermilion_editorial").strip().lower()
+    if norm_theme in WENYAN_OSS_THEMES:
+        return render_with_wenyan_oss(
+            markdown_content=markdown_content,
+            title=title,
+            subtitle=subtitle,
+            theme_id=norm_theme,
+            author=author,
+            link_footnotes_enabled=link_footnotes_enabled,
+            show_header=show_header,
+            show_footer=show_footer,
+            cta_text=cta_text,
+        )
+
+    theme = get_theme(norm_theme)
     raw_md = _RAW_SCRIPT_RE.sub("", markdown_content or "")
     extracted_title, body_md = _strip_frontmatter_or_h1(raw_md)
     final_title = (title or extracted_title or "未命名文章").strip()
