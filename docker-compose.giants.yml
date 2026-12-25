@@ -1,0 +1,237 @@
+# ==============================================================================
+# OmniMedia Studio · 巨无霸开源组件可选外挂集群 (Sidecar Stack)
+# ==============================================================================
+# 说明：
+#   OmniMedia Studio 默认采用 Auto-Hybrid 双模混合引擎，无需启动任何外部容器即可 100% 开箱即用。
+#   当你需要扩容为外部重型集群实例时，可按需通过 `--profile` 一键拉起对应巨无霸容器服务，
+#   并在「🔌 巨无霸组件与接入点」面板中点击「一键探活」自动切换为远程高吞吐接入点！
+#
+# 启动示例：
+#   1) 启动工作流与抓取基础侧车 (n8n + RSSHub + WeWe-RSS + Crawl4AI + Douyin-TikTok-API):
+#      docker compose -f docker-compose.giants.yml --profile workflow --profile crawler up -d
+#   2) 启动本地大模型推理侧车 (Ollama):
+#      docker compose -f docker-compose.giants.yml --profile llm up -d
+#   3) 启动音视频与矩阵分发侧车 (MoneyPrinterTurbo + ComfyUI + Postiz):
+#      docker compose -f docker-compose.giants.yml --profile media --profile publish up -d
+#   4) 一键拉起全量侧车栈:
+#      docker compose -f docker-compose.giants.yml --profile all up -d
+# ==============================================================================
+
+name: omnimedia-giants-sidecar
+
+services:
+  # ----------------------------------------------------------------------------
+  # Track 1 · Agent 与工作流巨无霸 (Dify / n8n / Ollama)
+  # ----------------------------------------------------------------------------
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: omnimedia-n8n
+    profiles: ["workflow", "all"]
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://127.0.0.1:5678/
+      - GENERIC_TIMEZONE=Asia/Shanghai
+      - TZ=Asia/Shanghai
+    volumes:
+      - giants_n8n_data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+  dify-api-gateway:
+    image: langgenius/dify-api:latest
+    container_name: omnimedia-dify-api
+    profiles: ["dify", "all"]
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      - MODE=api
+      - LOG_LEVEL=INFO
+      - SECRET_KEY=${DIFY_SECRET_KEY:-omnimedia-studio-dify-secret-key-change-me}
+      - CONSOLE_WEB_URL=http://127.0.0.1:3000
+      - STORAGE_TYPE=local
+      - STORAGE_LOCAL_PATH=/app/api/storage
+    volumes:
+      - giants_dify_storage:/app/api/storage
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: omnimedia-ollama
+    profiles: ["llm", "workflow", "all"]
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_KEEP_ALIVE=15m
+    volumes:
+      - giants_ollama_models:/root/.ollama
+
+  # ----------------------------------------------------------------------------
+  # Track 2 · 音视频与数字人巨无霸 (MoneyPrinterTurbo / ComfyUI / CosyVoice)
+  # ----------------------------------------------------------------------------
+  moneyprinter-turbo:
+    image: harry0703/moneyprinterturbo:latest
+    container_name: omnimedia-moneyprinter
+    profiles: ["media", "all"]
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./storage/renders:/app/storage
+
+  comfyui:
+    image: yanwk/comfyui-boot:cu124-slim
+    container_name: omnimedia-comfyui
+    profiles: ["media", "gpu", "all"]
+    restart: unless-stopped
+    ports:
+      - "8188:8188"
+    environment:
+      - CLI_ARGS=--listen 0.0.0.0 --port 8188
+    volumes:
+      - giants_comfyui_models:/root/ComfyUI/models
+      - ./storage/covers:/root/ComfyUI/output
+
+  cosyvoice-api:
+    image: registry.cn-hangzhou.aliyuncs.com/funaudiollm/cosyvoice:latest
+    container_name: omnimedia-cosyvoice
+    profiles: ["voice", "gpu", "all"]
+    restart: unless-stopped
+    ports:
+      - "9880:9880"
+    environment:
+      - TZ=Asia/Shanghai
+
+  # ----------------------------------------------------------------------------
+  # Track 3 · 爬虫与素材巨无霸 (Douyin-TikTok-API / RSSHub / WeWe-RSS / Crawl4AI)
+  # ----------------------------------------------------------------------------
+  douyin-tiktok-api:
+    image: evil0ctal/douyin_tiktok_download_api:latest
+    container_name: omnimedia-douyin-api
+    profiles: ["crawler", "all"]
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      - TZ=Asia/Shanghai
+
+  rsshub:
+    image: diygod/rsshub:chromium-bundled
+    container_name: omnimedia-rsshub
+    profiles: ["crawler", "all"]
+    restart: unless-stopped
+    ports:
+      - "1200:1200"
+    environment:
+      - NODE_ENV=production
+      - CACHE_TYPE=memory
+      - TZ=Asia/Shanghai
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:1200/healthz"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+
+  wewe-rss:
+    image: cooderl/wewe-rss-sqlite:latest
+    container_name: omnimedia-wewe-rss
+    profiles: ["crawler", "all"]
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - DATABASE_TYPE=sqlite
+      - AUTH_CODE=${WEWERSS_AUTH_CODE:-omnimedia123}
+      - MAX_REQUEST_PER_MINUTE=60
+      - TZ=Asia/Shanghai
+    volumes:
+      - giants_wewerss_data:/app/data
+
+  crawl4ai:
+    image: unclecode/crawl4ai:latest
+    container_name: omnimedia-crawl4ai
+    profiles: ["crawler", "all"]
+    restart: unless-stopped
+    shm_size: "1g"
+    ports:
+      - "11235:11235"
+    environment:
+      - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:-}
+      - MAX_CONCURRENT_TASKS=5
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:11235/health"]
+      interval: 25s
+      timeout: 6s
+      retries: 3
+
+  # ----------------------------------------------------------------------------
+  # Track 4 · 排版、调研、剪映与矩阵巨无霸 (GPT-Researcher / VectCutAPI / Postiz / doocs-md)
+  # ----------------------------------------------------------------------------
+  gpt-researcher:
+    image: gptresearcher/gpt-researcher:latest
+    container_name: omnimedia-gpt-researcher
+    profiles: ["editorial", "all"]
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      - FAST_LLM=${FAST_LLM:-openai:gpt-4o-mini}
+      - SMART_LLM=${SMART_LLM:-openai:gpt-4o}
+
+  vectcut-jianying-api:
+    image: python:3.11-slim
+    container_name: omnimedia-vectcut-api
+    profiles: ["jianying", "all"]
+    restart: unless-stopped
+    working_dir: /workspace
+    ports:
+      - "9001:9001"
+    volumes:
+      - ./storage/exports:/workspace/exports
+    command: ["python3", "-m", "http.server", "9001"]
+
+  doocs-md:
+    image: doocs/md:latest
+    container_name: omnimedia-doocs-md
+    profiles: ["editorial", "publish", "all"]
+    restart: unless-stopped
+    ports:
+      - "8800:80"
+
+  postiz:
+    image: ghcr.io/gitroomhq/postiz-app:latest
+    container_name: omnimedia-postiz
+    profiles: ["publish", "all"]
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - MAIN_URL=http://127.0.0.1:5000
+      - FRONTEND_URL=http://127.0.0.1:5000
+      - NEXT_PUBLIC_BACKEND_URL=http://127.0.0.1:5000/api
+      - JWT_SECRET=${POSTIZ_JWT_SECRET:-omnimedia-postiz-jwt-secret-key}
+      - STORAGE_PROVIDER=local
+      - UPLOAD_DIRECTORY=/uploads
+    volumes:
+      - giants_postiz_uploads:/uploads
+
+volumes:
+  giants_n8n_data:
+  giants_dify_storage:
+  giants_ollama_models:
+  giants_comfyui_models:
+  giants_wewerss_data:
+  giants_postiz_uploads:

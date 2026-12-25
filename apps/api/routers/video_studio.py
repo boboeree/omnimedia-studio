@@ -5,18 +5,21 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
 
 from apps.api.schemas import (
+    VideoPipRequest,
     VideoProjectCreateRequest,
     VideoProjectUpdateRequest,
     hydrate_video_project,
 )
-from packages.core.config import COVERS_DIR
+from packages.core.config import COVERS_DIR, RENDERS_DIR
 from packages.core.database import get_conn, row_to_dict, utc_now
 from packages.core.task_queue import create_task, update_task
+from packages.digital_human import facade as dh
 from packages.video_engine import facade as vid
 
 router = APIRouter(prefix="/api/video", tags=["video"])
@@ -178,3 +181,64 @@ async def generate_project_cover(project_id: int) -> dict[str, Any]:
         conn.commit()
     hydrated = hydrate_video_project(_load_project_or_404(project_id))
     return {"ok": True, "cover_url": hydrated["cover_url"], "project": hydrated}
+
+
+@router.get("/avatars")
+async def get_avatars() -> dict[str, Any]:
+    presets = []
+    for item in dh.list_avatar_presets():
+        entry = dict(item)
+        entry.setdefault("label", f"{entry.get('name', entry.get('id', '主播'))} ({entry.get('role', '口播角标')})")
+        presets.append(entry)
+    providers = dh.check_digital_human_providers()
+    return {
+        "ok": True,
+        "avatars": presets,
+        "presets": presets,
+        "items": presets,
+        "count": len(presets),
+        "providers": providers,
+    }
+
+
+@router.post("/projects/{project_id}/pip")
+async def apply_project_pip(project_id: int, body: VideoPipRequest) -> dict[str, Any]:
+    proj = _load_project_or_404(project_id)
+    src_video = str(proj.get("output_video_path") or "")
+    if not src_video or not Path(src_video).is_file():
+        await asyncio.to_thread(vid.compose_video_project, project_id)
+        proj = _load_project_or_404(project_id)
+        src_video = str(proj.get("output_video_path") or "")
+    if not src_video or not Path(src_video).is_file():
+        raise HTTPException(status_code=400, detail="视频工程尚未生成基础成片，无法叠加数字人角标")
+
+    vo_path = str(proj.get("voiceover_path") or "")
+    audio_arg = vo_path if (vo_path and Path(vo_path).is_file()) else None
+    out_mp4 = RENDERS_DIR / f"project_{project_id}_pip_{body.preset}_{uuid.uuid4().hex[:6]}.mp4"
+
+    pip_res = await asyncio.to_thread(
+        dh.apply_presenter_pip,
+        src_video,
+        audio_arg,
+        body.preset,
+        out_mp4,
+        position=body.position,
+        scale=body.scale,
+        provider=body.provider,
+    )
+    new_video_path = str(pip_res.get("output_video_path") or pip_res.get("video_path") or out_mp4)
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE video_projects SET output_video_path = ?, updated_at = ? WHERE id = ?",
+            (new_video_path, utc_now(), int(project_id)),
+        )
+        conn.commit()
+
+    hydrated = hydrate_video_project(_load_project_or_404(project_id))
+    return {
+        "ok": True,
+        **pip_res,
+        "pip_video_url": pip_res.get("video_url", hydrated["output_video_url"]),
+        "output_video_url": hydrated["output_video_url"],
+        "project": hydrated,
+    }

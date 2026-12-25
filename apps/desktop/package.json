@@ -1,0 +1,25 @@
+{
+  "name": "@omnimedia/desktop",
+  "version": "3.0.0",
+  "productName": "OmniMedia Studio",
+  "description": "OmniMedia Studio (声浪工坊) — Production Electron Desktop Application",
+  "author": "OmniMedia Studio Team <studio@omnimedia.local>",
+  "homepage": "https://omnimedia.local",
+  "license": "MIT",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "bash -c 'if [ -z \"${DISPLAY:-}\" ] && command -v xvfb-run >/dev/null 2>&1; then exec xvfb-run -a electron . --no-sandbox --smoke-test; else exec electron . --no-sandbox --smoke-test; fi'",
+    "test": "node --test tests/desktop_monorepo.test.js",
+    "prepack": "python3 ../../scripts/generate_desktop_icons.py",
+    "pack": "electron-builder --dir --config electron-builder.yml",
+    "dist:linux": "npm run prepack && electron-builder --linux --config electron-builder.yml",
+    "dist:mac": "npm run prepack && electron-builder --mac --config electron-builder.yml",
+    "dist:win": "npm run prepack && electron-builder --win --config electron-builder.yml"
+  },
+  "devDependencies": {
+    "@omnimedia/desktop-bridge": "*",
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8"
+  }
+}

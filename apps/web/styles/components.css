@@ -173,6 +173,49 @@
   font-size: 11px;
 }
 
+.btn-lg {
+  padding: 10px 20px;
+  font-size: 13.5px;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+}
+
+/* Segmented Mode Switch */
+.seg-control {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: var(--bg-surface-warm);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  gap: 2px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.seg-btn {
+  padding: 5px 11px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.seg-btn:hover {
+  color: var(--ink-primary);
+}
+
+.seg-btn.active {
+  background: var(--bg-surface);
+  color: var(--accent-hover);
+  box-shadow: var(--shadow-xs);
+}
+
 /* Form Controls */
 .field {
   display: flex;
@@ -533,6 +576,15 @@
   vertical-align: middle;
   max-width: 340px;
   overflow-wrap: anywhere;
+}
+
+.data-table th:first-child,
+.data-table td.col-idx,
+.data-table td:first-child.mono {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  width: 1%;
 }
 
 .data-table tbody tr:last-child td {

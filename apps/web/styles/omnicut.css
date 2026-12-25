@@ -1,0 +1,559 @@
+/* OmniMedia Studio · 声浪工坊 v3 — OmniCut Built-in 5-Track JianYing/AE NLE & Keyframe Studio
+ *
+ * Palette: Broadcast Cinema Monitor (#15181E / #1C2029 / #252B37),
+ * Vermilion Signal Playhead & Active Selection (#E34D1C),
+ * Emerald Audio Waveform Tracks (#1D8559),
+ * Warm Amber AE Keyframe Diamonds & Motion FX (#D9822B).
+ * Strictly ZERO purple/violet, strict min-width: 0 on all panes.
+ */
+
+.nle-shell {
+  --bg-monitor: #15181e;
+  --nle-panel: #1b2028;
+  --nle-panel-elev: #232934;
+  --nle-line: #2f3746;
+  --nle-line-strong: #404a5d;
+  --nle-ink: #f3f4f6;
+  --nle-muted: #9ca3af;
+  --nle-fx-amber: #d9822b;
+  --nle-fx-soft: rgba(217, 130, 43, 0.18);
+
+  background: var(--bg-monitor);
+  color: var(--nle-ink);
+  border: 1px solid var(--nle-line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-md);
+  min-width: 0;
+  width: 100%;
+}
+
+/* Top Broadcast NLE Toolbar */
+.nle-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #12151a;
+  border-bottom: 1px solid var(--nle-line);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nle-copilot-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #181c23;
+  border-bottom: 1px solid var(--nle-line);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nle-shell .input,
+.nle-shell .select,
+.nle-shell .textarea {
+  background: #13171e;
+  border-color: var(--nle-line-strong);
+  color: var(--nle-ink);
+}
+
+.nle-shell .btn-secondary {
+  background: var(--nle-panel-elev);
+  border-color: var(--nle-line-strong);
+  color: var(--nle-ink);
+}
+
+.nle-shell .btn-secondary:hover:not(:disabled) {
+  background: #2c3442;
+}
+
+.nle-shell .btn-ghost {
+  color: var(--nle-muted);
+}
+
+.nle-shell .btn-ghost:hover:not(:disabled) {
+  background: var(--nle-panel-elev);
+  color: var(--nle-ink);
+}
+
+.nle-shell .chip {
+  background: var(--nle-panel-elev);
+  border-color: var(--nle-line-strong);
+  color: #d1d5db;
+}
+
+.nle-shell .chip:hover,
+.nle-shell .chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Upper 3-Pane Workspace: Bin | 60fps Canvas Monitor | AE Keyframe Inspector */
+.nle-upper-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.88fr) minmax(280px, 1.38fr) minmax(240px, 0.96fr);
+  min-height: 410px;
+  border-bottom: 1px solid var(--nle-line);
+  min-width: 0;
+}
+
+.nle-upper-grid > * {
+  min-width: 0;
+}
+
+/* Left Pane: Media Bin, AE FX, Transitions, Color LUTs */
+.nle-bin-pane {
+  background: var(--nle-panel);
+  border-right: 1px solid var(--nle-line);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nle-pane-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--nle-line);
+  background: #161a21;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nle-pane-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nle-pane-tab {
+  padding: 8px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--nle-muted);
+  font-size: 11.8px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nle-pane-tab:hover {
+  color: var(--nle-ink);
+}
+
+.nle-pane-tab.active {
+  color: #fff;
+  border-bottom-color: var(--accent);
+}
+
+.nle-bin-body {
+  padding: 10px;
+  overflow-y: auto;
+  max-height: 365px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.nle-bin-item {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--nle-panel-elev);
+  border: 1px solid var(--nle-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.nle-bin-item:hover {
+  border-color: var(--nle-line-strong);
+}
+
+/* Center Pane: Real 60fps HTML5 Canvas Compositor Monitor */
+.nle-monitor-pane {
+  background: #0f1217;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.nle-monitor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--nle-muted);
+  flex-wrap: wrap;
+}
+
+.nle-canvas-stage {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+  min-height: 280px;
+  min-width: 0;
+}
+
+#nle-preview-canvas {
+  max-width: 100%;
+  max-height: 315px;
+  width: auto;
+  height: auto;
+  background: #07090c;
+  border: 1px solid var(--nle-line-strong);
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  cursor: move;
+  display: block;
+}
+
+.nle-transport-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nle-line);
+  flex-wrap: wrap;
+}
+
+.nle-timecode {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f9fafb;
+  padding: 3px 8px;
+  background: #1a1f28;
+  border: 1px solid var(--nle-line);
+  border-radius: var(--radius-xs);
+}
+
+/* Right Pane: AE Transform & Keyframe Curve Inspector */
+.nle-inspector-pane {
+  background: var(--nle-panel);
+  border-left: 1px solid var(--nle-line);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nle-inspector-head {
+  padding: 8px 12px;
+  background: #161a21;
+  border-bottom: 1px solid var(--nle-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.nle-inspector-body {
+  padding: 10px 12px;
+  overflow-y: auto;
+  max-height: 365px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.nle-prop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+
+.nle-prop-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--nle-muted);
+  min-width: 0;
+}
+
+.nle-prop-field input,
+.nle-prop-field select {
+  padding: 4px 7px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+}
+
+.nle-curve-box {
+  background: #141820;
+  border: 1px solid var(--nle-line);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nle-kf-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: var(--nle-panel-elev);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.kf-diamond {
+  color: var(--nle-fx-amber);
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* Bottom Full-Width Pane: 5-Track Interactive Magnetic Timeline */
+.nle-timeline-pane {
+  background: #151921;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nle-timeline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 12px;
+  background: #191e27;
+  border-bottom: 1px solid var(--nle-line);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nle-tracks-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+  min-width: 0;
+}
+
+.nle-tracks-canvas {
+  position: relative;
+  min-width: 100%;
+}
+
+.nle-ruler-row,
+.nle-track-row {
+  display: grid;
+  grid-template-columns: 146px minmax(0, 1fr);
+  border-bottom: 1px solid var(--nle-line);
+  min-width: 0;
+}
+
+.nle-ruler-label,
+.nle-track-header {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  background: #1a1f29;
+  border-right: 1px solid var(--nle-line);
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #d1d5db;
+}
+
+.nle-ruler-strip {
+  position: relative;
+  height: 26px;
+  background: #12161d;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.nle-ruler-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #2e3646;
+  padding-left: 4px;
+  padding-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--nle-muted);
+  pointer-events: none;
+}
+
+.nle-track-lane {
+  position: relative;
+  height: 46px;
+  background: #141820;
+  user-select: none;
+}
+
+.nle-track-lane:hover {
+  background: #171c25;
+}
+
+/* Clips across V1, V2, FX, T1, A1/A2 */
+.nle-clip {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+}
+
+.nle-clip:active {
+  cursor: grabbing;
+}
+
+.nle-clip.track-V1 {
+  background: #284b63;
+  border-color: #3d6d8e;
+}
+
+.nle-clip.track-V2 {
+  background: #2d5a7b;
+  border-color: #4f86ad;
+}
+
+.nle-clip.track-FX {
+  background: #8a5019;
+  border-color: var(--nle-fx-amber);
+}
+
+.nle-clip.track-T1 {
+  background: #374151;
+  border-color: #6b7280;
+}
+
+.nle-clip.track-A1,
+.nle-clip.track-A2 {
+  background: #165b3e;
+  border-color: var(--ok);
+}
+
+.nle-clip.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  z-index: 4;
+}
+
+.nle-trim-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  background: rgba(255, 255, 255, 0.24);
+  cursor: ew-resize;
+  z-index: 3;
+}
+
+.nle-trim-handle.left {
+  left: 0;
+}
+
+.nle-trim-handle.right {
+  right: 0;
+}
+
+.nle-trim-handle:hover {
+  background: var(--accent);
+}
+
+.nle-clip-kf-dot {
+  position: absolute;
+  bottom: 2px;
+  font-size: 9.5px;
+  color: #fbbf24;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.nle-waveform-svg {
+  position: absolute;
+  inset: 2px 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 4px);
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+/* Red Broadcast Playhead Line */
+.nle-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  z-index: 8;
+  pointer-events: none;
+}
+
+.nle-playhead::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -5px;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+
+@media (max-width: 1120px) {
+  .nle-upper-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .nle-bin-pane {
+    grid-column: 1 / -1;
+    border-right: none;
+    border-bottom: 1px solid var(--nle-line);
+  }
+}
+
+@media (max-width: 780px) {
+  .nle-upper-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nle-inspector-pane {
+    border-left: none;
+    border-top: 1px solid var(--nle-line);
+  }
+  .nle-ruler-row,
+  .nle-track-row {
+    grid-template-columns: 108px minmax(0, 1fr);
+  }
+}

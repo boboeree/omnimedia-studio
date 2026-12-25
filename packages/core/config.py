@@ -23,6 +23,9 @@ RENDERS_DIR = STORAGE_DIR / "renders"
 EXPORTS_DIR = STORAGE_DIR / "exports"
 COOKIES_DIR = STORAGE_DIR / "cookies"
 COVERS_DIR = STORAGE_DIR / "covers"
+JIANYING_DIR = STORAGE_DIR / "jianying"
+CHARTS_DIR = STORAGE_DIR / "charts"
+PODCASTS_DIR = STORAGE_DIR / "podcasts"
 
 WEB_DIR = BASE_DIR / "apps" / "web"
 DB_PATH = DATA_DIR / "omnimedia_v2.db"
@@ -37,6 +40,9 @@ for _directory in (
     EXPORTS_DIR,
     COOKIES_DIR,
     COVERS_DIR,
+    JIANYING_DIR,
+    CHARTS_DIR,
+    PODCASTS_DIR,
 ):
     _directory.mkdir(parents=True, exist_ok=True)
 
@@ -346,6 +352,42 @@ PLATFORM_SPECS: dict[str, dict[str, Any]] = {
     },
 }
 
+# Extended multi-platform specs (5 core platforms + kuaishou & zhihu_column for v3 title A/B & calendar)
+EXTENDED_PLATFORM_SPECS: dict[str, dict[str, Any]] = {
+    **PLATFORM_SPECS,
+    "kuaishou": {
+        "key": "kuaishou",
+        "name": "快手",
+        "content_type": "video",
+        "title_min": 4,
+        "title_max": 30,
+        "video_size": [720, 1280],
+        "cover_size": [720, 1280],
+        "aspect_ratio": "9:16",
+        "max_duration_sec": 900,
+        "hashtags_min": 2,
+        "hashtags_max": 5,
+        "description_max": 500,
+        "creator_url": "https://cp.kuaishou.com/article/publish/video",
+        "notes": "9:16 竖屏强接地气开场，前 2 秒直给账单数字或真实痛点，2–5 个话题标签",
+    },
+    "zhihu_column": {
+        "key": "zhihu_column",
+        "name": "知乎专栏",
+        "content_type": "article",
+        "title_min": 6,
+        "title_max": 50,
+        "cover_size": [1200, 675],
+        "cover_ratio": "16:9",
+        "aspect_ratio": "16:9",
+        "summary_max": 200,
+        "tags_min": 1,
+        "tags_max": 5,
+        "creator_url": "https://zhuanlan.zhihu.com/write",
+        "notes": "问题导向与深度实测长文，支持 Markdown 与数据对比图，1–5 个话题绑定",
+    },
+}
+
 # 8 Chinese neural edge-tts voices
 VOICE_CATALOG: list[dict[str, str]] = [
     {"id": "zh-CN-YunxiNeural", "name": "云希 (男声·阳光科普)", "gender": "male", "style": "tech_explainer"},
@@ -484,5 +526,89 @@ OSS_RESEARCH_MATRIX: list[dict[str, str]] = [
         "license": "MIT",
         "url": "https://github.com/biliup/biliup",
         "adoption": "参考 B站分区 TID、标签数与 00:00 章节简介数据结构",
+    },
+    {
+        "track": "剪映专业版草稿协议",
+        "project": "GuanYixuan/pyJianYingDraft",
+        "license": "MIT",
+        "url": "https://github.com/GuanYixuan/pyJianYingDraft",
+        "adoption": "参考剪映 Pro draft_content.json 微秒时间轴、多轨素材与字幕轨道打包协议",
+    },
+    {
+        "track": "剪映/CapCut 自动化编排",
+        "project": "sun-guannan/CapCutAPI",
+        "license": "GPL-3.0 (仅接口规范参考)",
+        "url": "https://github.com/sun-guannan/CapCutAPI",
+        "adoption": "仅参考跨平台相对素材目录映射与草稿元数据 draft_meta_info.json 规范，独立实现导出器",
+    },
+    {
+        "track": "微信公众号订阅池",
+        "project": "cooderl/wewe-rss",
+        "license": "MIT",
+        "url": "https://github.com/cooderl/wewe-rss",
+        "adoption": "参考公众号创作者订阅源状态追踪、增量拉取与预览列表缓存结构",
+    },
+    {
+        "track": "万物皆可 RSS 路由生态",
+        "project": "DIYgod/RSSHub",
+        "license": "AGPL-3.0 (仅路由规范参考)",
+        "url": "https://github.com/DIYgod/RSSHub",
+        "adoption": "仅兼容 RSSHub 路由协议约定接入 B站 UP主、小红书、知乎专栏与垂直社区创作者订阅源",
+    },
+    {
+        "track": "LLM 友好纯净网页抽取",
+        "project": "unclecode/crawl4ai",
+        "license": "Apache-2.0",
+        "url": "https://github.com/unclecode/crawl4ai",
+        "adoption": "参考去噪 DOM 清洗、结构化 Markdown 阅读视图与代码块/引用块保留策略",
+    },
+    {
+        "track": "双人对话播客生成引擎",
+        "project": "souzatharsis/podcastfy",
+        "license": "Apache-2.0",
+        "url": "https://github.com/souzatharsis/podcastfy",
+        "adoption": "参考 NotebookLM 式双主播观点交锋脚本编排（阿泽×知夏）与自然呼吸停顿合成流",
+    },
+    {
+        "track": "对话式自然韵律 TTS",
+        "project": "2noise/ChatTTS",
+        "license": "AGPL-3.0 / CC-BY-NC-4.0 (仅可选远程HTTP接入)",
+        "url": "https://github.com/2noise/ChatTTS",
+        "adoption": "不内置非商用权重，仅通过可插拔 HTTP TTS Provider 协议支持用户自建口语化韵律服务",
+    },
+    {
+        "track": "多语种零样本克隆语音",
+        "project": "FunAudioLLM/CosyVoice",
+        "license": "Apache-2.0",
+        "url": "https://github.com/FunAudioLLM/CosyVoice",
+        "adoption": "支持 SiliconFlow / 本地 CosyVoice OpenAI-compatible 语音端点无缝切换创作者专属声线",
+    },
+    {
+        "track": "实时口型同步数字人",
+        "project": "TMElyralab/MuseTalk",
+        "license": "MIT",
+        "url": "https://github.com/TMElyralab/MuseTalk",
+        "adoption": "提供数字人 Provider 统一网关，离线环境自动降级为音频驱动发光波纹画中画主播角标",
+    },
+    {
+        "track": "多智能体自主深度调研",
+        "project": "assafelovic/gpt-researcher",
+        "license": "Apache-2.0",
+        "url": "https://github.com/assafelovic/gpt-researcher",
+        "adoption": "参考子问题拆解、交叉信源证据归集与量化对比指标提取管线",
+    },
+    {
+        "track": "多视角专家交叉访谈成稿",
+        "project": "stanford-oval/storm",
+        "license": "MIT",
+        "url": "https://github.com/stanford-oval/storm",
+        "adoption": "内置技术架构师/商业算账主理人/挑剔读者三视角交叉质询构建高信息密度选题档案",
+    },
+    {
+        "track": "内容日历排期与多端定时",
+        "project": "gitroomhq/postiz-app",
+        "license": "AGPL-3.0 (仅看板交互设计参考)",
+        "url": "https://github.com/gitroomhq/postiz-app",
+        "adoption": "仅参考五阶段内容排期看板与 Cron 定时流水线编排理念（结合 mixpost 日历视图），纯 Python 原生实现",
     },
 ]

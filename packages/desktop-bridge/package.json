@@ -1,0 +1,13 @@
+{
+  "name": "@omnimedia/desktop-bridge",
+  "version": "3.0.0",
+  "description": "Isomorphic Web <-> Electron Runtime Bridge, IPC channel contract, and JianYing Pro OS path resolvers for OmniMedia Studio",
+  "main": "index.js",
+  "browser": "browser-sdk.js",
+  "files": [
+    "index.js",
+    "browser-sdk.js",
+    "package.json"
+  ],
+  "license": "MIT"
+}

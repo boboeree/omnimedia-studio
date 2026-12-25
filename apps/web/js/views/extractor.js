@@ -8,7 +8,7 @@
 
 import { api } from '../api.js';
 import { setState, asList } from '../store.js';
-import { esc, safeUrl, toast, fmtDate, fmtDuration, renderEmpty, renderLoading, normalizeArray } from '../ui.js';
+import { esc, safeUrl, toast, fmtDate, fmtDuration, renderEmpty, renderLoading, normalizeArray, renderWorkflowFooter, bindWorkflowFooter } from '../ui.js';
 
 let root = null;
 let appCtx = null;
@@ -126,7 +126,22 @@ export async function mount(container, ctx, payload = null) {
         </div>
       </div>
     </div>
+
+    <div id="ext-workflow-footer"></div>
   `;
+
+  const wfActions = [
+    { label: '📥 前往视频与B-Roll素材库智能切分镜头', view: 'harvester' },
+    { label: '03 送去爆款拆解实验室', view: 'replicator' },
+    { label: '06 作为 B-Roll 送入多轨视频制片厂 →', view: 'video', primary: true },
+  ];
+  const wfHost = root.querySelector('#ext-workflow-footer');
+  wfHost.innerHTML = renderWorkflowFooter({
+    step: 'STEP 04 · MASTERING',
+    copy: '已完成无水印提取与 dHash 去重精修 → 下一步：可智能切分为独立镜头，或直接作为 B-Roll 绑定至视频制片厂。',
+    actions: wfActions,
+  });
+  bindWorkflowFooter(wfHost, appCtx, wfActions);
 
   root.querySelector('#ext-url-form').addEventListener('submit', handleExtract);
   root.querySelector('#ext-upload-file').addEventListener('change', handleUpload);

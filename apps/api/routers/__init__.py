@@ -1,14 +1,41 @@
-"""Modular FastAPI routers aligned 1:1 with apps/web/js/api.js."""
+"""Modular FastAPI routers for OmniMedia Studio v3."""
 
-from . import aihot, crawlers, editorial, extractor, publishers, replicator, system, video_studio
+from . import (
+    agent,
+    aihot,
+    autopilot,
+    connectors,
+    crawlers,
+    editorial,
+    extractor,
+    harvester,
+    media_v3,
+    nle,
+    publishers,
+    replicator,
+    scheduler,
+    subscriptions,
+    system,
+    trinity,
+    video_studio,
+)
 
 __all__ = [
+    "agent",
     "aihot",
+    "autopilot",
+    "connectors",
     "crawlers",
     "editorial",
     "extractor",
+    "harvester",
+    "media_v3",
+    "nle",
     "publishers",
     "replicator",
+    "scheduler",
+    "subscriptions",
     "system",
+    "trinity",
     "video_studio",
 ]

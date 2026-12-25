@@ -27,9 +27,14 @@ class PersonaUpdate(FlexibleModel):
     name: str | None = None
     handle: str | None = None
     positioning: str | None = None
+    audience: str | None = None
     tone: str | None = None
     experience_bank: str | None = None
+    experience_notes: list[str] | str | None = None
+    experiences: list[str] | str | None = None
     signature_cta: str | None = None
+    signature_view: str | None = None
+    signature: str | None = None
     forbidden_topics: str | None = None
 
 
@@ -457,4 +462,31 @@ def resolve_storage_path(url_or_path: str) -> str:
     raw = str(url_or_path or "").strip()
     if raw.startswith("/media/"):
         return str((STORAGE_DIR / raw[len("/media/"):]).resolve())
+    if raw.startswith("/storage/"):
+        return str((STORAGE_DIR / raw[len("/storage/"):]).resolve())
+    if raw.startswith("storage/"):
+        return str((STORAGE_DIR / raw[len("storage/"):]).resolve())
     return raw
+
+
+# ---------------- v3 Video PiP & Title A/B Scorer ----------------
+class VideoPipRequest(FlexibleModel):
+    preset: str = "analyst_aze"
+    position: str = "bottom_right"
+    scale: float = 0.24
+    provider: str = "auto"
+
+
+class AbTitleGenerateRequest(FlexibleModel):
+    topic: str = ""
+    article_id: int | None = None
+    video_id: int | None = None
+    platform: str = "wechat_mp"
+    key_points: str | list[str] = ""
+    persona: str = ""
+
+
+class AbTitleScoreRequest(FlexibleModel):
+    titles: list[str] = Field(default_factory=list)
+    platform: str = "wechat_mp"
+    topic: str = ""

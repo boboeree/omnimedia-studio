@@ -16,6 +16,7 @@ from .config import (
     INDUSTRY_DIR,
     PLATFORM_SPECS,
 )
+from .migrations import run_migrations
 
 SECRET_SETTING_KEYS = {
     "llm_api_key",
@@ -554,13 +555,71 @@ def _seed_publish_accounts(conn: sqlite3.Connection) -> None:
         )
 
 
+def _seed_automation_rules(conn: sqlite3.Connection) -> None:
+    """Seed 2 default cron automation rules on fresh v3 upgrade when automation_rules is empty."""
+    row = conn.execute("SELECT COUNT(*) FROM automation_rules").fetchone()
+    existing_count = int(row[0]) if row else 0
+    if existing_count > 0:
+        return
+
+    now = utc_now()
+    default_rules = [
+        (
+            "每日早八点 AIHOT 情报自动成文成片",
+            "0 8 * * *",
+            "daily_aihot_brief",
+            json.dumps(
+                {
+                    "mode": "aihot",
+                    "angle": "contrarian",
+                    "video_mode": "single",
+                    "target_platform": "wechat_mp",
+                    "export_jianying": True,
+                    "create_calendar": True,
+                },
+                ensure_ascii=False,
+            ),
+            1,
+            now,
+        ),
+        (
+            "工作日傍晚全网科技热榜双人播客",
+            "0 19 * * 1-5",
+            "dual_host_podcast_pack",
+            json.dumps(
+                {
+                    "mode": "trend",
+                    "angle": "deep_dive",
+                    "video_mode": "podcast",
+                    "target_platform": "bilibili",
+                    "export_jianying": True,
+                    "create_calendar": True,
+                },
+                ensure_ascii=False,
+            ),
+            1,
+            now,
+        ),
+    ]
+    conn.executemany(
+        """
+        INSERT INTO automation_rules (
+            name, cron_expr, pipeline_preset, config_json, enabled, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        default_rules,
+    )
+
+
 def init_db(db_path: Path | str | None = None) -> None:
-    """Create all 17 normalized tables and seed default sources, settings, and publish accounts."""
+    """Create all 17 v2 tables, apply v3 versioned migrations, and seed defaults."""
     with get_conn(db_path) as conn:
         conn.executescript(_SCHEMA_SQL)
         _seed_ai_sources(conn)
         _seed_settings(conn)
         _seed_publish_accounts(conn)
+        run_migrations(conn)
+        _seed_automation_rules(conn)
         conn.commit()
 
 

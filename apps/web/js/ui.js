@@ -1,11 +1,27 @@
 /**
- * OmniMedia Studio · 声浪工坊 — Shared UI & Safety Helpers
+ * OmniMedia Studio · 声浪工坊 — Shared UI, SSE/Polling & Workflow Helpers (v3)
  */
 
 let toastTimer = null;
 
 export function esc(val) {
-  return String(val ?? '')
+  if (val === null || val === undefined) return '';
+  let raw = val;
+  if (Array.isArray(val)) {
+    raw = val.map((x) => (x && typeof x === 'object' ? x.label ?? x.title ?? x.name ?? JSON.stringify(x) : String(x ?? ''))).join(', ');
+  } else if (typeof val === 'object') {
+    raw =
+      val.label ??
+      val.title ??
+      val.name ??
+      val.text ??
+      val.summary ??
+      val.message ??
+      val.version ??
+      val.status ??
+      JSON.stringify(val);
+  }
+  return String(raw ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
@@ -172,4 +188,208 @@ export function normalizeObj(val) {
     }
   }
   return {};
+}
+
+/**
+ * Contextual Creator Workflow Footer Bar
+ * Guides the solo creator smoothly to the logical next step without clutter.
+ */
+export function renderWorkflowFooter({ step = 'NEXT STEP', copy = '', actions = [] } = {}) {
+  return `
+    <footer class="workflow-footer" aria-label="下一步工作流引导">
+      <div class="workflow-footer-copy">
+        <span class="workflow-footer-step">${esc(step)}</span>
+        <span>${esc(copy)}</span>
+      </div>
+      <div class="btn-group">
+        ${actions
+          .map(
+            (a, idx) => `
+          <button
+            type="button"
+            class="btn btn-sm ${a.primary ? 'btn-primary' : a.ok ? 'btn-ok' : 'btn-secondary'}"
+            data-wf-idx="${idx}"
+            data-wf-view="${esc(a.view || '')}"
+          >${esc(a.label)}</button>
+        `
+          )
+          .join('')}
+      </div>
+    </footer>
+  `;
+}
+
+export function bindWorkflowFooter(container, ctx, actions = []) {
+  if (!container) return;
+  container.querySelectorAll('[data-wf-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const a = actions[Number(btn.dataset.wfIdx)];
+      if (!a) return;
+      if (typeof a.onClick === 'function') {
+        a.onClick();
+      } else if (a.view && ctx?.goToView) {
+        ctx.goToView(a.view, a.payload || null);
+      }
+    });
+  });
+}
+
+/**
+ * Live Async Task Streamer (SSE `/api/system/tasks/{id}/stream` + resilient polling fallback)
+ */
+export function watchTask(api, taskId, { onProgress, onDone, onError, intervalMs = 1100 } = {}) {
+  let stopped = false;
+  let es = null;
+  let timer = null;
+
+  const stop = () => {
+    stopped = true;
+    if (es) {
+      try {
+        es.close();
+      } catch {
+        // ignore
+      }
+      es = null;
+    }
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  const handleTaskPayload = (task) => {
+    if (stopped || !task || typeof task !== 'object') return;
+    if (typeof onProgress === 'function') onProgress(task);
+    const st = String(task.status || '').toLowerCase();
+    if (st === 'completed' || st === 'done' || st === 'success') {
+      stop();
+      if (typeof onDone === 'function') onDone(task);
+    } else if (st === 'failed' || st === 'error') {
+      stop();
+      if (typeof onError === 'function') onError(new Error(task.error || task.step || '任务执行失败'), task);
+    }
+  };
+
+  if (typeof window !== 'undefined' && window.EventSource && api?.system?.taskStreamUrl) {
+    try {
+      es = new EventSource(api.system.taskStreamUrl(taskId));
+      const parseEvt = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          handleTaskPayload(data.task || data);
+        } catch {
+          // ignore non-json keepalive frames
+        }
+      };
+      es.addEventListener('message', parseEvt);
+      es.addEventListener('task_update', parseEvt);
+      es.addEventListener('error', () => {
+        if (es) {
+          try {
+            es.close();
+          } catch {
+            // ignore
+          }
+          es = null;
+        }
+      });
+    } catch {
+      es = null;
+    }
+  }
+
+  const poll = async () => {
+    if (stopped) return;
+    try {
+      const res = await api.system.task(taskId);
+      handleTaskPayload(res?.task || res);
+    } catch (err) {
+      if (!stopped) {
+        stop();
+        if (typeof onError === 'function') onError(err);
+      }
+    }
+  };
+
+  poll();
+  timer = setInterval(poll, intervalMs);
+  return stop;
+}
+
+/**
+ * Isomorphic Web ↔ Electron Runtime Bridge Accessor
+ * Uses `window.OmniRuntime` (from `/bridge/browser-sdk.js`) + `window.electronAPI` when present,
+ * falling back cleanly to pure Web Browser behavior so 100% of UI actions work in both modes.
+ */
+export function getRuntime() {
+  const win = typeof window !== 'undefined' ? window : {};
+  const sdk = win.OmniRuntime;
+  const eApi = win.electronAPI;
+  const isElec = () => Boolean((eApi && eApi.isElectron) || (sdk && typeof sdk.isElectron === 'function' && sdk.isElectron()));
+
+  return {
+    isElectron: isElec,
+    getMode: () => (isElec() ? 'electron' : 'web'),
+    getInfo: async () => {
+      if (sdk && typeof sdk.getInfo === 'function') {
+        try {
+          return await sdk.getInfo();
+        } catch {
+          // fall through
+        }
+      }
+      return {
+        mode: isElec() ? 'electron' : 'web',
+        userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+      };
+    },
+    installJianyingDraft: async ({ zipUrl = '', zipPath = '', projectTitle = 'OmniMedia_Draft' } = {}) => {
+      if (sdk && typeof sdk.installJianyingDraft === 'function') {
+        return sdk.installJianyingDraft({ zipUrl, zipPath, projectTitle });
+      }
+      if (isElec() && eApi && typeof eApi.installJianyingDraft === 'function') {
+        return eApi.installJianyingDraft({ zipUrl, zipPath, projectTitle });
+      }
+      if (zipUrl && typeof document !== 'undefined') {
+        const a = document.createElement('a');
+        a.href = safeUrl(zipUrl);
+        a.download = `${projectTitle}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+      return { mode: 'web', downloaded: Boolean(zipUrl), fallback: true };
+    },
+    revealFile: async (filePathOrUrl) => {
+      if (sdk && typeof sdk.revealFile === 'function') {
+        return sdk.revealFile(filePathOrUrl);
+      }
+      if (isElec() && eApi && typeof eApi.revealInFolder === 'function') {
+        return eApi.revealInFolder(filePathOrUrl);
+      }
+      if (filePathOrUrl && typeof window !== 'undefined') {
+        window.open(safeUrl(filePathOrUrl), '_blank', 'noopener');
+      }
+      return { mode: 'web', fallback: true };
+    },
+    openCreatorLogin: async (platform) => {
+      if (sdk && typeof sdk.openCreatorLogin === 'function') {
+        return sdk.openCreatorLogin(platform);
+      }
+      if (isElec() && eApi && typeof eApi.openCreatorLogin === 'function') {
+        return eApi.openCreatorLogin(platform);
+      }
+      return { mode: 'web', fallback: true, platform };
+    },
+    readClipboardUrl: async () => {
+      if (sdk && typeof sdk.readClipboardUrl === 'function') {
+        return sdk.readClipboardUrl();
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.readText) {
+        return navigator.clipboard.readText();
+      }
+      return '';
+    },
+  };
 }

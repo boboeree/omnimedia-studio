@@ -1,15 +1,27 @@
 /**
- * OmniMedia Studio · 声浪工坊 — Unified REST API Client (v2)
+ * OmniMedia Studio · 声浪工坊 — Unified REST API Client (v3)
  *
- * All FastAPI routers align 1:1 to these 8 clean prefixes:
- *   /api/system/*      Overview, health, async tasks, settings, persona, OSS matrix
- *   /api/aihot/*       Dual-score feed, clusters, periodicals, leaderboard, prompts, SelectBench, sources, RSS/llms.txt
- *   /api/crawlers/*    16-platform trends & arbitrary URL full-text scraper
- *   /api/replicator/*  Topic dossiers, video/article disassembly, 拆骨换肉 clone, originality audit
- *   /api/extractor/*   Extract, local upload, Bilibili hot quick-pick, FFmpeg dewatermark & dHash report
- *   /api/editorial/*   Articles, agent-cast 4-role pipeline, 8 WeChat themes, HKR, 3:4 cards, multi-platform rewrite
- *   /api/video/*       Multi-track video projects, voices, subtitle/BGM styles, async render
- *   /api/publish/*     5-platform specs, Playwright cookies, compliance validate, autofix, publish & .zip, history
+ * Preserves 100% of v2 endpoints across the 8 foundational routers while adding
+ * v3 endpoints for Autopilot DAG, Content Calendar & Cron Rules, Subscriptions &
+ * Pure Reader, Visual Data Charts & Posters, Dual-Host Podcast [阿泽×知夏],
+ * JianYing Pro Draft Export, Digital Human PiP, Title A/B CTR Scorer, and SSE/Observability:
+ *
+ *   /api/system/*         Overview, health, architecture metrics, desktop-info, EventBus events, async tasks + SSE stream, settings, persona, 28-row OSS matrix
+ *   /api/agent/*          Dual-Mode Capability-as-Tool & Skill Registry (30+ Tools, MCP/OpenAI manifest, SKILL.md CRUD/exec, ReAct Agent sessions & chat)
+ *   /api/autopilot/*      4 scenario presets, 5-stage DAG start/sync, autopilot runs history & detail
+ *   /api/calendar/*       5-stage Kanban items CRUD & Cron automation rules CRUD/toggle/trigger
+ *   /api/subscriptions/*  WeWe-RSS / RSSHub templates, creator subscriptions CRUD/sync, Crawl4AI clean reader extraction
+ *   /api/charts/*         Comparison bar chart, radar card, SOP flowchart, 3:4 quote poster, auto chart suite for article
+ *   /api/podcast/*        [阿泽×知夏] 2-host dialogue script generator, neural MP3 + waveform MP4 episode synthesis, episodes list
+ *   /api/jianying/*       JianYing Pro / CapCut microsecond multi-track .zip draft exporter, list & structure inspector
+ *   /api/harvester/*      yt-dlp Python SDK + 14-platform share URL probe/download/batch, keyword B-Roll search, FFmpeg smart shot slicer & unified library
+ *   /api/aihot/*          Dual-score feed, clusters, periodicals, leaderboard, 27 prompts, SelectBench, sources, RSS/llms.txt
+ *   /api/crawlers/*       16-platform trends & arbitrary URL full-text scraper
+ *   /api/replicator/*     Topic dossiers, video/article disassembly, 拆骨换肉 clone, originality audit
+ *   /api/extractor/*      Extract, local upload, Bilibili hot quick-pick, FFmpeg dewatermark & dHash report
+ *   /api/editorial/*      Articles, agent-cast 4-role pipeline, 8 WeChat themes, HKR, 3:4 cards, multi-platform rewrite
+ *   /api/video/*          Multi-track video projects, voices, subtitle/BGM styles, async render, Digital Human PiP avatars
+ *   /api/publish/*        5-platform specs, Playwright cookies, compliance validate, autofix, publish & .zip, history, Title A/B CTR scorer
  */
 
 const qs = (params = {}) => {
@@ -70,12 +82,16 @@ export const FEED_LINKS = {
 };
 
 export const api = {
-  // ---------------- 00. System ----------------
+  // ---------------- 00. System & Architecture Observability ----------------
   system: {
     overview: () => request('/api/system/overview'),
     health: () => request('/api/system/health'),
+    architecture: () => request('/api/system/architecture'),
+    desktopInfo: () => request('/api/system/desktop-info'),
+    events: (limit = 30) => request(`/api/system/events${qs({ limit })}`),
     tasks: (limit = 25) => request(`/api/system/tasks${qs({ limit })}`),
     task: (taskId) => request(`/api/system/tasks/${encodeURIComponent(taskId)}`),
+    taskStreamUrl: (taskId) => `/api/system/tasks/${encodeURIComponent(taskId)}/stream`,
     getSettings: () => request('/api/system/settings'),
     saveSettings: (data) => request('/api/system/settings', { method: 'PUT', body: data }),
     getPersona: () => request('/api/system/persona'),
@@ -83,6 +99,170 @@ export const api = {
     ossMatrix: () => request('/api/system/oss-matrix'),
     voices: () => request('/api/system/voices'),
     themes: () => request('/api/system/themes'),
+  },
+
+  // ---------------- v3. First-Principles Flagship Trinity (WeChat + Douyin 9:16 + Bilibili 16:9 Long) ----------------
+  trinity: {
+    principles: () => request('/api/trinity/principles'),
+    campaigns: (limit = 25) => request(`/api/trinity/campaigns${qs({ limit })}`),
+    getCampaign: (campaignId) => request(`/api/trinity/campaigns/${encodeURIComponent(campaignId)}`),
+    benchmark: (body) => request('/api/trinity/benchmark', { method: 'POST', body }),
+    wechat: (campaignId, body = {}) =>
+      request(`/api/trinity/campaigns/${encodeURIComponent(campaignId)}/wechat`, { method: 'POST', body }),
+    douyin: (campaignId, body = {}) =>
+      request(`/api/trinity/campaigns/${encodeURIComponent(campaignId)}/douyin`, { method: 'POST', body }),
+    bilibiliLong: (campaignId, body = {}) =>
+      request(`/api/trinity/campaigns/${encodeURIComponent(campaignId)}/bilibili-long`, { method: 'POST', body }),
+    runFull: (body) => request('/api/trinity/run-full', { method: 'POST', body }),
+  },
+
+  // ---------------- v3. Dual-Mode Agent, Super Agent & Skill Runtime ----------------
+  agent: {
+    summary: () => request('/api/agent/summary'),
+    superRoster: () => request('/api/agent/super-roster'),
+    superMission: (body) => request('/api/agent/super-mission', { method: 'POST', body }),
+    tools: (params = {}) => request(`/api/agent/tools${qs(params)}`),
+    invokeTool: (toolName, body = {}) =>
+      request(`/api/agent/tools/${encodeURIComponent(toolName)}/invoke`, { method: 'POST', body }),
+    mcpManifest: () => request('/api/agent/mcp-manifest'),
+    skills: (params = {}) => request(`/api/agent/skills${qs(params)}`),
+    getSkill: (name) => request(`/api/agent/skills/${encodeURIComponent(name)}`),
+    saveSkill: (body) => request('/api/agent/skills', { method: 'POST', body }),
+    deleteSkill: (name) => request(`/api/agent/skills/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+    executeSkill: (name, body = {}) =>
+      request(`/api/agent/skills/${encodeURIComponent(name)}/execute`, { method: 'POST', body }),
+    sessions: (limit = 30) => request(`/api/agent/sessions${qs({ limit })}`),
+    createSession: (body = {}) => request('/api/agent/sessions', { method: 'POST', body }),
+    getSession: (sessionId) => request(`/api/agent/sessions/${encodeURIComponent(sessionId)}`),
+    chat: (body) => request('/api/agent/chat', { method: 'POST', body }),
+    logs: (limit = 40) => request(`/api/agent/logs${qs({ limit })}`),
+  },
+
+  // ---------------- v3. 16 Flagship Giant OSS Components & Connectors ----------------
+  connectors: {
+    list: (category = '') => request(`/api/connectors${qs({ category })}`),
+    configure: (connectorId, body) =>
+      request(`/api/connectors/${encodeURIComponent(connectorId)}/configure`, { method: 'POST', body }),
+    probe: (connectorId) =>
+      request(`/api/connectors/${encodeURIComponent(connectorId)}/probe`, { method: 'POST' }),
+    probeAll: () => request('/api/connectors/probe-all', { method: 'POST' }),
+    invoke: (connectorId, body = {}) =>
+      request(`/api/connectors/${encodeURIComponent(connectorId)}/invoke`, { method: 'POST', body }),
+    blueprints: () => request('/api/connectors/blueprints'),
+  },
+
+  // ---------------- v3. One-Click Full-Pipeline Autopilot ----------------
+  autopilot: {
+    presets: () => request('/api/autopilot/presets'),
+    runs: (limit = 25) => request(`/api/autopilot/runs${qs({ limit })}`),
+    getRun: (runId) => request(`/api/autopilot/runs/${encodeURIComponent(runId)}`),
+    start: (body) => request('/api/autopilot/start', { method: 'POST', body }),
+    runSync: (body) => request('/api/autopilot/run-sync', { method: 'POST', body }),
+  },
+
+  // ---------------- v3. Content Calendar & Cron Automation ----------------
+  calendar: {
+    items: (params = {}) => request(`/api/calendar/items${qs(params)}`),
+    createItem: (body) => request('/api/calendar/items', { method: 'POST', body }),
+    updateItem: (itemId, body) =>
+      request(`/api/calendar/items/${encodeURIComponent(itemId)}`, { method: 'PATCH', body }),
+    deleteItem: (itemId) =>
+      request(`/api/calendar/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' }),
+    rules: () => request('/api/calendar/rules'),
+    createRule: (body) => request('/api/calendar/rules', { method: 'POST', body }),
+    toggleRule: (ruleId, enabled) =>
+      request(`/api/calendar/rules/${encodeURIComponent(ruleId)}/toggle`, {
+        method: 'PATCH',
+        body: { enabled },
+      }),
+    triggerRule: (ruleId) =>
+      request(`/api/calendar/rules/${encodeURIComponent(ruleId)}/trigger`, { method: 'POST' }),
+    deleteRule: (ruleId) =>
+      request(`/api/calendar/rules/${encodeURIComponent(ruleId)}`, { method: 'DELETE' }),
+  },
+
+  // ---------------- v3. Creator Subscriptions & Clean Reader ----------------
+  subscriptions: {
+    templates: () => request('/api/subscriptions/templates'),
+    list: () => request('/api/subscriptions'),
+    add: (body) => request('/api/subscriptions', { method: 'POST', body }),
+    toggle: (subId, enabled) =>
+      request(`/api/subscriptions/${encodeURIComponent(subId)}/toggle`, {
+        method: 'PATCH',
+        body: { enabled },
+      }),
+    remove: (subId) =>
+      request(`/api/subscriptions/${encodeURIComponent(subId)}`, { method: 'DELETE' }),
+    syncOne: (subId) =>
+      request(`/api/subscriptions/${encodeURIComponent(subId)}/sync`, { method: 'POST' }),
+    syncAll: () => request('/api/subscriptions/sync-all', { method: 'POST' }),
+    extractReader: (body) =>
+      request('/api/subscriptions/reader-extract', { method: 'POST', body }),
+  },
+
+  // ---------------- v3. Editorial Visual Charts, Flowcharts & Quote Posters ----------------
+  charts: {
+    list: (params = {}) => request(`/api/charts${qs(params)}`),
+    comparison: (body) => request('/api/charts/comparison', { method: 'POST', body }),
+    radar: (body) => request('/api/charts/radar', { method: 'POST', body }),
+    flowchart: (body) => request('/api/charts/flowchart', { method: 'POST', body }),
+    quotePoster: (body) => request('/api/charts/quote-poster', { method: 'POST', body }),
+    autoForArticle: (articleId, body = {}) =>
+      request(`/api/charts/auto-for-article/${encodeURIComponent(articleId)}`, {
+        method: 'POST',
+        body,
+      }),
+  },
+
+  // ---------------- v3. Dual-Host Conversational Podcast [阿泽 × 知夏] ----------------
+  podcast: {
+    list: (limit = 30) => request(`/api/podcast/episodes${qs({ limit })}`),
+    generateScript: (body) => request('/api/podcast/script', { method: 'POST', body }),
+    renderEpisode: (body) => request('/api/podcast/render', { method: 'POST', body }),
+  },
+
+  // ---------------- v3. JianYing Pro / CapCut Draft Exporter ----------------
+  jianying: {
+    list: () => request('/api/jianying/exports'),
+    exportProject: (projectId) =>
+      request(`/api/jianying/export/${encodeURIComponent(projectId)}`, { method: 'POST' }),
+    inspect: (body) => request('/api/jianying/inspect', { method: 'POST', body }),
+  },
+
+  // ---------------- v3. OmniCut Built-in 5-Track JianYing/AE NLE & Keyframe Studio ----------------
+  nle: {
+    capabilities: () => request('/api/nle/capabilities'),
+    projects: (limit = 30) => request(`/api/nle/projects${qs({ limit })}`),
+    createProject: (body) => request('/api/nle/projects', { method: 'POST', body }),
+    getProject: (projectId) => request(`/api/nle/projects/${encodeURIComponent(projectId)}`),
+    saveProject: (projectId, body) =>
+      request(`/api/nle/projects/${encodeURIComponent(projectId)}`, { method: 'PUT', body }),
+    importSource: (body) => request('/api/nle/import', { method: 'POST', body }),
+    aiEdit: (projectId, body) =>
+      request(`/api/nle/projects/${encodeURIComponent(projectId)}/ai-edit`, { method: 'POST', body }),
+    render: (projectId, body = { resolution: '720p', backend_engine: 'mlt_melt' }) =>
+      request(`/api/nle/projects/${encodeURIComponent(projectId)}/render`, { method: 'POST', body }),
+    exportJianying: (projectId) =>
+      request(`/api/nle/projects/${encodeURIComponent(projectId)}/export-jianying`, { method: 'POST' }),
+    exportInterchange: (projectId, body) =>
+      request(`/api/nle/projects/${encodeURIComponent(projectId)}/export-interchange`, { method: 'POST', body }),
+  },
+
+  // ---------------- v3. Multi-Platform Video & B-Roll Harvester ----------------
+  harvester: {
+    capabilities: () => request('/api/harvester/capabilities'),
+    probe: (body) => request('/api/harvester/probe', { method: 'POST', body }),
+    download: (body) => request('/api/harvester/download', { method: 'POST', body }),
+    batch: (body) => request('/api/harvester/batch', { method: 'POST', body }),
+    searchBroll: (params = {}) => request(`/api/harvester/broll/search${qs(params)}`),
+    downloadBroll: (body) => request('/api/harvester/broll/download', { method: 'POST', body }),
+    sliceShots: (body) => request('/api/harvester/slice-shots', { method: 'POST', body }),
+    extractAudioSubs: (body) => request('/api/harvester/extract-audio-subs', { method: 'POST', body }),
+    library: (params = {}) => request(`/api/harvester/library${qs(params)}`),
+    tagItem: (itemId, body) =>
+      request(`/api/harvester/library/${encodeURIComponent(itemId)}/tags`, { method: 'PATCH', body }),
+    deleteItem: (itemId) =>
+      request(`/api/harvester/library/${encodeURIComponent(itemId)}`, { method: 'DELETE' }),
   },
 
   // ---------------- 01. AIHOT ----------------
@@ -198,11 +378,12 @@ export const api = {
       request(`/api/editorial/articles/${encodeURIComponent(articleId)}`, { method: 'DELETE' }),
   },
 
-  // ---------------- 06. AI Video Studio ----------------
+  // ---------------- 06. AI Video Studio & Digital Human PiP ----------------
   video: {
     voices: () => request('/api/video/voices'),
     subtitleStyles: () => request('/api/video/subtitle-styles'),
     bgmStyles: () => request('/api/video/bgm-styles'),
+    avatars: () => request('/api/video/avatars'),
     projects: (limit = 40) => request(`/api/video/projects${qs({ limit })}`),
     getProject: (projectId) => request(`/api/video/projects/${encodeURIComponent(projectId)}`),
     createProject: (body) => request('/api/video/projects', { method: 'POST', body }),
@@ -212,11 +393,16 @@ export const api = {
       request(`/api/video/projects/${encodeURIComponent(projectId)}/render`, { method: 'POST' }),
     generateCover: (projectId) =>
       request(`/api/video/projects/${encodeURIComponent(projectId)}/cover`, { method: 'POST' }),
+    applyPip: (projectId, body = {}) =>
+      request(`/api/video/projects/${encodeURIComponent(projectId)}/pip`, {
+        method: 'POST',
+        body,
+      }),
     deleteProject: (projectId) =>
       request(`/api/video/projects/${encodeURIComponent(projectId)}`, { method: 'DELETE' }),
   },
 
-  // ---------------- 07. Five-Platform Compliance & Publisher ----------------
+  // ---------------- 07. Five-Platform Compliance, Title A/B Scorer & Publisher ----------------
   publish: {
     specs: () => request('/api/publish/specs'),
     accounts: () => request('/api/publish/accounts'),
@@ -239,5 +425,9 @@ export const api = {
     autofix: (body) => request('/api/publish/autofix', { method: 'POST', body }),
     execute: (body) => request('/api/publish/execute', { method: 'POST', body }),
     jobs: (limit = 40) => request(`/api/publish/jobs${qs({ limit })}`),
+    generateAbTitles: (body) =>
+      request('/api/publish/ab-titles/generate', { method: 'POST', body }),
+    scoreAbTitles: (body) =>
+      request('/api/publish/ab-titles/score', { method: 'POST', body }),
   },
 };

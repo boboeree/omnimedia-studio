@@ -1,0 +1,79 @@
+appId: com.omnimedia.studio
+productName: OmniMedia Studio
+executableName: omnimedia-studio
+copyright: "Copyright © 2026 OmniMedia Studio (声浪工坊)"
+electronVersion: "33.4.11"
+asar: true
+npmRebuild: false
+
+directories:
+  output: ../../release
+  buildResources: assets
+
+files:
+  - "src/**/*"
+  - "assets/**/*"
+  - "package.json"
+
+extraResources:
+  - from: ../../apps/web
+    to: web
+    filter:
+      - "**/*"
+      - "!**/node_modules/**"
+      - "!**/.DS_Store"
+  - from: ../../apps/__init__.py
+    to: backend/apps/__init__.py
+  - from: ../../apps/api
+    to: backend/apps/api
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+      - "!**/*.pyo"
+      - "!**/.pytest_cache/**"
+  - from: ../../packages
+    to: backend/packages
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+      - "!**/*.pyo"
+      - "!**/node_modules/**"
+      - "!**/.pytest_cache/**"
+  - from: ../../industry
+    to: backend/industry
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+
+mac:
+  category: public.app-category.video
+  icon: assets/icon.png
+  darkModeSupport: true
+  target:
+    - dmg
+    - zip
+
+dmg:
+  title: "${productName} ${version}"
+
+win:
+  icon: assets/icon.png
+  target:
+    - nsis
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+
+linux:
+  category: AudioVideo
+  maintainer: "OmniMedia Studio <studio@omnimedia.local>"
+  synopsis: "OmniMedia Studio (声浪工坊) — AI Omnimedia Intelligence, Video & JianYing Workbench"
+  icon: assets/icon.png
+  target:
+    - AppImage
+    - deb

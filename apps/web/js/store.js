@@ -1,17 +1,19 @@
 /**
- * OmniMedia Studio · 声浪工坊 — Lightweight Reactive State Store
+ * OmniMedia Studio · 声浪工坊 — Lightweight Reactive State Store (v3)
  */
 
 const initialState = {
-  activeView: 'aihot',
+  activeView: 'trinity',
   activeTopic: '',
-  activeTopicMeta: null, // { source: 'aihot'|'trend'|'scraped'|'custom', id, url, title }
+  activeTopicMeta: null, // { source: 'aihot'|'trend'|'scraped'|'subscription'|'custom', id, url, title }
   activeDossierId: null,
   activeDossierTitle: '',
   activeArticleId: null,
   activeVideoId: null,
   activeAssetId: null,
   activeDisassemblyId: null,
+  activeAutopilotRunId: null,
+  comfortMode: 'guided', // 'guided' | 'pro'
   overview: {
     ai_selected: 0,
     ai_total: 0,
@@ -21,6 +23,9 @@ const initialState = {
     articles: 0,
     videos: 0,
     jobs: 0,
+    autopilot_runs: 0,
+    calendar_items: 0,
+    subscriptions: 0,
   },
   health: null,
 };

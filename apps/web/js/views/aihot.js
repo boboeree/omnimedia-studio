@@ -5,7 +5,7 @@
 
 import { api, FEED_LINKS } from '../api.js';
 import { setActiveTopic, setActiveDossier, asList } from '../store.js';
-import { esc, safeUrl, toast, fmtDate, fmtNum, renderEmpty, renderLoading, normalizeArray, normalizeObj } from '../ui.js';
+import { esc, safeUrl, toast, fmtDate, fmtNum, renderEmpty, renderLoading, normalizeArray, normalizeObj, renderWorkflowFooter, bindWorkflowFooter } from '../ui.js';
 
 const CATEGORIES = [
   ['', '全部分类'],
@@ -62,7 +62,21 @@ export async function mount(container, ctx) {
     </div>
 
     <div id="aihot-panel-body"></div>
+    <div id="aihot-workflow-footer"></div>
   `;
+
+  const wfActions = [
+    { label: '🎯 一源三端立项（公众号+抖音+B站） →', view: 'trinity', primary: true },
+    { label: '05 去图文工坊写公众号深度文', view: 'editorial' },
+    { label: '06 转阿泽×知夏双人科技播客', view: 'video', payload: { mode: 'podcast' } },
+  ];
+  const wfHost = root.querySelector('#aihot-workflow-footer');
+  wfHost.innerHTML = renderWorkflowFooter({
+    step: 'STEP 01 · AIHOT INTEL',
+    copy: '锁定高分 AI 情报或编撰日报后，可一键送入全自动创作台出齐图文与视频，或转双人科技播客。',
+    actions: wfActions,
+  });
+  bindWorkflowFooter(wfHost, appCtx, wfActions);
 
   root.querySelectorAll('.subtab').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -205,6 +219,16 @@ async function fetchAndRenderItems() {
         toast(`已锁定选题: ${(item.zh_title || item.original_title).slice(0, 20)}`, 'ok');
       });
     });
+    box.querySelectorAll('[data-action="to-trinity"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.id);
+        const item = items.find((x) => Number(x.id) === id);
+        if (!item) return;
+        const t = item.zh_title || item.original_title;
+        setActiveTopic(t, { source: 'aihot', id: item.id, url: item.url });
+        appCtx.goToView('trinity', { topic: t, aihot_item_id: item.id, benchmark_url: item.url || '' });
+      });
+    });
     box.querySelectorAll('[data-action="to-article"]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = Number(btn.dataset.id);
@@ -276,8 +300,9 @@ function renderIntelRow(item) {
         </div>
       </div>
       <div class="intel-actions">
-        <button type="button" class="btn btn-xs btn-secondary" data-action="lock" data-id="${item.id}">锁定选题</button>
-        <button type="button" class="btn btn-xs btn-primary" data-action="to-article" data-id="${item.id}">写深度图文</button>
+        <button type="button" class="btn btn-xs btn-primary" data-action="to-trinity" data-id="${item.id}">🎯 一源三端立项</button>
+        <button type="button" class="btn btn-xs btn-secondary" data-action="to-article" data-id="${item.id}">写深度图文</button>
+        <button type="button" class="btn btn-xs btn-ghost" data-action="lock" data-id="${item.id}">锁定选题</button>
         <button type="button" class="btn btn-xs btn-ghost" data-action="to-dossier" data-id="${item.id}">加入档案</button>
       </div>
     </article>

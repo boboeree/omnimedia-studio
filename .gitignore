@@ -15,18 +15,25 @@ env/
 
 # SQLite databases
 data/*.db*
+data/*.sqlite*
 !data/.gitkeep
 
-# Generated media, cookies, keyframes, cards, renders, covers, exports
+# Generated media, cookies, keyframes, cards, renders, covers, exports, charts, podcasts, jianying, broll
 storage/*/*
+storage/.tmp_harvest/
+storage/*.tmp
 !storage/*/.gitkeep
 !storage/assets/.gitkeep
-!storage/keyframes/.gitkeep
+!storage/broll/.gitkeep
 !storage/cards/.gitkeep
-!storage/renders/.gitkeep
-!storage/exports/.gitkeep
+!storage/charts/.gitkeep
 !storage/cookies/.gitkeep
 !storage/covers/.gitkeep
+!storage/exports/.gitkeep
+!storage/jianying/.gitkeep
+!storage/keyframes/.gitkeep
+!storage/podcasts/.gitkeep
+!storage/renders/.gitkeep
 
 # Local logs & OS files
 *.log
@@ -36,3 +43,26 @@ Thumbs.db
 # Node / temporary upstream clones (never inside repo)
 node_modules/
 upstream_oss/
+package-lock.json
+pnpm-lock.yaml
+
+# Electron & desktop packaging outputs
+release/
+dist/
+out/
+apps/desktop/release/
+apps/desktop/dist/
+*.AppImage
+*.deb
+*.dmg
+*.exe
+*.snap
+*.blockmap
+apps/desktop/assets/*.icns
+apps/desktop/assets/*.ico
+
+# Local creator login cookies exported by Desktop CookieVault
+data/cookies/*.json
+data/cookies/*.txt
+!data/cookies/.gitkeep
+

@@ -7,7 +7,7 @@
 
 import { api } from '../api.js';
 import { getState, setActiveDossier, asList } from '../store.js';
-import { esc, safeUrl, toast, fmtDate, fmtDuration, fmtNum, renderEmpty, renderLoading, normalizeArray, normalizeObj } from '../ui.js';
+import { esc, safeUrl, toast, fmtDate, fmtDuration, fmtNum, renderEmpty, renderLoading, normalizeArray, normalizeObj, renderWorkflowFooter, bindWorkflowFooter } from '../ui.js';
 
 let root = null;
 let appCtx = null;
@@ -105,7 +105,22 @@ export async function mount(container, ctx, payload = null) {
         <div id="rep-audit-result" class="muted small"></div>
       </div>
     </div>
+
+    <div id="rep-workflow-footer"></div>
   `;
+
+  const wfActions = [
+    { label: '📥 去视频与B-Roll素材库找素材', view: 'harvester' },
+    { label: '05 去图文工坊精修公众号与切片', view: 'editorial' },
+    { label: '06 去多轨视频·播客·剪映工坊 →', view: 'video', primary: true },
+  ];
+  const wfHost = root.querySelector('#rep-workflow-footer');
+  wfHost.innerHTML = renderWorkflowFooter({
+    step: 'STEP 03 · REPLICATOR',
+    copy: '已完成爆款结构与节奏拆解 → 下一步：一键借骨换肉生成深度图文或多轨视频工程，并执行原创度审计。',
+    actions: wfActions,
+  });
+  bindWorkflowFooter(wfHost, appCtx, wfActions);
 
   root.querySelector('#rep-btn-dis-video').addEventListener('click', handleDisassembleVideo);
   root.querySelector('#rep-btn-dis-article').addEventListener('click', handleDisassembleArticle);

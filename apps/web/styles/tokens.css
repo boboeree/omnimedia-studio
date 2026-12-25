@@ -79,7 +79,7 @@
   --shadow-phone: 0 14px 34px rgba(21, 24, 30, 0.14);
 
   /* Layout Dimensions */
-  --sidebar-w: 236px;
+  --sidebar-w: 244px;
   --topbar-h: 56px;
 
   /* Transitions */
@@ -142,6 +142,7 @@ code,
 pre,
 .mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 code {
