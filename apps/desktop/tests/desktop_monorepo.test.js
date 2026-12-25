@@ -10,19 +10,19 @@ const path = require("node:path");
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 const DESKTOP_ROOT = path.resolve(__dirname, "..");
 
-const bridge = require("../../../packages/desktop-bridge");
-const { createOmniRuntime } = require("../../../packages/desktop-bridge/browser-sdk");
+const bridge = require("../../../packages/desktop-bridge/dist/index.js");
+const { createOmniRuntime } = bridge;
 const {
   BackendSupervisor,
   fetchHealthJson,
-} = require("../src/backend_supervisor");
-const { installJianyingDraft } = require("../src/jianying_installer");
+} = require("../dist/backend_supervisor.js");
+const { installJianyingDraft } = require("../dist/jianying_installer.js");
 const {
   serializePlaywrightState,
   serializeNetscapeCookiesTxt,
   persistPlatformCookies,
   listSavedPlatformCookies,
-} = require("../src/cookie_vault");
+} = require("../dist/cookie_vault.js");
 
 function readPngDimensions(pngPath) {
   const buf = fs.readFileSync(pngPath);
@@ -33,11 +33,16 @@ function readPngDimensions(pngPath) {
   return { width, height };
 }
 
-test("1. Monorepo workspace structure, desktop icons, preload IPC parity & electron-builder.yml mapping", () => {
+test("1. Monorepo workspace structure, TypeScript build outputs, desktop icons, preload IPC parity & electron-builder.yml mapping", () => {
   const rootPkg = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")
   );
-  assert.deepEqual(rootPkg.workspaces, ["apps/desktop", "packages/desktop-bridge"]);
+  assert.ok(Array.isArray(rootPkg.workspaces), "Expected root package.json workspaces array");
+  assert.ok(rootPkg.workspaces.includes("apps/desktop"), "Expected apps/desktop in workspaces");
+  assert.ok(
+    rootPkg.workspaces.includes("packages/desktop-bridge"),
+    "Expected packages/desktop-bridge in workspaces"
+  );
 
   for (const scriptName of [
     "dev:web",
@@ -62,6 +67,24 @@ test("1. Monorepo workspace structure, desktop icons, preload IPC parity & elect
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "scripts", "omnimedia.sh")));
   assert.ok(fs.existsSync(path.join(REPO_ROOT, "scripts", "generate_desktop_icons.py")));
 
+  // Verify TypeScript sources & compiled dist outputs for desktop-bridge and desktop
+  assert.ok(
+    fs.existsSync(path.join(REPO_ROOT, "packages", "desktop-bridge", "dist", "index.d.ts")),
+    "Expected compiled packages/desktop-bridge/dist/index.d.ts"
+  );
+  assert.ok(
+    fs.existsSync(bridge.getBrowserSdkPath()),
+    "Expected compiled packages/desktop-bridge/dist/browser-sdk.js"
+  );
+  assert.ok(
+    fs.existsSync(path.join(DESKTOP_ROOT, "dist", "main.js")),
+    "Expected compiled apps/desktop/dist/main.js"
+  );
+  assert.ok(
+    fs.existsSync(path.join(DESKTOP_ROOT, "dist", "preload.js")),
+    "Expected compiled apps/desktop/dist/preload.js"
+  );
+
   // Verify generated Editorial Broadcast PNG icons & exact pixel dimensions
   const icon512 = path.join(DESKTOP_ROOT, "assets", "icon.png");
   const icon256 = path.join(DESKTOP_ROOT, "assets", "icon-256.png");
@@ -81,7 +104,9 @@ test("1. Monorepo workspace structure, desktop icons, preload IPC parity & elect
   assert.match(builderYml, /appId:\s*com\.omnimedia\.studio/);
   assert.match(builderYml, /productName:\s*OmniMedia Studio/);
   assert.match(builderYml, /output:\s*\.\.\/\.\.\/release/);
-  assert.match(builderYml, /from:\s*\.\.\/\.\.\/apps\/web[\s\S]*?to:\s*web/);
+  assert.match(builderYml, /dist\/\*\*\/\*/);
+  assert.match(builderYml, /src\/splash\.html/);
+  assert.match(builderYml, /from:\s*\.\.\/\.\.\/apps\/web\/dist[\s\S]*?to:\s*web/);
   assert.match(builderYml, /from:\s*\.\.\/\.\.\/apps\/api[\s\S]*?to:\s*backend\/apps\/api/);
   assert.match(builderYml, /from:\s*\.\.\/\.\.\/packages[\s\S]*?to:\s*backend\/packages/);
   assert.match(builderYml, /from:\s*\.\.\/\.\.\/industry[\s\S]*?to:\s*backend\/industry/);
@@ -89,15 +114,23 @@ test("1. Monorepo workspace structure, desktop icons, preload IPC parity & elect
   assert.match(builderYml, /dmg/);
   assert.match(builderYml, /nsis/);
 
-  // Verify 100% IPC channel parity between packages/desktop-bridge/index.js and preload.js
-  const preloadSrc = fs.readFileSync(
-    path.join(DESKTOP_ROOT, "src", "preload.js"),
+  // Verify 100% IPC channel parity between packages/desktop-bridge and preload.ts / dist/preload.js
+  const preloadTsSrc = fs.readFileSync(
+    path.join(DESKTOP_ROOT, "src", "preload.ts"),
+    "utf8"
+  );
+  const preloadDistSrc = fs.readFileSync(
+    path.join(DESKTOP_ROOT, "dist", "preload.js"),
     "utf8"
   );
   for (const [key, channelValue] of Object.entries(bridge.IPC_CHANNELS)) {
     assert.ok(
-      preloadSrc.includes(`"${channelValue}"`),
-      `preload.js missing IPC channel ${key} -> "${channelValue}"`
+      preloadTsSrc.includes(`"${channelValue}"`),
+      `src/preload.ts missing IPC channel ${key} -> "${channelValue}"`
+    );
+    assert.ok(
+      preloadDistSrc.includes(`"${channelValue}"`),
+      `dist/preload.js missing IPC channel ${key} -> "${channelValue}"`
     );
   }
 

@@ -11,12 +11,13 @@ directories:
   buildResources: assets
 
 files:
-  - "src/**/*"
+  - "dist/**/*"
+  - "src/splash.html"
   - "assets/**/*"
   - "package.json"
 
 extraResources:
-  - from: ../../apps/web
+  - from: ../../apps/web/dist
     to: web
     filter:
       - "**/*"

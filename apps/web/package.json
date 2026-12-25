@@ -1,0 +1,34 @@
+{
+  "name": "@omnimedia/web",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OmniMedia Studio (声浪工坊) — React 18.3 + TypeScript 5.7 + Vite 6 + Radix UI Themes Web Workspace",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@radix-ui/themes": "^3.1.6",
+    "@xyflow/react": "^12.3.0",
+    "cmdk": "^1.1.1",
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sonner": "^1.7.4",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.7.3",
+    "vite": "^6.0.7"
+  }
+}

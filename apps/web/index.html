@@ -1,199 +1,22 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OmniMedia Studio · 声浪工坊 v3 — 一源三端（公众号深文 · 抖音短视频 · B站长视频）创作主航道</title>
-  <meta name="description" content="声浪工坊 OmniMedia Studio v3：从产品第一性原理打造的一源三端自媒体创作中台——对标热点立项 → 微信公众号深度好文 → 精良抖音 9:16 短视频 → B站 16:9 分章节深度长视频，内置超级总控 Agent 与 16 大开源巨无霸组件接入点。" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E34D1C'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='35' fill='%23FFFFFF' font-family='serif' font-weight='700'%3E%E5%A3%B0%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/styles/tokens.css" />
-  <link rel="stylesheet" href="/static/styles/layout.css" />
-  <link rel="stylesheet" href="/static/styles/components.css" />
-  <link rel="stylesheet" href="/static/styles/views.css" />
-  <link rel="stylesheet" href="/static/styles/omnicut.css" />
-</head>
-<body>
-  <div class="studio-shell">
-    <!-- Left Progressive-Disclosure Creator Navigation Rail -->
-    <aside id="sidebar" class="sidebar" aria-label="主导航">
-      <div class="brand-lockup">
-        <div class="brand-mark" aria-hidden="true">声</div>
-        <div class="brand-copy">
-          <div class="brand-name">声浪工坊</div>
-          <div class="brand-sub">OMNIMEDIA STUDIO V3</div>
-        </div>
-      </div>
-
-      <nav class="nav-list" role="navigation">
-        <!-- Group 1: Core Creation Runway & Built-in NLE -->
-        <div class="nav-group">
-          <div class="nav-group-label"><span>主航道与剪辑台</span><span>RUNWAY</span></div>
-          <button id="nav-trinity" class="nav-item active" data-view="trinity" type="button">
-            <span class="nav-icon" aria-hidden="true">🎯</span>
-            <span class="nav-text">一源三端·创作主航道</span>
-            <span class="nav-tag">核心</span>
-          </button>
-          <button id="nav-omnicut" class="nav-item" data-view="omnicut" type="button">
-            <span class="nav-icon" aria-hidden="true">🎞️</span>
-            <span class="nav-text">剪映/AE级时间轴剪辑台</span>
-            <span class="nav-tag">NLE</span>
-          </button>
-          <button id="nav-autopilot" class="nav-item nav-pro-extra" data-view="autopilot" type="button">
-            <span class="nav-icon" aria-hidden="true">⚡</span>
-            <span class="nav-text">五端全自动批处理台</span>
-          </button>
-          <button id="nav-agent" class="nav-item" data-view="agent" type="button">
-            <span class="nav-icon" aria-hidden="true">👑</span>
-            <span class="nav-text">超级总控 Agent</span>
-            <span class="nav-tag">双模</span>
-          </button>
-          <button id="nav-calendar" class="nav-item" data-view="calendar" type="button">
-            <span class="nav-icon" aria-hidden="true">📅</span>
-            <span class="nav-text">排期日历与定时自动化</span>
-          </button>
-        </div>
-
-        <!-- Group 2: Signal & Assets Discovery -->
-        <div class="nav-group">
-          <div class="nav-group-label"><span>信号与素材</span><span>DISCOVER</span></div>
-          <button id="nav-radar" class="nav-item" data-view="radar" type="button">
-            <span class="nav-icon" aria-hidden="true">📡</span>
-            <span class="nav-text">热点与订阅发现</span>
-          </button>
-          <button id="nav-aihot" class="nav-item nav-pro-extra" data-view="aihot" type="button">
-            <span class="nav-idx">01</span>
-            <span class="nav-text">AIHOT 情报与三刊</span>
-          </button>
-          <button id="nav-harvester" class="nav-item nav-pro-extra" data-view="harvester" type="button">
-            <span class="nav-icon" aria-hidden="true">📥</span>
-            <span class="nav-text">视频与B-Roll素材库</span>
-          </button>
-          <button id="nav-replicator" class="nav-item nav-pro-extra" data-view="replicator" type="button">
-            <span class="nav-idx">03</span>
-            <span class="nav-text">爆款拆解实验室</span>
-          </button>
-          <button id="nav-extractor" class="nav-item nav-pro-extra" data-view="extractor" type="button">
-            <span class="nav-idx">04</span>
-            <span class="nav-text">去水印与去重精修</span>
-          </button>
-        </div>
-
-        <!-- Group 3: Specialized Craft Studios (Pro Full Mode) -->
-        <div class="nav-group nav-pro-group">
-          <div class="nav-group-label"><span>单项精修工坊</span><span>STUDIOS</span></div>
-          <button id="nav-editorial" class="nav-item nav-pro-extra" data-view="editorial" type="button">
-            <span class="nav-idx">05</span>
-            <span class="nav-text">公众号与小红书切片</span>
-          </button>
-          <button id="nav-video" class="nav-item nav-pro-extra" data-view="video" type="button">
-            <span class="nav-idx">06</span>
-            <span class="nav-text">多轨视频·播客·剪映</span>
-          </button>
-        </div>
-
-        <!-- Group 4: Matrix Publish, 16 Giant Connectors & System -->
-        <div class="nav-group">
-          <div class="nav-group-label"><span>分发与架构</span><span>SYSTEM</span></div>
-          <button id="nav-publisher" class="nav-item nav-pro-extra" data-view="publisher" type="button">
-            <span class="nav-idx">07</span>
-            <span class="nav-text">五端合规与发布中心</span>
-          </button>
-          <button id="nav-connectors" class="nav-item nav-pro-extra" data-view="connectors" type="button">
-            <span class="nav-icon" aria-hidden="true">🔌</span>
-            <span class="nav-text">巨无霸组件与接入点</span>
-          </button>
-          <button id="nav-settings" class="nav-item" data-view="settings" type="button">
-            <span class="nav-icon" aria-hidden="true">⚙️</span>
-            <span class="nav-text">设置与架构接入全景</span>
-          </button>
-        </div>
-
-        <button id="btn-expand-all-studios" class="nav-expand-btn" type="button">
-          <span id="nav-expand-label">展开全部 15 个专业工坊</span>
-          <span id="nav-expand-arrow" class="mono">▾</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-stats" aria-label="实时资产统计">
-        <div class="sidebar-stats-head">工作台实时统计</div>
-        <div class="stat-row"><span>AI 精选情报</span><strong id="stat-ai-selected">0</strong></div>
-        <div class="stat-row"><span>全网热榜 / 档案</span><strong id="stat-trends">0 / 0</strong></div>
-        <div class="stat-row"><span>去水印视频素材</span><strong id="stat-assets">0</strong></div>
-        <div class="stat-row"><span>图文 / 视频成片</span><strong id="stat-outputs">0 / 0</strong></div>
-        <div class="stat-row"><span>五端发布记录</span><strong id="stat-jobs">0</strong></div>
-      </div>
-
-      <div class="sidebar-version">
-        <span><i class="status-dot" id="health-dot"></i><span id="health-label">v3 Studio</span></span>
-        <button id="btn-refresh-overview" class="btn btn-xs btn-ghost" type="button" title="刷新统计">↻</button>
-      </div>
-    </aside>
-
-    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
-
-    <!-- Main Workspace Canvas -->
-    <main class="main-canvas">
-      <header class="topbar">
-        <div class="topbar-context">
-          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="打开导航菜单">☰</button>
-          <span class="context-label">当前选题</span>
-          <span id="active-topic-label" class="context-topic">选一个热点或输入主题，一源产出公众号深文 + 抖音短视频 + B站长视频</span>
-          <span id="active-dossier-badge" class="badge badge-accent hidden"></span>
-          <button id="btn-topic-to-trinity" class="btn btn-xs btn-primary hide-mobile" type="button" title="将当前选题带入一源三端主航道立项">🎯 一源三端立项 →</button>
-        </div>
-        <div class="topbar-right">
-          <div id="toast-bar" class="toast-bar" role="status" aria-live="polite"></div>
-          <div id="topbar-dual-mode" class="seg-control" role="group" aria-label="传统工作台与Agent模式切换">
-            <button id="btn-mode-traditional" class="seg-btn active" type="button">🎛️ 传统工作台</button>
-            <button id="btn-mode-agent" class="seg-btn" type="button">🤖 Agent 模式</button>
-          </div>
-          <span id="runtime-mode-pill" class="badge badge-mono hide-mobile" title="同构运行时环境（支持 Web 浏览器与 Electron 桌面端无缝切换）">🌐 Web 工作台</span>
-          <button id="btn-mode-toggle" class="btn btn-sm btn-secondary hide-mobile" type="button" title="切换极简起号模式（6项主导航）或专业全量模式（全部15个工坊）">✨ 极简模式</button>
-          <button id="btn-quick-dossier" class="btn btn-sm btn-ghost hide-mobile" type="button">建档</button>
-          <button id="btn-open-cmd" class="btn btn-sm btn-secondary" type="button" title="打开快捷指令面板 (Ctrl+K / ⌘K)">
-            <span>快捷跳转</span>
-            <span class="kbd-hint">⌘K</span>
-          </button>
-        </div>
-      </header>
-
-      <div class="view-stage">
-        <section id="view-trinity" class="view active" aria-label="一源三端·创作主航道"></section>
-        <section id="view-omnicut" class="view" aria-label="剪映/AE级时间轴剪辑台"></section>
-        <section id="view-autopilot" class="view" aria-label="一键全自动创作台"></section>
-        <section id="view-agent" class="view" aria-label="Agent 与 Skill 编排台"></section>
-        <section id="view-calendar" class="view" aria-label="内容日历与定时自动化"></section>
-        <section id="view-aihot" class="view" aria-label="01 AIHOT 情报与三刊"></section>
-        <section id="view-radar" class="view" aria-label="02 全网热榜与订阅源"></section>
-        <section id="view-harvester" class="view" aria-label="视频与B-Roll素材库"></section>
-        <section id="view-replicator" class="view" aria-label="03 爆款拆解实验室"></section>
-        <section id="view-extractor" class="view" aria-label="04 去水印与去重精修"></section>
-        <section id="view-editorial" class="view" aria-label="05 公众号与小红书切片"></section>
-        <section id="view-video" class="view" aria-label="06 多轨视频·播客·剪映"></section>
-        <section id="view-publisher" class="view" aria-label="07 五端合规与发布中心"></section>
-        <section id="view-connectors" class="view" aria-label="巨无霸组件与接入点"></section>
-        <section id="view-settings" class="view" aria-label="08 模型路由与架构全景"></section>
-      </div>
-    </main>
-  </div>
-
-  <!-- Global Ctrl+K / ⌘K Quick Command Palette Modal -->
-  <div id="cmd-palette-modal" class="cmd-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="快捷跳转与指令面板">
-    <div class="cmd-modal">
-      <div class="cmd-search-bar">
-        <span class="mono muted" aria-hidden="true">⌘K</span>
-        <input id="cmd-palette-input" class="cmd-search-input" type="text" placeholder="输入全部 14 个工坊或创作指令（如：一源三端、B站长视频、抖音安全区、接入点、播客）..." autocomplete="off" />
-        <button id="cmd-palette-close" class="btn btn-xs btn-ghost" type="button">ESC</button>
-      </div>
-      <div id="cmd-palette-list" class="cmd-list" role="listbox"></div>
-      <div class="cmd-footer">
-        <span>↑↓ 选择指令 · Enter 立即执行（覆盖全部 14 个工坊）</span>
-        <span>Ctrl+K / ⌘K 随时唤出</span>
-      </div>
-    </div>
-  </div>
-
-  <script src="/bridge/browser-sdk.js" defer></script>
-  <script type="module" src="/static/js/app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>声浪工坊 · OmniMedia Studio</title>
+    <meta
+      name="description"
+      content="声浪工坊 OmniMedia Studio — 一源三端内容创作、多轨关键帧时间轴剪辑、Agent 编排与五平台分发工作台。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318181B'/%3E%3Cpath d='M16 28v8M24 21v22M32 14v36M40 21v22M48 28v8' stroke='%23FAFAFA' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/bridge/browser-sdk.js" defer></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

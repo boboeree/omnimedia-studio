@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# OmniMedia Studio (声浪工坊) v3.0 — Unified Monorepo CLI Orchestrator
-# Supports: dev-web | dev-desktop | pack-desktop | dist-all | test-all | doctor
+# OmniMedia Studio (声浪工坊) v3.0 — Unified TypeScript + Python Monorepo CLI Orchestrator
+# Supports: build | dev-web | dev-desktop | pack-desktop | dist-all | test-all | doctor
 
 set -euo pipefail
 
@@ -24,7 +24,40 @@ ensure_icons() {
   fi
 }
 
+build_desktop_bridge() {
+  echo "[omnimedia] Building @omnimedia/desktop-bridge (TypeScript -> packages/desktop-bridge/dist)..."
+  npm --prefix "$ROOT_DIR/packages/desktop-bridge" run build
+}
+
+build_web_frontend() {
+  if [[ -f "$ROOT_DIR/apps/web/package.json" && -d "$ROOT_DIR/apps/web/src" ]]; then
+    echo "[omnimedia] Building @omnimedia/web (TypeScript + React + Vite -> apps/web/dist)..."
+    npm --prefix "$ROOT_DIR/apps/web" run build
+  fi
+}
+
+build_desktop_app() {
+  echo "[omnimedia] Building @omnimedia/desktop (TypeScript -> apps/desktop/dist)..."
+  npm --prefix "$ROOT_DIR/apps/desktop" run build
+}
+
+build_all_ts() {
+  ensure_node_deps
+  build_desktop_bridge
+  build_web_frontend
+  build_desktop_app
+}
+
 run_doctor() {
+  if [[ -d "$ROOT_DIR/node_modules" ]]; then
+    if [[ ! -f "$ROOT_DIR/packages/desktop-bridge/dist/index.js" ]]; then
+      npm --prefix "$ROOT_DIR/packages/desktop-bridge" run build >/dev/null 2>&1 || true
+    fi
+    if [[ ! -f "$ROOT_DIR/apps/desktop/dist/main.js" ]]; then
+      npm --prefix "$ROOT_DIR/apps/desktop" run build >/dev/null 2>&1 || true
+    fi
+  fi
+
   echo "===================================================================="
   echo "  OmniMedia Studio (声浪工坊) v3.0 — Monorepo Environment Doctor"
   echo "===================================================================="
@@ -34,6 +67,16 @@ run_doctor() {
   echo "Node.js        : $(node -v 2>&1 || echo 'MISSING')"
   echo "NPM            : $(npm -v 2>&1 || echo 'MISSING')"
   echo "PNPM           : $(pnpm -v 2>&1 || echo 'optional (not installed)')"
+  if [[ -x "$ROOT_DIR/node_modules/.bin/tsc" ]]; then
+    echo "TypeScript     : $($ROOT_DIR/node_modules/.bin/tsc -v 2>&1)"
+  else
+    echo "TypeScript     : not yet installed (run: npm install)"
+  fi
+  if [[ -x "$ROOT_DIR/node_modules/.bin/vite" ]]; then
+    echo "Vite           : $($ROOT_DIR/node_modules/.bin/vite -v 2>&1)"
+  else
+    echo "Vite           : not yet installed (run: npm install)"
+  fi
   echo "FFmpeg         : $(ffmpeg -version 2>/dev/null | head -n 1 || echo 'MISSING')"
   echo "FFprobe        : $(ffprobe -version 2>/dev/null | head -n 1 || echo 'MISSING')"
 
@@ -57,6 +100,18 @@ PY
     echo "Electron Bin   : not yet installed (run: npm install)"
   fi
 
+  if [[ -f "$ROOT_DIR/packages/desktop-bridge/dist/index.js" && -f "$ROOT_DIR/apps/desktop/dist/main.js" ]]; then
+    echo "TS Desktop Dist: BUILT (packages/desktop-bridge/dist + apps/desktop/dist)"
+  else
+    echo "TS Desktop Dist: NOT BUILT YET (run: bash scripts/omnimedia.sh build)"
+  fi
+
+  if [[ -f "$ROOT_DIR/apps/web/dist/index.html" ]]; then
+    echo "Web Vite Dist  : BUILT (apps/web/dist/index.html)"
+  else
+    echo "Web Vite Dist  : NOT BUILT YET (run: npm --prefix apps/web run build)"
+  fi
+
   if [[ -f "$ROOT_DIR/apps/desktop/assets/icon.png" ]]; then
     echo "Desktop Icons  : PRESENT (apps/desktop/assets/icon.png, icon-256.png, tray-icon.png)"
   else
@@ -76,16 +131,26 @@ NODE
 }
 
 case "$CMD" in
+  build)
+    build_all_ts
+    ;;
+
   dev-web)
+    ensure_node_deps
+    build_desktop_bridge
+    if [[ "${OMNIMEDIA_SKIP_WEB_BUILD:-0}" != "1" ]]; then
+      build_web_frontend
+    fi
     HOST="${OMNIMEDIA_HOST:-127.0.0.1}"
     PORT="${OMNIMEDIA_PORT:-8765}"
-    echo "[omnimedia] Starting Web + FastAPI Studio on http://${HOST}:${PORT} ..."
+    echo "[omnimedia] Starting TypeScript/React Web + FastAPI Studio on http://${HOST}:${PORT} ..."
     exec python3 -m uvicorn apps.api.main:app --host "$HOST" --port "$PORT" --reload "$@"
     ;;
 
   dev-desktop)
     ensure_node_deps
     ensure_icons
+    build_all_ts
     echo "[omnimedia] Launching OmniMedia Studio Electron Desktop Workbench..."
     if [[ "$(uname -s)" == "Linux" && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]] && command -v xvfb-run >/dev/null 2>&1; then
       exec xvfb-run -a npm --workspace=@omnimedia/desktop run start -- --no-sandbox "$@"
@@ -97,6 +162,7 @@ case "$CMD" in
   pack-desktop)
     ensure_node_deps
     python3 "$ROOT_DIR/scripts/generate_desktop_icons.py"
+    build_all_ts
     echo "[omnimedia] Building unpacked desktop application bundle into release/ ..."
     npm run pack:desktop
     ;;
@@ -104,6 +170,7 @@ case "$CMD" in
   dist-all)
     ensure_node_deps
     python3 "$ROOT_DIR/scripts/generate_desktop_icons.py"
+    build_all_ts
     OS_NAME="$(uname -s)"
     case "$OS_NAME" in
       Darwin)
@@ -124,6 +191,7 @@ case "$CMD" in
   test-all)
     ensure_node_deps
     ensure_icons
+    build_all_ts
     echo "[omnimedia] 1/2 Running Desktop Monorepo & Runtime Bridge test suite..."
     npm run test:desktop
     echo "[omnimedia] 2/2 Running Python backend pytest suite..."
@@ -138,12 +206,13 @@ case "$CMD" in
     echo "Usage: scripts/omnimedia.sh <command>"
     echo ""
     echo "Commands:"
-    echo "  dev-web       Run FastAPI + Vanilla ES6 Web Workbench on 127.0.0.1:8765"
-    echo "  dev-desktop   Launch Electron Desktop App (with automatic FastAPI supervisor)"
-    echo "  pack-desktop  Build unpacked Electron bundle into release/"
+    echo "  build         Compile TypeScript desktop-bridge, React/Vite web, and Electron desktop"
+    echo "  dev-web       Build Web + Bridge and run FastAPI Workbench on 127.0.0.1:8765"
+    echo "  dev-desktop   Build full TypeScript stack and launch Electron Desktop App"
+    echo "  pack-desktop  Build full TypeScript stack and unpacked Electron bundle into release/"
     echo "  dist-all      Build OS-native desktop installer (.dmg / .exe / .AppImage + .deb)"
-    echo "  test-all      Run both Desktop Node tests and Python pytest suite"
-    echo "  doctor        Inspect full-stack Web + Electron + Python + FFmpeg environment"
+    echo "  test-all      Build full TypeScript stack and run Desktop Node + Python pytest suites"
+    echo "  doctor        Inspect full-stack TypeScript + React/Vite + Electron + Python environment"
     if [[ "$CMD" != "help" && "$CMD" != "--help" && "$CMD" != "-h" ]]; then
       exit 1
     fi

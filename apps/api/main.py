@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any, AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -46,22 +46,35 @@ from packages.subscription_hub.facade import sync_all_subscriptions
 logger = get_logger("api.main")
 
 
+REPO_ROOT = BASE_DIR
+
+
 def _resolve_web_dir() -> Path:
-    """Resolve frontend web directory with OMNIMEDIA_WEB_DIR override for packaged Electron builds."""
-    env_dir = os.getenv("OMNIMEDIA_WEB_DIR", "").strip()
+    """Resolve frontend web directory: check OMNIMEDIA_WEB_DIR first, then prefer apps/web/dist over apps/web."""
+    env_dir = os.environ.get("OMNIMEDIA_WEB_DIR", "").strip()
     if env_dir:
         candidate = Path(env_dir).resolve()
+        if (candidate / "dist" / "index.html").is_file() and not (candidate / "assets").is_dir():
+            return candidate / "dist"
         if candidate.is_dir():
             return candidate
-    return WEB_DIR
+    dist_dir = REPO_ROOT / "apps" / "web" / "dist"
+    if (dist_dir / "index.html").exists():
+        return dist_dir
+    if (WEB_DIR / "dist" / "index.html").exists():
+        return WEB_DIR / "dist"
+    return REPO_ROOT / "apps" / "web"
 
 
 def _resolve_bridge_sdk_path() -> Path | None:
-    """Locate packages/desktop-bridge/browser-sdk.js across dev monorepo and packaged Electron layouts."""
+    """Locate compiled packages/desktop-bridge/dist/browser-sdk.js (with legacy fallback) across dev and packaged layouts."""
     active_web = _resolve_web_dir()
     candidates = [
-        BASE_DIR / "packages" / "desktop-bridge" / "browser-sdk.js",
+        REPO_ROOT / "packages" / "desktop-bridge" / "dist" / "browser-sdk.js",
+        REPO_ROOT / "packages" / "desktop-bridge" / "browser-sdk.js",
+        active_web.parent / "backend" / "packages" / "desktop-bridge" / "dist" / "browser-sdk.js",
         active_web.parent / "backend" / "packages" / "desktop-bridge" / "browser-sdk.js",
+        active_web.parent / "packages" / "desktop-bridge" / "dist" / "browser-sdk.js",
         active_web.parent / "packages" / "desktop-bridge" / "browser-sdk.js",
     ]
     for p in candidates:
@@ -194,6 +207,16 @@ async def serve_isomorphic_bridge_sdk() -> Response:
         "};\n"
     )
     return Response(content=fallback_js, media_type="application/javascript")
+
+
+@app.get("/assets/{asset_path:path}", include_in_schema=False)
+async def serve_vite_assets(asset_path: str) -> FileResponse:
+    """Serve Vite compiled JS/CSS/font bundles from apps/web/dist/assets."""
+    assets_root = (_resolve_web_dir() / "assets").resolve()
+    candidate = (assets_root / asset_path).resolve()
+    if not str(candidate).startswith(str(assets_root) + os.sep) or not candidate.is_file():
+        raise HTTPException(status_code=404, detail="Static asset not found")
+    return FileResponse(str(candidate))
 
 
 @app.get("/", include_in_schema=False)

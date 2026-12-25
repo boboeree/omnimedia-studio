@@ -339,7 +339,15 @@ async def get_desktop_info() -> dict[str, Any]:
         "linux": "~/JianyingPro/Drafts",
     }
 
-    bridge_sdk_path = BASE_DIR / "packages" / "desktop-bridge" / "browser-sdk.js"
+    bridge_sdk_candidates = [
+        BASE_DIR / "packages" / "desktop-bridge" / "dist" / "browser-sdk.js",
+        BASE_DIR / "packages" / "desktop-bridge" / "browser-sdk.js",
+    ]
+    bridge_sdk_path = next((p for p in bridge_sdk_candidates if p.is_file()), bridge_sdk_candidates[0])
+    web_pkg = _read_json_file(BASE_DIR / "apps" / "web" / "package.json")
+    web_dist_built = (BASE_DIR / "apps" / "web" / "dist" / "index.html").is_file()
+    desktop_dist_built = (BASE_DIR / "apps" / "desktop" / "dist" / "main.js").is_file()
+    bridge_types_built = (BASE_DIR / "packages" / "desktop-bridge" / "dist" / "index.d.ts").is_file()
 
     return {
         "ok": True,
@@ -350,12 +358,23 @@ async def get_desktop_info() -> dict[str, Any]:
         "electron_version": electron_ver,
         "electron_builder_version": builder_ver,
         "electron_builder_yml_present": builder_yml_exists,
+        "frontend_stack": "TypeScript 5 + React 18 + Vite 6 + Radix UI Themes",
+        "desktop_stack": f"TypeScript 5 + Electron {electron_ver} + FastAPI Sidecar",
+        "stack": {
+            "language": "TypeScript + Python",
+            "web": "React 18 + TypeScript 5 + Vite 6 + Radix UI Themes",
+            "desktop": f"Electron {electron_ver} + TypeScript 5",
+            "bridge": "@omnimedia/desktop-bridge (TypeScript UMD + CommonJS)",
+            "api": "FastAPI + SQLite WAL",
+        },
         "monorepo": {
             "name": str(root_pkg.get("name") or "omnimedia-studio-monorepo"),
             "version": str(root_pkg.get("version") or "3.0.0"),
-            "workspaces": root_pkg.get("workspaces") or ["apps/desktop", "packages/desktop-bridge"],
+            "workspaces": root_pkg.get("workspaces") or ["apps/web", "apps/desktop", "packages/desktop-bridge"],
             "python_packages_count": len([p for p in (BASE_DIR / "packages").iterdir() if p.is_dir() and (p / "__init__.py").is_file()]),
             "apps": ["apps/web", "apps/api", "apps/desktop"],
+            "web_package": str(web_pkg.get("name") or "@omnimedia/web"),
+            "frontend_stack": "TypeScript + React + Vite",
         },
         "targets": [
             "macOS (.dmg / .zip)",
@@ -373,6 +392,9 @@ async def get_desktop_info() -> dict[str, Any]:
         "jianying_os_paths": jianying_os_paths,
         "bridge_sdk_url": "/bridge/browser-sdk.js",
         "bridge_sdk_exists": bridge_sdk_path.is_file(),
+        "web_dist_built": web_dist_built,
+        "desktop_dist_built": desktop_dist_built,
+        "bridge_types_built": bridge_types_built,
         "unpacked_bundle_exists": found_unpacked is not None,
         "unpacked_bundle_path": str(found_unpacked) if found_unpacked else "",
         "desktop_packaged": found_unpacked is not None,

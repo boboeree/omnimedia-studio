@@ -2,8 +2,9 @@
   "name": "omnimedia-studio-monorepo",
   "version": "3.0.0",
   "private": true,
-  "description": "OmniMedia Studio (声浪工坊) — Unified Web + Electron Desktop Monorepo Framework",
+  "description": "OmniMedia Studio (声浪工坊) — Unified React + TypeScript + Vite + Electron Desktop Monorepo",
   "workspaces": [
+    "apps/web",
     "apps/desktop",
     "packages/desktop-bridge"
   ],
@@ -11,6 +12,9 @@
     "node": ">=20.0.0"
   },
   "scripts": {
+    "build:web": "npm --workspace @omnimedia/web run build",
+    "typecheck:web": "npm --workspace @omnimedia/web run typecheck",
+    "dev:vite": "npm --workspace @omnimedia/web run dev",
     "dev:web": "bash scripts/omnimedia.sh dev-web",
     "dev:desktop": "npm --workspace=@omnimedia/desktop run start",
     "test:py": "python3 -m pytest -q",
@@ -23,8 +27,13 @@
     "dist:win": "npm --workspace=@omnimedia/desktop run dist:win",
     "doctor": "bash scripts/omnimedia.sh doctor"
   },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "~5.7.3"
+  },
   "allowScripts": {
     "electron": true,
-    "electron@33.4.11": true
+    "electron@33.4.11": true,
+    "esbuild": true
   }
 }

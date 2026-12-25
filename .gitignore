@@ -46,12 +46,15 @@ upstream_oss/
 package-lock.json
 pnpm-lock.yaml
 
-# Electron & desktop packaging outputs
-release/
-dist/
-out/
+# TypeScript, Vite & Electron packaging build outputs (apps/web/src/** remains tracked)
+/release/
+/dist/
+/out/
+apps/web/dist/
 apps/desktop/release/
 apps/desktop/dist/
+packages/desktop-bridge/dist/
+*.tsbuildinfo
 *.AppImage
 *.deb
 *.dmg
@@ -65,4 +68,3 @@ apps/desktop/assets/*.ico
 data/cookies/*.json
 data/cookies/*.txt
 !data/cookies/.gitkeep
-
