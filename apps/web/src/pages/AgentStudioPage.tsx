@@ -15,17 +15,13 @@ import {
   Badge,
   Box,
   Button,
-  Card,
   Code,
   Dialog,
   Flex,
-  Heading,
   ScrollArea,
   SegmentedControl,
   Select,
-  Separator,
   Switch,
-  Table,
   Tabs,
   Text,
   TextArea,
@@ -33,6 +29,7 @@ import {
 } from '@radix-ui/themes';
 import {
   Activity,
+  ArrowRight,
   ArrowUpRight,
   BookOpen,
   Bot,
@@ -49,6 +46,7 @@ import {
   Layers,
   MessageSquare,
   Network,
+  PanelRightOpen,
   Play,
   Plus,
   Radar,
@@ -61,9 +59,17 @@ import {
   Trash2,
   Video,
   Wrench,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { DomainOntologyTab } from '@/components/agent/DomainOntologyTab';
+import { UniversalHarnessTab } from '@/components/agent/UniversalHarnessTab';
+import {
+  buildLiveUiContext,
+  normalizeParityRows,
+} from '@/components/copilot/copilotCatalog';
+import { STUDIO_ICONS } from '@/components/layout/studioIcons';
 import { api, asList, copyPlainText, fmtDate, normalizeArray } from '@/lib/api';
 import { safeUrl, stripEmojis } from '@/lib/runtime';
 import { isStudioKey, STUDIO_LABELS, useStudioStore } from '@/store/useStudioStore';
@@ -146,7 +152,7 @@ function downloadJsonFile(filename: string, payload: unknown) {
   URL.revokeObjectURL(url);
 }
 
-/* ---------------- Super Agent 1+6 Canonical Roster Fallback & Custom Flow Nodes ---------------- */
+/* ---------------- Super Agent 1+6 Canonical Roster & Dify-Grade Custom Flow Nodes ---------------- */
 
 interface SpecialistAgentMeta {
   id: string;
@@ -168,7 +174,12 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
     role: 'Chief Intelligence & Trend Scout',
     category: 'signal_ingestion',
     description: '监控 AIHOT 情报源、多平台热榜、RSSHub 订阅池与纯净网页抽取，锁定选题切口。',
-    bound_tools: ['rank_aihot_signals', 'query_hot_trends', 'crawl_platform_trends', 'extract_clean_webpage'],
+    bound_tools: [
+      'rank_aihot_signals',
+      'query_hot_trends',
+      'crawl_platform_trends',
+      'extract_clean_webpage',
+    ],
     giant_labels: ['RSSHub / WeWe-RSS', 'MediaCrawler', 'Crawl4AI / Jina'],
     deliverable_types: ['高分情报清单', '全网热点样本', '去噪网页正文'],
   },
@@ -179,7 +190,12 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
     role: 'Video & B-Roll Harvester',
     category: 'media_harvesting',
     description: '调度 yt-dlp 提取器、无水印流解析、ComfyUI 视觉流与免版权 B-Roll 智能分镜切分。',
-    bound_tools: ['probe_video_url', 'harvest_video_ytdlp', 'search_broll_footage', 'slice_video_shots'],
+    bound_tools: [
+      'probe_video_url',
+      'harvest_video_ytdlp',
+      'search_broll_footage',
+      'slice_video_shots',
+    ],
     giant_labels: ['yt-dlp', 'Douyin Download API', 'ComfyUI'],
     deliverable_types: ['无水印 H.264 视频', '免版权 B-Roll', '智能分镜切片'],
   },
@@ -190,7 +206,12 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
     role: 'STORM Researcher & Strategist',
     category: 'research_replication',
     description: '驱动 Stanford STORM 三视角交叉质询，拆解对标爆款钩子与骨架，执行原创度审计。',
-    bound_tools: ['create_trinity_benchmark_campaign', 'run_storm_topic_research', 'disassemble_viral_article', 'audit_content_originality'],
+    bound_tools: [
+      'create_trinity_benchmark_campaign',
+      'run_storm_topic_research',
+      'disassemble_viral_article',
+      'audit_content_originality',
+    ],
     giant_labels: ['Stanford STORM', 'GPT-Researcher', 'Ollama / vLLM'],
     deliverable_types: ['对标立项单', 'STORM 证据池', '原创度审计报告'],
   },
@@ -201,7 +222,13 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
     role: 'Editorial & Data Chart Director',
     category: 'editorial_visuals',
     description: '融合去 AI 味专栏写作与微信内联 CSS 排版，产出公众号深度长文、对比图表与小红书 3:4 套卡。',
-    bound_tools: ['craft_wechat_masterpiece', 'write_deep_article', 'render_wechat_inline_html', 'render_comparison_bar_chart', 'slice_xhs_social_cards'],
+    bound_tools: [
+      'craft_wechat_masterpiece',
+      'write_deep_article',
+      'render_wechat_inline_html',
+      'render_comparison_bar_chart',
+      'slice_xhs_social_cards',
+    ],
     giant_labels: ['doocs/md', 'khazix-writer', 'Pillow CJK Charts'],
     deliverable_types: ['公众号内联图文', '量化数据图表', '小红书 3:4 套卡'],
   },
@@ -212,7 +239,13 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
     role: 'OmniCut NLE, Podcast & JianYing Producer',
     category: 'av_nle_production',
     description: '合成抖音 9:16 短视频、B站 16:9 分章节长视频、阿泽×知夏双人播客与剪映专业版多轨草稿。',
-    bound_tools: ['import_to_omnicut_nle', 'craft_douyin_short_video', 'craft_bilibili_long_video', 'produce_dual_host_podcast', 'export_jianying_pro_draft'],
+    bound_tools: [
+      'import_to_omnicut_nle',
+      'craft_douyin_short_video',
+      'craft_bilibili_long_video',
+      'produce_dual_host_podcast',
+      'export_jianying_pro_draft',
+    ],
     giant_labels: ['MoneyPrinterTurbo', 'CosyVoice', 'MuseTalk', 'pyJianYingDraft'],
     deliverable_types: ['OmniCut 时间轴工程', '双人播客音视频', '剪映 .zip 草稿'],
   },
@@ -223,7 +256,12 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
     role: 'CTR Title, Compliance & Matrix Scheduler',
     category: 'scheduling_distribution',
     description: '执行四原型 A/B 标题五维 CTR 评分优选、五平台合规校验打包与内容日历排期协同。',
-    bound_tools: ['generate_ab_ctr_titles', 'validate_five_platform_compliance', 'package_omnimedia_publish_bundle', 'schedule_content_calendar'],
+    bound_tools: [
+      'generate_ab_ctr_titles',
+      'validate_five_platform_compliance',
+      'package_omnimedia_publish_bundle',
+      'schedule_content_calendar',
+    ],
     giant_labels: ['Postiz', 'social-auto-upload', 'Dify', 'n8n', 'MCP'],
     deliverable_types: ['A/B 冠军标题', '五端合规发布包', '日历排期卡片'],
   },
@@ -247,6 +285,16 @@ const SPECIALIST_ICONS: Record<string, LucideIcon> = {
   growth_publisher: Share2,
 };
 
+const SPECIALIST_ACCENT_META: Record<string, { dot: string; tag: string }> = {
+  omni_super_agent: { dot: '#6366F1', tag: 'COORDINATOR' },
+  signal_scout: { dot: '#0EA5E9', tag: 'SIGNAL' },
+  footage_harvester: { dot: '#8B5CF6', tag: 'HARVEST' },
+  viral_strategist: { dot: '#F59E0B', tag: 'RESEARCH' },
+  editorial_director: { dot: '#10B981', tag: 'EDITORIAL' },
+  av_nle_producer: { dot: '#F43F5E', tag: 'AV · NLE' },
+  growth_publisher: { dot: '#14B8A6', tag: 'MATRIX' },
+};
+
 type NodeRunState = 'idle' | 'running' | 'completed';
 
 type SuperFlowNodeData = {
@@ -268,95 +316,146 @@ type SuperFlowNode = Node<SuperFlowNodeData, 'supervisor' | 'specialist'>;
 function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
   const isRunning = data.state === 'running';
   const isCompleted = data.state === 'completed';
-  const borderColor = isRunning
-    ? '#18181B'
+
+  const boxShadow = isRunning
+    ? '0 8px 24px -4px rgba(99, 102, 241, 0.22), 0 0 0 1.5px #6366F1'
     : isCompleted
-      ? '#16A34A'
+      ? '0 8px 22px -4px rgba(16, 185, 129, 0.18), 0 0 0 1.5px #10B981'
       : data.selected
-        ? '#52525B'
-        : '#D4D4D8';
+        ? '0 8px 24px -4px rgba(15, 23, 42, 0.13), 0 0 0 1.5px #09090B'
+        : '0 4px 14px -2px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.08)';
 
   return (
     <div
       style={{
-        width: 248,
+        width: 220,
         background: '#FFFFFF',
-        border: `1.5px solid ${borderColor}`,
-        borderRadius: 10,
-        padding: '12px 14px',
-        boxShadow: isRunning
-          ? '0 0 0 3px rgba(24, 24, 27, 0.08), 0 4px 14px rgba(15, 23, 42, 0.06)'
-          : '0 2px 8px rgba(15, 23, 42, 0.04)',
+        borderRadius: 12,
+        padding: '11px 13px',
+        boxShadow,
+        transition: 'box-shadow 140ms ease',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 7,
-              background: '#18181B',
-              color: '#FAFAFA',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Network size={15} strokeWidth={1.8} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 600,
-                color: '#18181B',
-                lineHeight: 1.25,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {data.title}
-            </div>
-            <div style={{ fontSize: 11, color: '#71717A', marginTop: 2 }}>{data.subtitle}</div>
-          </div>
-        </div>
-        <span
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: '50%',
-            background: isCompleted ? '#16A34A' : isRunning ? '#18181B' : '#A1A1AA',
-            flexShrink: 0,
-          }}
-        />
-      </div>
-
+      {/* Top Indigo Accent Indicator Row */}
       <div
         style={{
-          marginTop: 10,
-          paddingTop: 8,
-          borderTop: '1px solid #F4F4F5',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          fontSize: 11,
-          color: '#52525B',
+          marginBottom: 8,
         }}
       >
-        <span style={{ fontFamily: 'var(--studio-font-mono)' }}>1+6 DAG Supervisor</span>
         <span
+          className="studio-mono"
           style={{
-            padding: '1px 6px',
-            borderRadius: 4,
-            background: isCompleted ? '#DCFCE7' : '#F4F4F5',
-            color: isCompleted ? '#15803D' : '#3F3F46',
-            fontWeight: 500,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            fontSize: 10,
+            fontWeight: 600,
+            letterSpacing: '0.04em',
+            color: '#6366F1',
+          }}
+        >
+          <span
+            style={{
+              width: 6.5,
+              height: 6.5,
+              borderRadius: '50%',
+              background: isCompleted ? '#10B981' : '#6366F1',
+              boxShadow: isRunning ? '0 0 0 3px rgba(99, 102, 241, 0.22)' : 'none',
+            }}
+          />
+          COORDINATOR
+        </span>
+        <span
+          className="studio-mono"
+          style={{
+            fontSize: 10,
+            fontWeight: 600,
+            padding: '1.5px 6px',
+            borderRadius: 999,
+            background: isCompleted ? '#ECFDF5' : isRunning ? '#EEF2FF' : '#F4F4F5',
+            color: isCompleted ? '#047857' : isRunning ? '#4F46E5' : '#3F3F46',
+            whiteSpace: 'nowrap',
           }}
         >
           {isRunning ? '调度中' : isCompleted ? '已签发' : data.engineBadge || 'Ready'}
+        </span>
+      </div>
+
+      {/* Main Identity */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+        <div
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            background: '#09090B',
+            color: '#FFFFFF',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <Network size={14.5} strokeWidth={1.85} />
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontSize: 13,
+              fontWeight: 650,
+              color: '#09090B',
+              lineHeight: 1.25,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {data.title}
+          </div>
+          <div
+            style={{
+              fontSize: 10.5,
+              color: '#71717A',
+              marginTop: 2,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {data.subtitle}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Tool Count Pill Strip */}
+      <div
+        className="studio-mono"
+        style={{
+          marginTop: 10,
+          paddingTop: 7,
+          borderTop: '1px solid #F1F5F9',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          fontSize: 10.5,
+          color: '#64748B',
+        }}
+      >
+        <span>1+6 DAG</span>
+        <span
+          style={{
+            padding: '1.5px 6px',
+            borderRadius: 6,
+            background: '#F8FAFC',
+            border: '1px solid rgba(15, 23, 42, 0.06)',
+            color: '#09090B',
+            fontWeight: 550,
+          }}
+        >
+          {data.toolCount} Tools
         </span>
       </div>
 
@@ -366,7 +465,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
         style={{
           width: 8,
           height: 8,
-          background: '#18181B',
+          background: '#6366F1',
           border: '2px solid #FFFFFF',
         }}
       />
@@ -376,29 +475,27 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
 
 function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
   const IconComp = SPECIALIST_ICONS[data.agentId] || Cpu;
+  const accent = SPECIALIST_ACCENT_META[data.agentId] || { dot: '#10B981', tag: 'AGENT' };
   const isRunning = data.state === 'running';
   const isCompleted = data.state === 'completed';
-  const borderColor = isRunning
-    ? '#18181B'
+
+  const boxShadow = isRunning
+    ? '0 8px 22px -4px rgba(99, 102, 241, 0.2), 0 0 0 1.5px #6366F1'
     : isCompleted
-      ? '#16A34A'
+      ? '0 6px 18px -4px rgba(16, 185, 129, 0.16), 0 0 0 1.5px #10B981'
       : data.selected
-        ? '#52525B'
-        : '#E4E4E7';
+        ? '0 8px 22px -4px rgba(15, 23, 42, 0.12), 0 0 0 1.5px #09090B'
+        : '0 4px 14px -2px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.08)';
 
   return (
     <div
       style={{
-        width: 238,
+        width: 220,
         background: '#FFFFFF',
-        border: `1px solid ${borderColor}`,
-        borderRadius: 10,
+        borderRadius: 12,
         padding: '10px 12px',
-        boxShadow: isRunning
-          ? '0 0 0 3px rgba(24, 24, 27, 0.07)'
-          : isCompleted
-            ? '0 0 0 2px rgba(22, 163, 74, 0.12)'
-            : '0 1px 4px rgba(15, 23, 42, 0.03)',
+        boxShadow,
+        transition: 'box-shadow 140ms ease',
       }}
     >
       <Handle
@@ -407,110 +504,120 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
         style={{
           width: 7,
           height: 7,
-          background: isCompleted ? '#16A34A' : '#71717A',
+          background: isCompleted ? '#10B981' : accent.dot,
           border: '2px solid #FFFFFF',
         }}
       />
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-          <div
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: 6,
-              background: '#F4F4F5',
-              border: '1px solid #E4E4E7',
-              color: '#18181B',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <IconComp size={14} strokeWidth={1.75} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: '#18181B', lineHeight: 1.2 }}>
-              {data.title}
-            </div>
-            <div
-              style={{
-                fontSize: 10.5,
-                color: '#71717A',
-                marginTop: 2,
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                maxWidth: 150,
-              }}
-            >
-              {data.subtitle}
-            </div>
-          </div>
-        </div>
-
-        <span
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: '50%',
-            background: isCompleted ? '#16A34A' : isRunning ? '#18181B' : '#D4D4D8',
-            flexShrink: 0,
-          }}
-        />
-      </div>
-
+      {/* Top Subtle Role Micro-Dot + Tool Count Pill */}
       <div
         style={{
-          marginTop: 8,
           display: 'flex',
-          flexWrap: 'wrap',
-          gap: 4,
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 7,
+          gap: 6,
         }}
       >
-        {(data.connectorLabels || []).slice(0, 2).map((lbl) => (
-          <span
-            key={lbl}
-            style={{
-              fontSize: 10,
-              padding: '1px 5px',
-              borderRadius: 4,
-              background: '#FAFAFA',
-              border: '1px solid #E4E4E7',
-              color: '#52525B',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {lbl}
-          </span>
-        ))}
         <span
+          className="studio-mono"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 5,
+            fontSize: 9.5,
+            fontWeight: 600,
+            letterSpacing: '0.04em',
+            color: '#64748B',
+          }}
+        >
+          <span
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: '50%',
+              background: isCompleted ? '#10B981' : accent.dot,
+              flexShrink: 0,
+            }}
+          />
+          {accent.tag}
+        </span>
+
+        <span
+          className="studio-mono"
           style={{
             fontSize: 10,
-            padding: '1px 5px',
-            borderRadius: 4,
-            background: '#F4F4F5',
+            fontWeight: 550,
+            padding: '1px 6px',
+            borderRadius: 999,
+            background: '#F8FAFC',
+            border: '1px solid rgba(15, 23, 42, 0.06)',
             color: '#3F3F46',
-            fontFamily: 'var(--studio-font-mono)',
+            whiteSpace: 'nowrap',
           }}
         >
           {data.toolCount} tools
         </span>
       </div>
 
-      {(isRunning || isCompleted) && (
+      {/* Role Icon & Crisp Title */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <div
           style={{
-            marginTop: 7,
+            width: 28,
+            height: 28,
+            borderRadius: 8,
+            background: '#F4F4F5',
+            color: '#09090B',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <IconComp size={14} strokeWidth={1.8} />
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontSize: 12.5,
+              fontWeight: 650,
+              color: '#09090B',
+              lineHeight: 1.2,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {data.title}
+          </div>
+          <div
+            style={{
+              fontSize: 10.5,
+              color: '#71717A',
+              marginTop: 2,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {(data.connectorLabels || []).slice(0, 2).join(' · ') || data.subtitle}
+          </div>
+        </div>
+      </div>
+
+      {(isRunning || isCompleted) && (
+        <div
+          className="studio-mono"
+          style={{
+            marginTop: 8,
             paddingTop: 6,
-            borderTop: '1px solid #F4F4F5',
+            borderTop: '1px solid #F1F5F9',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            fontSize: 10.5,
-            color: isCompleted ? '#15803D' : '#18181B',
-            fontFamily: 'var(--studio-font-mono)',
+            fontSize: 10,
+            color: isCompleted ? '#047857' : '#4F46E5',
           }}
         >
           <span>{isRunning ? '协同执行中...' : '已完成交付'}</span>
@@ -529,7 +636,7 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
         style={{
           width: 7,
           height: 7,
-          background: '#A1A1AA',
+          background: '#94A3B8',
           border: '2px solid #FFFFFF',
         }}
       />
@@ -543,13 +650,13 @@ const SUPER_NODE_TYPES: NodeTypes = {
 };
 
 const TOOL_CATEGORY_LABELS: Record<string, string> = {
-  all: '全部分类',
-  signal_ingestion: '情报与热点',
-  media_harvesting: '素材与B-Roll',
-  research_replication: '调研与拆解',
-  editorial_visuals: '图文与图表',
-  av_nle_production: '播客视频与剪映',
-  scheduling_distribution: '标题排期与分发',
+  all: '全部工具',
+  signal_ingestion: '情报热点',
+  media_harvesting: '素材空镜',
+  research_replication: '调研拆解',
+  editorial_visuals: '图文图表',
+  av_nle_production: '音视频剪辑',
+  scheduling_distribution: '排期分发',
 };
 
 const DEFAULT_MISSION_PRESETS = [
@@ -590,14 +697,14 @@ function DeliverableActions({
               alignItems: 'center',
               gap: 8,
               padding: '5px 10px',
-              borderRadius: 6,
-              border: '1px solid #E4E4E7',
-              background: '#FAFAFA',
+              borderRadius: 8,
+              border: '1px solid rgba(15, 23, 42, 0.08)',
+              background: '#F8FAFC',
               fontSize: 12,
             }}
           >
-            <CheckCircle2 size={13} color="#16A34A" />
-            <span style={{ color: '#18181B', fontWeight: 500 }}>{label}</span>
+            <CheckCircle2 size={13} color="#10B981" />
+            <span style={{ color: '#09090B', fontWeight: 550 }}>{label}</span>
             {mediaHref && mediaHref !== '#' && (
               <a
                 href={mediaHref}
@@ -610,6 +717,7 @@ function DeliverableActions({
                   color: '#52525B',
                   textDecoration: 'none',
                   fontSize: 11.5,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <span>打开文件</span>
@@ -622,16 +730,18 @@ function DeliverableActions({
                 onClick={() => onNavigate(targetView, d)}
                 style={{
                   appearance: 'none',
-                  border: '1px solid #D4D4D8',
+                  border: '1px solid rgba(15, 23, 42, 0.1)',
                   background: '#FFFFFF',
-                  borderRadius: 4,
-                  padding: '2px 6px',
+                  borderRadius: 6,
+                  padding: '2px 7px',
                   fontSize: 11,
-                  color: '#18181B',
+                  fontWeight: 500,
+                  color: '#09090B',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 3,
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <span>{STUDIO_LABELS[targetView]}</span>
@@ -650,10 +760,14 @@ function DeliverableActions({
 export function AgentStudioPage() {
   const activeTopic = useStudioStore((s) => s.activeTopic);
   const viewPayload = useStudioStore((s) => s.viewPayload);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const setActiveArticleId = useStudioStore((s) => s.setActiveArticleId);
   const setActiveVideoId = useStudioStore((s) => s.setActiveVideoId);
   const setActiveDossier = useStudioStore((s) => s.setActiveDossier);
+  const bumpSyncVersion = useStudioStore((s) => s.bumpSyncVersion);
+  const queueCopilotPrompt = useStudioStore((s) => s.queueCopilotPrompt);
+  const setCopilotOpen = useStudioStore((s) => s.setCopilotOpen);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
 
   const [tab, setTab] = useState<string>(
@@ -665,6 +779,9 @@ export function AgentStudioPage() {
   const [rosterPayload, setRosterPayload] = useState<Record<string, any> | null>(null);
   const [allTools, setAllTools] = useState<Array<Record<string, any>>>([]);
   const [skills, setSkills] = useState<Array<Record<string, any>>>([]);
+  const [parityPayload, setParityPayload] = useState<Record<string, any> | null>(null);
+  const [parityGroupFilter, setParityGroupFilter] = useState<string>('all');
+  const [paritySearch, setParitySearch] = useState<string>('');
 
   // Tab 1: Super Agent 1+6 Topology & Mission Execution
   const [missionPrompt, setMissionPrompt] = useState<string>(
@@ -677,6 +794,7 @@ export function AgentStudioPage() {
   const [missionBusy, setMissionBusy] = useState<boolean>(false);
   const [missionResult, setMissionResult] = useState<Record<string, any> | null>(null);
   const [selectedAgentId, setSelectedAgentId] = useState<string>('omni_super_agent');
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(true);
 
   // Tab 2: ReAct Chat & Session Sidebar
   const [sessions, setSessions] = useState<Array<Record<string, any>>>([]);
@@ -688,7 +806,7 @@ export function AgentStudioPage() {
   const [chatBusy, setChatBusy] = useState<boolean>(false);
   const [expandedTraces, setExpandedTraces] = useState<Record<string, boolean>>({});
 
-  // Tab 3: Atomic Tool Registry (48 Tools), Direct Invoke Modal & MCP Manifest Modal
+  // Tab 3: Atomic Tool Registry (67 Tools), Direct Invoke Modal & MCP Manifest Modal
   const [toolCategory, setToolCategory] = useState<string>('all');
   const [toolSearch, setToolSearch] = useState<string>('');
   const [invokeDialogOpen, setInvokeDialogOpen] = useState<boolean>(false);
@@ -744,15 +862,17 @@ export function AgentStudioPage() {
   }, [viewPayload]);
 
   const loadWorkspaceData = useCallback(async () => {
-    const [sumRes, rosRes, toolsRes, skillsRes, sessRes] = await Promise.all([
+    const [sumRes, rosRes, toolsRes, skillsRes, sessRes, parityRes] = await Promise.all([
       api.agent.summary().catch(() => null),
       api.agent.superRoster().catch(() => null),
       api.agent.tools({ include_schema: true }).catch(() => null),
       api.agent.skills({ include_instructions: false }).catch(() => null),
       api.agent.sessions(30).catch(() => null),
+      api.agent.parityMatrix().catch(() => null),
     ]);
     if (sumRes && typeof sumRes === 'object') setSummary(sumRes);
     if (rosRes && typeof rosRes === 'object') setRosterPayload(rosRes);
+    if (parityRes && typeof parityRes === 'object') setParityPayload(parityRes);
     setAllTools(asList<Record<string, any>>(toolsRes));
     setSkills(asList<Record<string, any>>(skillsRes));
     const loadedSessions = asList<Record<string, any>>(sessRes);
@@ -793,6 +913,10 @@ export function AgentStudioPage() {
     });
   }, [loadWorkspaceData, loadSessionDetail]);
 
+  useEffect(() => {
+    if (syncVersion > 0) void loadWorkspaceData();
+  }, [loadWorkspaceData, syncVersion]);
+
   const handleDeliverableNavigate = useCallback(
     (targetView: StudioKey, deliv: Record<string, any>) => {
       if (deliv.article_id || (deliv.kind === 'article' && deliv.entity_id)) {
@@ -814,7 +938,7 @@ export function AgentStudioPage() {
     [navigateTo, setActiveArticleId, setActiveDossier, setActiveVideoId],
   );
 
-  /* ---------------- Super Agent 1+6 React Flow Nodes & Edges ---------------- */
+  /* ---------------- Super Agent 1+6 React Flow Nodes & Smooth Bezier Edges ---------------- */
 
   const specialists = useMemo<SpecialistAgentMeta[]>(() => {
     const remoteList = Array.isArray(rosterPayload?.sub_agents) ? rosterPayload.sub_agents : [];
@@ -843,7 +967,9 @@ export function AgentStudioPage() {
   }, [rosterPayload]);
 
   const missionProfiles = useMemo<Array<{ id: string; name: string; sub_agents: string[] }>>(() => {
-    const raw = Array.isArray(rosterPayload?.mission_profiles) ? rosterPayload.mission_profiles : [];
+    const raw = Array.isArray(rosterPayload?.mission_profiles)
+      ? rosterPayload.mission_profiles
+      : [];
     if (raw.length > 0) {
       return raw.map((p: Record<string, any>) => ({
         id: String(p.id),
@@ -854,12 +980,12 @@ export function AgentStudioPage() {
     return [
       {
         id: 'full_omnimedia',
-        name: '全矩阵旗舰战役 (6 大专职子 Agent 全员协同)',
+        name: '全矩阵旗舰战役 (6 大子智能体全员协同)',
         sub_agents: CANONICAL_SPECIALISTS.map((s) => s.id),
       },
       {
         id: 'flagship_trinity',
-        name: '一源三端精品战役 (对标立项 + 公众号 + 抖音 9:16 + B站 16:9)',
+        name: '一源三端精品战役 (立项 + 公众号 + 抖音 + B站)',
         sub_agents: ['viral_strategist', 'editorial_director', 'av_nle_producer', 'growth_publisher'],
       },
       {
@@ -898,6 +1024,11 @@ export function AgentStudioPage() {
     return map;
   }, [missionResult]);
 
+  const toolCountLabel = Math.max(
+    allTools.length,
+    Number(parityPayload?.total_tools || summary?.tools_count || rosterPayload?.total_tools || 67),
+  );
+
   const flowNodes = useMemo<SuperFlowNode[]>(() => {
     const supState: NodeRunState = missionBusy
       ? 'running'
@@ -911,27 +1042,26 @@ export function AgentStudioPage() {
     const supNode: SuperFlowNode = {
       id: 'omni_super_agent',
       type: 'supervisor',
-      position: { x: 24, y: 162 },
+      position: { x: 24, y: 172 },
       data: {
         agentId: 'omni_super_agent',
-        title: 'OmniSuperAgent 总控总编',
-        subtitle: 'Chief Media Officer Supervisor',
+        title: 'OmniSuperAgent 总控',
+        subtitle: 'Chief Media Supervisor',
         engineBadge: engineMode.includes('live_llm') ? 'Live LLM' : 'Planner',
-        toolCount: allTools.length || Number(rosterPayload?.total_tools || 48),
+        toolCount: toolCountLabel,
         connectorLabels: ['16 OSS Giants'],
         state: supState,
         selected: selectedAgentId === 'omni_super_agent',
       },
     };
 
-    // 2 balanced columns of 3 specialist nodes (Upstream Intelligence/Research -> Downstream Production/Matrix)
     const positions: Array<{ x: number; y: number }> = [
-      { x: 356, y: 20 },
-      { x: 356, y: 162 },
-      { x: 356, y: 304 },
-      { x: 676, y: 20 },
-      { x: 676, y: 162 },
-      { x: 676, y: 304 },
+      { x: 298, y: 48 },
+      { x: 298, y: 178 },
+      { x: 298, y: 308 },
+      { x: 572, y: 48 },
+      { x: 572, y: 178 },
+      { x: 572, y: 308 },
     ];
 
     const subNodes: SuperFlowNode[] = specialists.slice(0, 6).map((sp, idx) => {
@@ -942,7 +1072,8 @@ export function AgentStudioPage() {
       } else if (deleg) {
         nodeState = 'completed';
       }
-      const pos = positions[idx] || { x: 360 + (idx % 2) * 310, y: 30 + Math.floor(idx / 2) * 140 };
+      const pos =
+        positions[idx] || { x: 300 + (idx % 2) * 274, y: 48 + Math.floor(idx / 2) * 130 };
       return {
         id: sp.id,
         type: 'specialist',
@@ -955,7 +1086,8 @@ export function AgentStudioPage() {
           connectorLabels: sp.giant_labels,
           state: nodeState,
           durationMs: deleg ? Number(deleg.duration_ms || 0) : undefined,
-          deliverableCount: deleg && Array.isArray(deleg.deliverables) ? deleg.deliverables.length : undefined,
+          deliverableCount:
+            deleg && Array.isArray(deleg.deliverables) ? deleg.deliverables.length : undefined,
           selected: selectedAgentId === sp.id,
         },
       };
@@ -964,7 +1096,6 @@ export function AgentStudioPage() {
     return [supNode, ...subNodes];
   }, [
     activeProfileAgentIds,
-    allTools.length,
     delegationByAgentId,
     missionBusy,
     missionResult,
@@ -972,35 +1103,46 @@ export function AgentStudioPage() {
     selectedAgentId,
     specialists,
     summary,
+    toolCountLabel,
   ]);
 
   const flowEdges = useMemo<Edge[]>(() => {
     const edges: Edge[] = [];
-    // Direct hierarchical dispatch edges from OmniSuperAgent to all 6 Specialist Sub-Agents
+    // Smooth Animated Bezier Dispatch Edges from OmniSuperAgent to 6 Specialist Sub-Agents
     specialists.slice(0, 6).forEach((sp) => {
       const isCompleted = delegationByAgentId.has(sp.id);
       const isRunning = missionBusy && activeProfileAgentIds.has(sp.id);
-      const stroke = isCompleted ? '#16A34A' : isRunning ? '#18181B' : '#CBD5E1';
+      const inActiveProfile = activeProfileAgentIds.has(sp.id);
+      const isSelected =
+        selectedAgentId === 'omni_super_agent' || selectedAgentId === sp.id;
+      const stroke = isCompleted
+        ? '#10B981'
+        : isRunning
+          ? '#6366F1'
+          : isSelected
+            ? '#6366F1'
+            : '#94A3B8';
       edges.push({
         id: `sup-to-${sp.id}`,
         source: 'omni_super_agent',
         target: sp.id,
-        type: 'smoothstep',
-        animated: isRunning,
+        type: 'default',
+        animated: isRunning || inActiveProfile,
         style: {
           stroke,
-          strokeWidth: isCompleted || isRunning ? 1.75 : 1.2,
+          strokeWidth: isCompleted || isRunning || isSelected ? 1.65 : 1.2,
+          opacity: inActiveProfile ? 0.95 : 0.45,
         },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: stroke,
-          width: 14,
-          height: 14,
+          width: 13,
+          height: 13,
         },
       });
     });
 
-    // Subtle pipeline handoff edges from Stage 1-3 column to Stage 4-6 column
+    // Smooth Bezier Handoff Edges between Stage 1-3 and Stage 4-6
     const pipelinePairs: Array<[string, string]> = [
       ['signal_scout', 'editorial_director'],
       ['footage_harvester', 'av_nle_producer'],
@@ -1008,37 +1150,45 @@ export function AgentStudioPage() {
     ];
     for (const [src, tgt] of pipelinePairs) {
       const bothDone = delegationByAgentId.has(src) && delegationByAgentId.has(tgt);
+      const bothActive = activeProfileAgentIds.has(src) && activeProfileAgentIds.has(tgt);
       edges.push({
         id: `pipe-${src}-${tgt}`,
         source: src,
         target: tgt,
-        type: 'smoothstep',
-        animated: missionBusy && activeProfileAgentIds.has(src) && activeProfileAgentIds.has(tgt),
+        type: 'default',
+        animated: missionBusy && bothActive,
         style: {
-          stroke: bothDone ? '#16A34A' : '#E4E4E7',
-          strokeWidth: 1.1,
+          stroke: bothDone ? '#10B981' : '#CBD5E1',
+          strokeWidth: 1.15,
           strokeDasharray: bothDone ? undefined : '4 4',
         },
       });
     }
     return edges;
-  }, [activeProfileAgentIds, delegationByAgentId, missionBusy, specialists]);
+  }, [activeProfileAgentIds, delegationByAgentId, missionBusy, selectedAgentId, specialists]);
 
   const selectedInspectorMeta = useMemo(() => {
     if (selectedAgentId === 'omni_super_agent') {
       return {
+        id: 'omni_super_agent',
+        dot: '#6366F1',
+        shortTitle: 'OmniSuperAgent 总控',
         title: 'OmniSuperAgent 总控总编',
-        role: 'Chief Media Officer & Hierarchical Multi-Agent Supervisor',
+        role: 'Chief Media Officer & Multi-Agent Supervisor',
         description: cleanText(
           rosterPayload?.supervisor?.description ||
-            '统一调度 6 大专职子智能体、原子生产工具注册表与 16 个旗舰开源引擎接入点，完成跨模态拆解、路由执行与终审签发。',
+            '统一调度 6 大专职子智能体、67 项原子生产工具与 16 个旗舰开源引擎接入点，完成跨模态拆解、路由执行与终审签发。',
         ),
-        tools: specialists.flatMap((s) => s.bound_tools).slice(0, 12),
+        tools: specialists.flatMap((s) => s.bound_tools).slice(0, 14),
         connectors: ['Dify', 'n8n', 'MCP', 'Stanford STORM', 'ComfyUI', 'pyJianYingDraft', 'Postiz'],
       };
     }
     const found = specialists.find((s) => s.id === selectedAgentId) || specialists[0];
+    const accent = SPECIALIST_ACCENT_META[found.id] || { dot: '#10B981', tag: 'AGENT' };
     return {
+      id: found.id,
+      dot: accent.dot,
+      shortTitle: found.short_name,
       title: `${found.short_name} · ${found.name}`,
       role: found.role,
       description: found.description,
@@ -1066,6 +1216,7 @@ export function AgentStudioPage() {
       toast.success(
         `总控战役已完成：协同 ${(res?.sub_agent_delegations || []).length} 个子智能体，产出 ${(res?.deliverables || []).length} 项资产`,
       );
+      bumpSyncVersion();
       await Promise.all([loadWorkspaceData(), refreshOverview()]);
     } catch (err) {
       toast.error(`总控战役执行失败：${err instanceof Error ? err.message : String(err)}`);
@@ -1115,6 +1266,7 @@ export function AgentStudioPage() {
         session_id: activeSessionId || undefined,
         skill_name: chatSkill === 'none' ? undefined : chatSkill,
         max_steps: Number(chatMaxSteps) || 5,
+        ui_context: buildLiveUiContext() as unknown as Record<string, unknown>,
       });
       const sid = String(res?.session_id || activeSessionId || '');
       if (sid) {
@@ -1131,6 +1283,7 @@ export function AgentStudioPage() {
           },
         ]);
       }
+      bumpSyncVersion();
       await Promise.all([loadWorkspaceData(), refreshOverview()]);
     } catch (err) {
       toast.error(`ReAct 执行失败：${err instanceof Error ? err.message : String(err)}`);
@@ -1178,6 +1331,7 @@ export function AgentStudioPage() {
         toast.error(`工具返回错误：${cleanText(res.error || '执行异常')}`);
       } else {
         toast.success(`直调完成 (${res?.duration_ms ?? 0} ms)`);
+        bumpSyncVersion();
       }
       void refreshOverview();
     } catch (err) {
@@ -1266,6 +1420,7 @@ export function AgentStudioPage() {
       toast.success(
         `${skillRunMode === 'agent' ? 'Agent 智能模式' : '传统流水线模式'}执行完成`,
       );
+      bumpSyncVersion();
       await Promise.all([loadWorkspaceData(), refreshOverview()]);
     } catch (err) {
       toast.error(`技能执行失败：${err instanceof Error ? err.message : String(err)}`);
@@ -1317,909 +1472,1861 @@ export function AgentStudioPage() {
     return raw.map((p: unknown) => cleanText(p)).filter(Boolean);
   }, [summary]);
 
-  const toolCountLabel = allTools.length || 48;
+  const parityRows = useMemo(() => normalizeParityRows(parityPayload), [parityPayload]);
+
+  const filteredParityRows = useMemo(() => {
+    const q = paritySearch.trim().toLowerCase();
+    return parityRows.filter((row) => {
+      if (parityGroupFilter !== 'all' && row.group_label !== parityGroupFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = [
+        row.studio_key,
+        row.studio_label,
+        row.group_label,
+        row.sample_prompt,
+        ...row.manual_operations,
+        ...row.ai_tools,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [parityGroupFilter, parityRows, paritySearch]);
+
+  const parityTotalStudios = Number(parityPayload?.total_studios || parityRows.length || 15);
+  const parityCoveragePct = Number(parityPayload?.coverage_pct ?? 100);
 
   return (
     <section id="view-agent" className="studio-page" aria-label="Agent 编排">
-      {/* Studio Header */}
-      <div className="studio-header">
-        <div className="studio-header-main">
-          <h1 className="studio-title">
-            <Bot size={18} strokeWidth={1.75} />
-            <span>Agent 编排与原子工具工作室</span>
-          </h1>
-          <p className="studio-subtitle">
-            1+6 分层多智能体拓扑调度、ReAct 工具调用对话、原子能力直调测试与 SKILL.md 双模技能运行时。
-          </p>
-        </div>
-        <Flex gap="2" align="center" wrap="wrap">
-          <Badge variant="surface" color="gray" className="studio-mono">
-            Engine:{' '}
-            {summary?.llm_configured ? `Live LLM (${summary.llm_model || 'OpenAI'})` : 'Smart Planner'}
-          </Badge>
-          <Badge variant="surface" color="gray" className="studio-mono">
-            Tools {toolCountLabel}
-          </Badge>
-          <Badge variant="surface" color="gray" className="studio-mono">
-            Skills {skills.length}
-          </Badge>
-          <Button
-            size="1"
-            variant="outline"
-            color="gray"
-            type="button"
-            onClick={() => void loadWorkspaceData()}
-          >
-            <RefreshCw size={12} />
-            刷新
-          </Button>
-        </Flex>
-      </div>
+      {/* Scoped Precision Styles for Sleek Segmented Pill Tabs & Zero-Wrap Grids */}
+      <style>{`
+        .dify-pill-tabs.rt-TabsList {
+          background: #F4F4F5 !important;
+          padding: 4px !important;
+          border-radius: 10px !important;
+          box-shadow: none !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          gap: 2px !important;
+          flex-wrap: nowrap !important;
+          overflow-x: auto !important;
+          max-width: 100% !important;
+          height: auto !important;
+          scrollbar-width: none !important;
+        }
+        .dify-pill-tabs.rt-TabsList::-webkit-scrollbar {
+          display: none;
+        }
+        .dify-pill-tabs .rt-TabsTrigger {
+          height: 30px !important;
+          padding: 0 11px !important;
+          border-radius: 7px !important;
+          font-size: 12.5px !important;
+          font-weight: 500 !important;
+          color: #52525B !important;
+          white-space: nowrap !important;
+          flex-shrink: 0 !important;
+          transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+        }
+        .dify-pill-tabs .rt-TabsTrigger::before {
+          display: none !important;
+        }
+        .dify-pill-tabs .rt-TabsTrigger:hover {
+          color: #09090B !important;
+        }
+        .dify-pill-tabs .rt-TabsTrigger[data-state='active'] {
+          background: #FFFFFF !important;
+          color: #09090B !important;
+          font-weight: 600 !important;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.04) !important;
+        }
+        .dify-pill-tabs .rt-TabsTriggerInner,
+        .dify-pill-tabs .rt-TabsTriggerInnerHidden {
+          padding: 0 !important;
+          background: transparent !important;
+        }
+        .dify-preset-scroll::-webkit-scrollbar {
+          display: none;
+        }
+        .agent-chat-split {
+          display: grid;
+          grid-template-columns: 280px minmax(0, 1fr);
+          gap: 16px;
+          align-items: start;
+          min-width: 0;
+        }
+        @media (max-width: 1120px) {
+          .agent-chat-split {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
+      `}</style>
 
-      {/* 4 Crisp Dify-Grade Tabs */}
       <Tabs.Root value={tab} onValueChange={setTab}>
-        <Tabs.List size="2">
-          <Tabs.Trigger value="super">总控编排 (Super Agent 1+6 拓扑)</Tabs.Trigger>
-          <Tabs.Trigger value="chat">对话执行 (ReAct Chat)</Tabs.Trigger>
-          <Tabs.Trigger value="tools">原子工具注册表 ({toolCountLabel} Tools)</Tabs.Trigger>
-          <Tabs.Trigger value="skills">Skill 技能库 (SKILL.md)</Tabs.Trigger>
-        </Tabs.List>
-
-        {/* ===================================================================== */}
-        {/* TAB 1: 总控编排 (Super Agent 1+6 拓扑)                                */}
-        {/* ===================================================================== */}
-        <Tabs.Content value="super" style={{ paddingTop: 16 }}>
-          <Flex direction="column" gap="4">
-            {/* Interactive React Flow 1+6 Canvas + Node Inspector */}
-            <div
+        {/* Clean Compact Studio Header + Sleek Segmented Pill Navigation Bar */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+            paddingBottom: 10,
+            borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
+            minWidth: 0,
+          }}
+        >
+          {/* Left: Single-Row Crisp Title + Status Micro-Pill */}
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+              flexShrink: 0,
+              minWidth: 0,
+            }}
+          >
+            <span
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(0, 1fr) 310px',
-                gap: 14,
-                alignItems: 'stretch',
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                background: '#09090B',
+                color: '#FFFFFF',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <div
-                className="agent-flow-surface"
+              <Bot size={15} strokeWidth={1.85} />
+            </span>
+            <h1
+              className="studio-title"
+              style={{
+                margin: 0,
+                fontSize: 18,
+                fontWeight: 650,
+                letterSpacing: '-0.02em',
+                color: '#09090B',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              智能体与本体中枢
+            </h1>
+            <span
+              className="studio-mono"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 11,
+                fontWeight: 500,
+                padding: '2.5px 8px',
+                borderRadius: 999,
+                background: '#F4F4F5',
+                color: '#52525B',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span
                 style={{
-                  height: 465,
-                  border: '1px solid #E4E4E7',
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  background: '#10B981',
+                }}
+              />
+              {summary?.llm_configured
+                ? `Live · ${summary.llm_model || 'LLM'}`
+                : 'Planner Online'}
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadWorkspaceData()}
+              title="刷新智能体与工具注册表"
+              style={{
+                appearance: 'none',
+                border: '1px solid rgba(15, 23, 42, 0.08)',
+                background: '#FFFFFF',
+                borderRadius: 7,
+                width: 26,
+                height: 26,
+                color: '#52525B',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <RefreshCw size={12} />
+            </button>
+          </div>
+
+          {/* Right / Below: Single Sleek Segmented Pill Navigation Bar */}
+          <Tabs.List size="2" className="dify-pill-tabs">
+            <Tabs.Trigger
+              value="super"
+              aria-label="编排画布 (1+6) · 总控编排 Super Agent 1+6 拓扑"
+            >
+              编排画布 (1+6)
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="ontology"
+              aria-label="业务域与实体本体 · 6 域 16 实体"
+            >
+              业务域与实体本体
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="harness"
+              aria-label="通用 Agent Harness 底座"
+            >
+              通用 Agent Harness
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="parity"
+              aria-label="1:1 能力矩阵 · 1:1 能力覆盖矩阵"
+            >
+              1:1 能力矩阵
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="tools"
+              aria-label={`原子工具 (${toolCountLabel}) · 原子工具注册表`}
+            >
+              原子工具 ({toolCountLabel})
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="skills"
+              aria-label="技能库 (SKILL) · Skill 技能库 SKILL.md"
+            >
+              技能库 (SKILL)
+            </Tabs.Trigger>
+            <Tabs.Trigger
+              value="chat"
+              aria-label="会话日志 · 对话执行 ReAct Chat"
+            >
+              会话日志
+            </Tabs.Trigger>
+          </Tabs.List>
+        </div>
+
+        {/* ===================================================================== */}
+        {/* TAB 1: Dify Studio 1.0 Expansive Dot-Matrix Canvas (value="super")    */}
+        {/* ===================================================================== */}
+        <Tabs.Content value="super" style={{ paddingTop: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+            {/* Expansive 500px Dify Studio / Coze Studio Dot-Matrix Canvas */}
+            <div
+              className="agent-flow-surface"
+              style={{
+                position: 'relative',
+                width: '100%',
+                height: 500,
+                background: '#F8FAFC',
+                borderRadius: 14,
+                border: '1px solid rgba(15, 23, 42, 0.07)',
+                overflow: 'hidden',
+              }}
+            >
+              {/* Floating Frosted-Glass Top-Left HUD Bar */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 14,
+                  left: 14,
+                  zIndex: 10,
+                  background: 'rgba(255, 255, 255, 0.9)',
+                  backdropFilter: 'blur(12px)',
+                  WebkitBackdropFilter: 'blur(12px)',
                   borderRadius: 10,
-                  background: '#FAFAFA',
+                  padding: '6px 12px',
+                  boxShadow:
+                    '0 2px 10px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.06)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
                 }}
               >
-                <ReactFlow
-                  nodes={flowNodes}
-                  edges={flowEdges}
-                  nodeTypes={SUPER_NODE_TYPES}
-                  onNodeClick={(_, node) => setSelectedAgentId(node.id)}
-                  fitView
-                  fitViewOptions={{ padding: 0.16 }}
-                  proOptions={{ hideAttribution: true }}
+                <span
+                  style={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    background: missionBusy ? '#6366F1' : '#10B981',
+                    boxShadow: missionBusy
+                      ? '0 0 0 3px rgba(99, 102, 241, 0.2)'
+                      : '0 0 0 3px rgba(16, 185, 129, 0.16)',
+                    flexShrink: 0,
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: '#09090B',
+                    whiteSpace: 'nowrap',
+                  }}
                 >
-                  <Background gap={18} size={1} color="#E4E4E7" />
-                  <Controls showInteractive={false} />
-                </ReactFlow>
+                  OmniSuperAgent · 1 总控 + 6 专职子智能体 · {toolCountLabel} Tools
+                </span>
               </div>
 
-              {/* Right Node Inspector Card */}
-              <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-                <Flex direction="column" gap="3" style={{ height: '100%' }}>
-                  <Flex justify="between" align="center">
-                    <Badge variant="soft" color="gray">
-                      节点检视器
-                    </Badge>
-                    <Text size="1" color="gray" className="studio-mono">
-                      {selectedAgentId}
-                    </Text>
-                  </Flex>
-                  <div>
-                    <Heading size="3" style={{ color: '#18181B' }}>
-                      {selectedInspectorMeta.title}
-                    </Heading>
-                    <Text size="1" color="gray" className="studio-mono">
-                      {selectedInspectorMeta.role}
-                    </Text>
-                  </div>
-                  <Text size="2" color="gray" style={{ lineHeight: 1.55 }}>
-                    {selectedInspectorMeta.description}
-                  </Text>
+              {/* Re-open Inspector Pill when collapsed */}
+              {!inspectorOpen && (
+                <button
+                  type="button"
+                  onClick={() => setInspectorOpen(true)}
+                  style={{
+                    position: 'absolute',
+                    top: 14,
+                    right: 14,
+                    zIndex: 10,
+                    appearance: 'none',
+                    border: 'none',
+                    background: 'rgba(255, 255, 255, 0.92)',
+                    backdropFilter: 'blur(12px)',
+                    WebkitBackdropFilter: 'blur(12px)',
+                    borderRadius: 10,
+                    padding: '6px 11px',
+                    boxShadow:
+                      '0 2px 10px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                    fontSize: 12,
+                    fontWeight: 550,
+                    color: '#09090B',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <PanelRightOpen size={13} color="#52525B" />
+                  <span>检视: {selectedInspectorMeta.shortTitle}</span>
+                </button>
+              )}
 
-                  <Separator size="4" />
-
-                  <div>
-                    <Text size="1" weight="medium" color="gray">
-                      联动开源引擎接入点
-                    </Text>
-                    <Flex gap="1" wrap="wrap" mt="1">
-                      {selectedInspectorMeta.connectors.map((c) => (
-                        <Badge key={c} variant="surface" color="gray" size="1">
-                          {c}
-                        </Badge>
-                      ))}
-                    </Flex>
-                  </div>
-
-                  <div>
-                    <Text size="1" weight="medium" color="gray">
-                      授权原子工具 ({selectedInspectorMeta.tools.length})
-                    </Text>
-                    <ScrollArea
-                      type="auto"
-                      scrollbars="vertical"
-                      style={{ maxHeight: 135, marginTop: 6 }}
-                    >
-                      <Flex gap="1" wrap="wrap">
-                        {selectedInspectorMeta.tools.map((t) => (
-                          <Code key={t} size="1" color="gray">
-                            {t}
-                          </Code>
-                        ))}
-                      </Flex>
-                    </ScrollArea>
-                  </div>
-                </Flex>
-              </Card>
-            </div>
-
-            {/* Mission Command Bar + Preset Pills */}
-            <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-              <Flex direction="column" gap="3">
-                <Flex justify="between" align="center" wrap="wrap" gap="3">
-                  <Flex align="center" gap="3" wrap="wrap">
-                    <Text size="2" weight="medium">
-                      战役编组预设
-                    </Text>
-                    <Select.Root value={missionProfile} onValueChange={setMissionProfile}>
-                      <Select.Trigger style={{ minWidth: 260 }} />
-                      <Select.Content>
-                        {missionProfiles.map((mp) => (
-                          <Select.Item key={mp.id} value={mp.id}>
-                            {mp.name}
-                          </Select.Item>
-                        ))}
-                      </Select.Content>
-                    </Select.Root>
-                  </Flex>
-
-                  <Flex align="center" gap="2">
-                    <Switch
-                      size="1"
-                      checked={preferExternal}
-                      onCheckedChange={setPreferExternal}
-                    />
-                    <Text size="1" color="gray">
-                      优先路由已配置的外部开源接入点 (Auto-Hybrid)
-                    </Text>
-                  </Flex>
-                </Flex>
-
-                {/* Quick Mission Preset Pills */}
-                <Flex gap="2" wrap="wrap">
-                  {missionPresets.map((preset, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setMissionPrompt(preset)}
+              {/* Floating Right Slide-In Node Inspector inside Canvas */}
+              {inspectorOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 14,
+                    right: 14,
+                    width: 290,
+                    maxHeight: 'calc(100% - 28px)',
+                    zIndex: 10,
+                    background: 'rgba(255, 255, 255, 0.93)',
+                    backdropFilter: 'blur(14px)',
+                    WebkitBackdropFilter: 'blur(14px)',
+                    borderRadius: 12,
+                    padding: '13px 14px',
+                    boxShadow:
+                      '0 10px 28px -6px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                    overflowY: 'auto',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <span
                       style={{
-                        appearance: 'none',
-                        border: '1px solid #E4E4E7',
-                        background: missionPrompt === preset ? '#F4F4F5' : '#FFFFFF',
-                        borderRadius: 999,
-                        padding: '4px 11px',
-                        fontSize: 11.5,
-                        color: '#3F3F46',
-                        cursor: 'pointer',
-                        maxWidth: '100%',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: '#52525B',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 6.5,
+                          height: 6.5,
+                          borderRadius: '50%',
+                          background: selectedInspectorMeta.dot,
+                        }}
+                      />
+                      节点检视器
+                    </span>
+
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <span
+                        className="studio-mono"
+                        style={{ fontSize: 10.5, color: '#71717A', whiteSpace: 'nowrap' }}
+                      >
+                        {selectedAgentId}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInspectorOpen(false)}
+                        title="收起检视器"
+                        style={{
+                          appearance: 'none',
+                          border: 'none',
+                          background: '#F4F4F5',
+                          borderRadius: 6,
+                          width: 22,
+                          height: 22,
+                          color: '#52525B',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 14,
+                        fontWeight: 650,
+                        color: '#09090B',
+                        lineHeight: 1.3,
+                        wordBreak: 'keep-all',
+                      }}
+                    >
+                      {selectedInspectorMeta.title}
+                    </div>
+                    <div
+                      className="studio-mono"
+                      style={{
+                        fontSize: 10.5,
+                        color: '#64748B',
+                        marginTop: 2,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                       }}
-                      title={preset}
                     >
-                      {preset.length > 44 ? `${preset.slice(0, 44)}...` : preset}
-                    </button>
-                  ))}
-                </Flex>
+                      {selectedInspectorMeta.role}
+                    </div>
+                  </div>
 
-                {/* Prompt Input + #18181B 执行总控战役 Button */}
-                <Flex gap="2" align="center" wrap="wrap">
-                  <TextField.Root
-                    style={{ flex: 1, minWidth: 280 }}
-                    size="2"
-                    placeholder="输入跨模态总控创作指令，总编将自动委派 6 大专职子智能体协同交付..."
-                    value={missionPrompt}
-                    onChange={(e) => setMissionPrompt(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !missionBusy) void handleRunSuperMission();
-                    }}
-                  />
-                  <Button
-                    size="2"
-                    type="button"
-                    disabled={missionBusy}
-                    onClick={() => void handleRunSuperMission()}
+                  <div
                     style={{
-                      backgroundColor: '#18181B',
-                      color: '#FAFAFA',
-                      cursor: missionBusy ? 'wait' : 'pointer',
+                      fontSize: 12,
+                      color: '#52525B',
+                      lineHeight: 1.5,
+                      wordBreak: 'keep-all',
                     }}
                   >
-                    <Play size={14} />
-                    {missionBusy ? '总控协同执行中...' : '执行总控战役'}
-                  </Button>
-                </Flex>
-              </Flex>
-            </Card>
+                    {selectedInspectorMeta.description}
+                  </div>
 
-            {/* Mission Output: Chief Editor Sign-Off Card + Delegation Trace Table + Clickable Deliverables */}
-            {missionResult && (
-              <Flex direction="column" gap="3">
-                {/* Chief Editor Sign-off Card */}
-                {missionResult.chief_editor_review && (
-                  <Card size="2" style={{ border: '1px solid #E4E4E7', background: '#FAFAFA' }}>
-                    <Flex direction="column" gap="2">
-                      <Flex justify="between" align="center" wrap="wrap" gap="2">
-                        <Flex align="center" gap="2">
-                          <CheckCircle2 size={16} color="#16A34A" />
-                          <Heading size="3">总编终审签发单</Heading>
-                          <Badge variant="surface" color="gray" className="studio-mono">
-                            评级 {cleanText(missionResult.chief_editor_review.tier || 'S')} ·{' '}
-                            {missionResult.chief_editor_review.overall_score} 分
-                          </Badge>
-                        </Flex>
-                        <Text size="1" color="gray" className="studio-mono">
-                          会话 {missionResult.session_id} · 总耗时 {missionResult.duration_ms} ms
-                        </Text>
-                      </Flex>
-
-                      <Text size="2" weight="medium" style={{ color: '#18181B' }}>
-                        优选主标题：{cleanText(missionResult.chief_editor_review.winner_title)}
-                        {missionResult.chief_editor_review.winner_ctr_score
-                          ? ` (CTR 预测 ${missionResult.chief_editor_review.winner_ctr_score} 分)`
-                          : ''}
-                      </Text>
-                      <Text size="2" color="gray">
-                        {cleanText(missionResult.chief_editor_review.verdict)}
-                      </Text>
-                    </Flex>
-                  </Card>
-                )}
-
-                {/* Clickable Deliverable Results */}
-                {Array.isArray(missionResult.deliverables) &&
-                  missionResult.deliverables.length > 0 && (
-                    <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-                      <Heading size="2" mb="2">
-                        可跳转与下载交付资产 ({missionResult.deliverables.length})
-                      </Heading>
-                      <DeliverableActions
-                        deliverables={missionResult.deliverables}
-                        onNavigate={handleDeliverableNavigate}
-                      />
-                    </Card>
-                  )}
-
-                {/* Delegation Trace Table */}
-                {Array.isArray(missionResult.sub_agent_delegations) &&
-                  missionResult.sub_agent_delegations.length > 0 && (
-                    <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-                      <Heading size="2" mb="2">
-                        专职子智能体委派与执行轨迹
-                      </Heading>
-                      <Table.Root variant="surface" size="1">
-                        <Table.Header>
-                          <Table.Row>
-                            <Table.ColumnHeaderCell>#</Table.ColumnHeaderCell>
-                            <Table.ColumnHeaderCell>专职子智能体</Table.ColumnHeaderCell>
-                            <Table.ColumnHeaderCell>调用原子工具链</Table.ColumnHeaderCell>
-                            <Table.ColumnHeaderCell>混合接入点路由</Table.ColumnHeaderCell>
-                            <Table.ColumnHeaderCell>耗时</Table.ColumnHeaderCell>
-                            <Table.ColumnHeaderCell>状态</Table.ColumnHeaderCell>
-                          </Table.Row>
-                        </Table.Header>
-                        <Table.Body>
-                          {missionResult.sub_agent_delegations.map((d: Record<string, any>) => (
-                            <Table.Row key={String(d.sub_agent_id || d.order)}>
-                              <Table.Cell className="studio-mono">{d.order}</Table.Cell>
-                              <Table.Cell>
-                                <Text weight="medium" size="2">
-                                  {SHORT_NAME_OVERRIDES[String(d.sub_agent_id)] ||
-                                    cleanText(d.sub_agent_name)}
-                                </Text>
-                              </Table.Cell>
-                              <Table.Cell className="studio-mono">
-                                {(Array.isArray(d.tools_called) ? d.tools_called : []).join(' -> ')}
-                              </Table.Cell>
-                              <Table.Cell>
-                                <Flex gap="1" wrap="wrap">
-                                  {(Array.isArray(d.connector_routings)
-                                    ? d.connector_routings
-                                    : []
-                                  ).map((r: Record<string, any>, rIdx: number) => (
-                                    <Badge
-                                      key={rIdx}
-                                      size="1"
-                                      variant="soft"
-                                      color={r.routed_via === 'remote_endpoint' ? 'green' : 'gray'}
-                                    >
-                                      {cleanText(r.name)} (
-                                      {r.routed_via === 'remote_endpoint' ? '远程' : '内置'})
-                                    </Badge>
-                                  ))}
-                                </Flex>
-                              </Table.Cell>
-                              <Table.Cell className="studio-mono">{d.duration_ms} ms</Table.Cell>
-                              <Table.Cell>
-                                <Badge
-                                  size="1"
-                                  variant="soft"
-                                  color={d.ok ? 'green' : 'gray'}
-                                >
-                                  {d.ok ? '已交付' : '部分完成'}
-                                </Badge>
-                              </Table.Cell>
-                            </Table.Row>
-                          ))}
-                        </Table.Body>
-                      </Table.Root>
-                    </Card>
-                  )}
-              </Flex>
-            )}
-          </Flex>
-        </Tabs.Content>
-
-        {/* ===================================================================== */}
-        {/* TAB 2: 对话执行 (ReAct Chat)                                          */}
-        {/* ===================================================================== */}
-        <Tabs.Content value="chat" style={{ paddingTop: 16 }}>
-          <div className="studio-split-sidebar">
-            {/* Session Sidebar */}
-            <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-              <Flex direction="column" gap="3">
-                <Flex justify="between" align="center">
-                  <Heading size="2">对话会话 ({sessions.length})</Heading>
-                  <Button
-                    size="1"
-                    variant="outline"
-                    color="gray"
-                    type="button"
-                    onClick={() => void handleCreateSession()}
+                  {/* OSS Engine Connectors */}
+                  <div
+                    style={{
+                      paddingTop: 9,
+                      borderTop: '1px solid rgba(15, 23, 42, 0.06)',
+                    }}
                   >
-                    <Plus size={12} />
-                    新建会话
-                  </Button>
-                </Flex>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: '#64748B',
+                        marginBottom: 5,
+                      }}
+                    >
+                      联动开源引擎
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      {selectedInspectorMeta.connectors.map((c) => (
+                        <span
+                          key={c}
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 500,
+                            padding: '2px 7px',
+                            borderRadius: 6,
+                            background: '#F4F4F5',
+                            color: '#3F3F46',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
 
-                <Flex direction="column" gap="1">
-                  <Text size="1" color="gray">
-                    绑定技能 SOP (可选)
-                  </Text>
-                  <Select.Root value={chatSkill} onValueChange={setChatSkill}>
-                    <Select.Trigger />
+                  {/* Bound Atomic Tools */}
+                  <div>
+                    <div
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: '#64748B',
+                        marginBottom: 5,
+                      }}
+                    >
+                      授权原子工具 ({selectedInspectorMeta.tools.length})
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: 4,
+                        maxHeight: 148,
+                        overflowY: 'auto',
+                      }}
+                    >
+                      {selectedInspectorMeta.tools.map((t) => {
+                        const matched = allTools.find((item) => String(item.name) === t);
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => {
+                              if (matched) {
+                                openToolInvokeModal(matched);
+                              } else {
+                                queueCopilotPrompt(`请调用工具 ${t} 执行当前选题任务`, true);
+                              }
+                            }}
+                            className="studio-mono"
+                            title="点击直调测试该工具"
+                            style={{
+                              appearance: 'none',
+                              border: '1px solid rgba(15, 23, 42, 0.07)',
+                              background: '#F8FAFC',
+                              borderRadius: 5,
+                              padding: '2px 6px',
+                              fontSize: 10.5,
+                              color: '#09090B',
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {t}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <ReactFlow
+                nodes={flowNodes}
+                edges={flowEdges}
+                nodeTypes={SUPER_NODE_TYPES}
+                onNodeClick={(_, node) => {
+                  setSelectedAgentId(node.id);
+                  setInspectorOpen(true);
+                }}
+                fitView
+                fitViewOptions={{ padding: 0.15 }}
+                proOptions={{ hideAttribution: true }}
+              >
+                <Background gap={18} size={1.2} color="#CBD5E1" />
+                <Controls
+                  showInteractive={false}
+                  position="bottom-left"
+                  style={{
+                    margin: 14,
+                    borderRadius: 10,
+                    overflow: 'hidden',
+                    border: '1px solid rgba(15, 23, 42, 0.08)',
+                    boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                  }}
+                />
+              </ReactFlow>
+            </div>
+
+            {/* Floating Frosted-Glass Bottom Command Launcher Bar */}
+            <div
+              style={{
+                background: 'rgba(255, 255, 255, 0.94)',
+                backdropFilter: 'blur(12px)',
+                WebkitBackdropFilter: 'blur(12px)',
+                borderRadius: 14,
+                padding: '14px 16px',
+                boxShadow:
+                  '0 6px 24px -6px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 11,
+                minWidth: 0,
+              }}
+            >
+              {/* Top Strip: Profile Selector + Horizontal Preset Pills + Auto-Hybrid Switch */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                  minWidth: 0,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    minWidth: 0,
+                    flex: 1,
+                  }}
+                >
+                  <Select.Root size="1" value={missionProfile} onValueChange={setMissionProfile}>
+                    <Select.Trigger style={{ minWidth: 210, flexShrink: 0 }} />
                     <Select.Content>
-                      <Select.Item value="none">自由规划 (全工具池)</Select.Item>
-                      {skills.map((sk) => (
-                        <Select.Item key={String(sk.name)} value={String(sk.name)}>
-                          {cleanText(sk.display_name || sk.name)}
+                      {missionProfiles.map((mp) => (
+                        <Select.Item key={mp.id} value={mp.id}>
+                          {mp.name}
                         </Select.Item>
                       ))}
                     </Select.Content>
                   </Select.Root>
-                </Flex>
 
-                <Flex direction="column" gap="1">
-                  <Text size="1" color="gray">
-                    最大 ReAct 步数
-                  </Text>
-                  <Select.Root value={chatMaxSteps} onValueChange={setChatMaxSteps}>
-                    <Select.Trigger />
-                    <Select.Content>
-                      <Select.Item value="3">3 步 (快速交付)</Select.Item>
-                      <Select.Item value="5">5 步 (标准多步编排)</Select.Item>
-                      <Select.Item value="7">7 步 (深度全链路)</Select.Item>
-                    </Select.Content>
-                  </Select.Root>
-                </Flex>
-
-                <Separator size="4" />
-
-                <ScrollArea type="auto" scrollbars="vertical" style={{ maxHeight: 420 }}>
-                  <Flex direction="column" gap="2">
-                    {sessions.length === 0 ? (
-                      <Text size="2" color="gray">
-                        暂无历史会话，发送首条指令将自动创建持久化会话。
-                      </Text>
-                    ) : (
-                      sessions.map((sess) => {
-                        const sid = String(sess.session_id || sess.id);
-                        const active = sid === activeSessionId;
-                        return (
-                          <button
-                            key={sid}
-                            type="button"
-                            onClick={() => void loadSessionDetail(sid)}
-                            style={{
-                              appearance: 'none',
-                              textAlign: 'left',
-                              width: '100%',
-                              padding: '8px 10px',
-                              borderRadius: 6,
-                              border: `1px solid ${active ? '#18181B' : '#E4E4E7'}`,
-                              background: active ? '#F4F4F5' : '#FFFFFF',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <div
-                              style={{
-                                fontSize: 12.5,
-                                fontWeight: active ? 600 : 500,
-                                color: '#18181B',
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
-                            >
-                              {cleanText(sess.title || sid)}
-                            </div>
-                            <div
-                              style={{
-                                marginTop: 4,
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                fontSize: 11,
-                                color: '#71717A',
-                                fontFamily: 'var(--studio-font-mono)',
-                              }}
-                            >
-                              <span>{sess.tool_call_count ?? 0} calls</span>
-                              <span>{fmtDate(sess.updated_at || sess.created_at)}</span>
-                            </div>
-                          </button>
-                        );
-                      })
-                    )}
-                  </Flex>
-                </ScrollArea>
-              </Flex>
-            </Card>
-
-            {/* Right Conversational ReAct Stage */}
-            <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-              <Flex direction="column" gap="3">
-                <Flex justify="between" align="center" wrap="wrap" gap="2">
-                  <Flex align="center" gap="2">
-                    <MessageSquare size={15} />
-                    <Heading size="3">ReAct 工具调用对话流</Heading>
-                  </Flex>
-                  {activeSessionId && (
-                    <Code size="1" color="gray">
-                      {activeSessionId}
-                    </Code>
-                  )}
-                </Flex>
-
-                {/* Quick Starter Pills */}
-                <Flex gap="2" wrap="wrap">
-                  {chatQuickPrompts.map((qp, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      disabled={chatBusy}
-                      onClick={() => void handleSendChat(qp)}
-                      style={{
-                        appearance: 'none',
-                        border: '1px solid #E4E4E7',
-                        background: '#FAFAFA',
-                        borderRadius: 999,
-                        padding: '3px 10px',
-                        fontSize: 11.5,
-                        color: '#3F3F46',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {qp.length > 38 ? `${qp.slice(0, 38)}...` : qp}
-                    </button>
-                  ))}
-                </Flex>
-
-                {/* Conversation Transcript + Expandable Tool Call Trace Cards */}
-                <ScrollArea
-                  type="auto"
-                  scrollbars="vertical"
-                  style={{
-                    height: 430,
-                    border: '1px solid #E4E4E7',
-                    borderRadius: 8,
-                    padding: 12,
-                    background: '#FAFAFA',
-                  }}
-                >
-                  <Flex direction="column" gap="3">
-                    {chatMessages.length === 0 ? (
-                      <Box py="6" style={{ textAlign: 'center' }}>
-                        <Text size="2" color="gray">
-                          输入创作需求，ReAct 引擎将自动规划并逐步调用原子工具，实时落库图文、图表、播客与排期资产。
-                        </Text>
-                      </Box>
-                    ) : (
-                      chatMessages.map((msg, mIdx) => {
-                        const isUser = msg.role === 'user';
-                        const traces = Array.isArray(msg.tool_traces) ? msg.tool_traces : [];
-                        const delivs = Array.isArray(msg.deliverables) ? msg.deliverables : [];
-
-                        return (
-                          <div
-                            key={String(msg.id || mIdx)}
-                            style={{
-                              padding: '10px 12px',
-                              borderRadius: 8,
-                              border: '1px solid #E4E4E7',
-                              background: isUser ? '#F4F4F5' : '#FFFFFF',
-                            }}
-                          >
-                            <Flex justify="between" align="center" mb="1">
-                              <Badge
-                                size="1"
-                                variant={isUser ? 'solid' : 'surface'}
-                                color="gray"
-                              >
-                                {isUser ? '创作者指令' : 'ReAct Agent'}
-                              </Badge>
-                              {msg.created_at && (
-                                <Text size="1" color="gray" className="studio-mono">
-                                  {fmtDate(msg.created_at)}
-                                </Text>
-                              )}
-                            </Flex>
-
-                            {/* Expandable Step-by-Step Tool Call Trace Cards */}
-                            {traces.length > 0 && (
-                              <Flex direction="column" gap="2" my="2">
-                                {traces.map((tr: Record<string, any>, tIdx: number) => {
-                                  const traceKey = `${msg.id || mIdx}-${tIdx}`;
-                                  const isExpanded = Boolean(expandedTraces[traceKey]);
-                                  const stepDelivs = Array.isArray(tr.deliverables)
-                                    ? tr.deliverables
-                                    : [];
-                                  return (
-                                    <div
-                                      key={traceKey}
-                                      style={{
-                                        border: '1px solid #E4E4E7',
-                                        borderRadius: 6,
-                                        background: '#FAFAFA',
-                                        overflow: 'hidden',
-                                      }}
-                                    >
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setExpandedTraces((prev) => ({
-                                            ...prev,
-                                            [traceKey]: !prev[traceKey],
-                                          }))
-                                        }
-                                        style={{
-                                          appearance: 'none',
-                                          border: 'none',
-                                          background: 'transparent',
-                                          width: '100%',
-                                          padding: '7px 10px',
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'space-between',
-                                          gap: 8,
-                                          cursor: 'pointer',
-                                          textAlign: 'left',
-                                        }}
-                                      >
-                                        <Flex align="center" gap="2" wrap="wrap">
-                                          {isExpanded ? (
-                                            <ChevronDown size={13} />
-                                          ) : (
-                                            <ChevronRight size={13} />
-                                          )}
-                                          <span
-                                            style={{
-                                              width: 6,
-                                              height: 6,
-                                              borderRadius: '50%',
-                                              background:
-                                                tr.ok === false ? '#DC2626' : '#16A34A',
-                                            }}
-                                          />
-                                          <Text size="1" weight="medium">
-                                            Step {tr.step || tIdx + 1} ·{' '}
-                                            {cleanText(tr.display_name || tr.label || tr.tool_name)}
-                                          </Text>
-                                          <Code size="1" color="gray">
-                                            {String(tr.tool_name || '')}
-                                          </Code>
-                                        </Flex>
-                                        <Text size="1" color="gray" className="studio-mono">
-                                          {tr.duration_ms ?? 0} ms
-                                        </Text>
-                                      </button>
-
-                                      {isExpanded && (
-                                        <div
-                                          style={{
-                                            padding: '8px 10px',
-                                            borderTop: '1px solid #E4E4E7',
-                                            background: '#FFFFFF',
-                                            fontSize: 12,
-                                          }}
-                                        >
-                                          {tr.thought && (
-                                            <Text size="1" color="gray" as="div" mb="2">
-                                              规划依据：{cleanText(tr.thought)}
-                                            </Text>
-                                          )}
-                                          <Text size="1" weight="medium" color="gray" as="div">
-                                            调用参数 (JSON Arguments)
-                                          </Text>
-                                          <pre
-                                            className="studio-mono"
-                                            style={{
-                                              margin: '4px 0 8px',
-                                              padding: 8,
-                                              borderRadius: 6,
-                                              background: '#F4F4F5',
-                                              fontSize: 11,
-                                              overflowX: 'auto',
-                                            }}
-                                          >
-                                            {JSON.stringify(tr.arguments || {}, null, 2)}
-                                          </pre>
-                                          {stepDelivs.length > 0 && (
-                                            <DeliverableActions
-                                              deliverables={stepDelivs}
-                                              onNavigate={handleDeliverableNavigate}
-                                            />
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </Flex>
-                            )}
-
-                            {/* Message Body */}
-                            <pre
-                              style={{
-                                margin: 0,
-                                whiteSpace: 'pre-wrap',
-                                wordBreak: 'break-word',
-                                fontFamily: 'inherit',
-                                fontSize: 13,
-                                lineHeight: 1.6,
-                                color: '#18181B',
-                              }}
-                            >
-                              {cleanMultiline(msg.content)}
-                            </pre>
-
-                            {delivs.length > 0 && (
-                              <Box mt="2">
-                                <DeliverableActions
-                                  deliverables={delivs}
-                                  onNavigate={handleDeliverableNavigate}
-                                />
-                              </Box>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
-                  </Flex>
-                </ScrollArea>
-
-                {/* Chat Input Row */}
-                <Flex gap="2" align="center">
-                  <TextField.Root
-                    style={{ flex: 1 }}
-                    size="2"
-                    placeholder="输入自然语言指令，例如：围绕本地大模型部署生成对比图、A/B 标题并排入日历..."
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !chatBusy) void handleSendChat();
-                    }}
-                  />
-                  <Button
-                    size="2"
-                    type="button"
-                    disabled={chatBusy}
-                    onClick={() => void handleSendChat()}
+                  {/* Single-Row Scrollable Mission Preset Capsules */}
+                  <div
+                    className="dify-preset-scroll"
                     style={{
-                      backgroundColor: '#18181B',
-                      color: '#FAFAFA',
-                      cursor: chatBusy ? 'wait' : 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      overflowX: 'auto',
+                      minWidth: 0,
+                      scrollbarWidth: 'none',
                     }}
                   >
-                    <Send size={14} />
-                    {chatBusy ? '执行中...' : '发送指令'}
-                  </Button>
-                </Flex>
-              </Flex>
-            </Card>
+                    {missionPresets.map((preset, idx) => {
+                      const active = missionPrompt === preset;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setMissionPrompt(preset)}
+                          title={preset}
+                          style={{
+                            appearance: 'none',
+                            border: active
+                              ? '1px solid rgba(15, 23, 42, 0.16)'
+                              : '1px solid transparent',
+                            background: active ? '#E4E4E7' : '#F4F4F5',
+                            borderRadius: 999,
+                            padding: '3.5px 10px',
+                            fontSize: 11.5,
+                            fontWeight: active ? 550 : 450,
+                            color: '#18181B',
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {preset.length > 28 ? `${preset.slice(0, 28)}...` : preset}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 11.5,
+                    color: '#52525B',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Switch
+                    size="1"
+                    checked={preferExternal}
+                    onCheckedChange={setPreferExternal}
+                  />
+                  <span>Auto-Hybrid 混合路由</span>
+                </label>
+              </div>
+
+              {/* Main Mission Input + #09090B 启动总控战役 Button */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  placeholder="输入跨模态总控创作指令，OmniSuperAgent 将自动委派 6 大专职子智能体协同交付..."
+                  value={missionPrompt}
+                  onChange={(e) => setMissionPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !missionBusy) void handleRunSuperMission();
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: 240,
+                    height: 38,
+                    padding: '0 13px',
+                    borderRadius: 10,
+                    border: '1px solid rgba(15, 23, 42, 0.08)',
+                    background: '#F8FAFC',
+                    fontSize: 13,
+                    color: '#09090B',
+                    outline: 'none',
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={missionBusy}
+                  onClick={() => void handleRunSuperMission()}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: '#09090B',
+                    color: '#FFFFFF',
+                    borderRadius: 10,
+                    height: 38,
+                    padding: '0 18px',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: missionBusy ? 'wait' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 7,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    opacity: missionBusy ? 0.75 : 1,
+                  }}
+                >
+                  <Play size={13.5} fill="currentColor" />
+                  <span>{missionBusy ? '总控协同执行中...' : '启动总控战役'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Mission Output: Chief Editor Sign-Off + Clickable Deliverables + Delegation Trace */}
+            {missionResult && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {missionResult.chief_editor_review && (
+                  <div
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: 14,
+                      padding: 16,
+                      boxShadow:
+                        '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                        <CheckCircle2 size={16} color="#10B981" />
+                        <span style={{ fontSize: 14.5, fontWeight: 650, color: '#09090B' }}>
+                          总编终审签发单
+                        </span>
+                        <span
+                          className="studio-mono"
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: '#ECFDF5',
+                            color: '#047857',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          评级 {cleanText(missionResult.chief_editor_review.tier || 'S')} ·{' '}
+                          {missionResult.chief_editor_review.overall_score} 分
+                        </span>
+                      </div>
+                      <span className="studio-mono" style={{ fontSize: 11, color: '#71717A' }}>
+                        会话 {missionResult.session_id} · 总耗时 {missionResult.duration_ms} ms
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: 13.5, fontWeight: 600, color: '#09090B' }}>
+                      优选主标题：{cleanText(missionResult.chief_editor_review.winner_title)}
+                      {missionResult.chief_editor_review.winner_ctr_score
+                        ? ` (CTR 预测 ${missionResult.chief_editor_review.winner_ctr_score} 分)`
+                        : ''}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: '#52525B', lineHeight: 1.55 }}>
+                      {cleanText(missionResult.chief_editor_review.verdict)}
+                    </div>
+                  </div>
+                )}
+
+                {Array.isArray(missionResult.deliverables) &&
+                  missionResult.deliverables.length > 0 && (
+                    <div
+                      style={{
+                        background: '#FFFFFF',
+                        borderRadius: 14,
+                        padding: 16,
+                        boxShadow:
+                          '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 13.5,
+                          fontWeight: 650,
+                          color: '#09090B',
+                          marginBottom: 10,
+                        }}
+                      >
+                        已落库交付资产 ({missionResult.deliverables.length})
+                      </div>
+                      <DeliverableActions
+                        deliverables={missionResult.deliverables}
+                        onNavigate={handleDeliverableNavigate}
+                      />
+                    </div>
+                  )}
+
+                {Array.isArray(missionResult.sub_agent_delegations) &&
+                  missionResult.sub_agent_delegations.length > 0 && (
+                    <div
+                      style={{
+                        background: '#FFFFFF',
+                        borderRadius: 14,
+                        padding: 16,
+                        boxShadow:
+                          '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 13.5,
+                          fontWeight: 650,
+                          color: '#09090B',
+                          marginBottom: 10,
+                        }}
+                      >
+                        专职子智能体委派轨迹
+                      </div>
+                      <div style={{ overflowX: 'auto' }}>
+                        <table
+                          style={{
+                            width: '100%',
+                            borderCollapse: 'collapse',
+                            fontSize: 12,
+                            textAlign: 'left',
+                          }}
+                        >
+                          <thead>
+                            <tr
+                              style={{
+                                background: '#F8FAFC',
+                                borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
+                              }}
+                            >
+                              <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
+                                #
+                              </th>
+                              <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
+                                专职子智能体
+                              </th>
+                              <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
+                                调用原子工具链
+                              </th>
+                              <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
+                                混合接入点路由
+                              </th>
+                              <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
+                                耗时
+                              </th>
+                              <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
+                                状态
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {missionResult.sub_agent_delegations.map(
+                              (d: Record<string, any>, idx: number) => (
+                                <tr
+                                  key={String(d.sub_agent_id || d.order || idx)}
+                                  style={{
+                                    borderBottom:
+                                      idx < missionResult.sub_agent_delegations.length - 1
+                                        ? '1px solid rgba(15, 23, 42, 0.045)'
+                                        : 'none',
+                                  }}
+                                >
+                                  <td
+                                    className="studio-mono"
+                                    style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}
+                                  >
+                                    {d.order}
+                                  </td>
+                                  <td
+                                    style={{
+                                      padding: '9px 10px',
+                                      fontWeight: 600,
+                                      color: '#09090B',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {SHORT_NAME_OVERRIDES[String(d.sub_agent_id)] ||
+                                      cleanText(d.sub_agent_name)}
+                                  </td>
+                                  <td
+                                    className="studio-mono"
+                                    style={{ padding: '9px 10px', color: '#3F3F46', minWidth: 200 }}
+                                  >
+                                    {(Array.isArray(d.tools_called) ? d.tools_called : []).join(
+                                      ' -> ',
+                                    )}
+                                  </td>
+                                  <td style={{ padding: '9px 10px' }}>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                                      {(Array.isArray(d.connector_routings)
+                                        ? d.connector_routings
+                                        : []
+                                      ).map((r: Record<string, any>, rIdx: number) => (
+                                        <span
+                                          key={rIdx}
+                                          style={{
+                                            fontSize: 10.5,
+                                            padding: '1.5px 6px',
+                                            borderRadius: 999,
+                                            background:
+                                              r.routed_via === 'remote_endpoint'
+                                                ? '#ECFDF5'
+                                                : '#F4F4F5',
+                                            color:
+                                              r.routed_via === 'remote_endpoint'
+                                                ? '#047857'
+                                                : '#52525B',
+                                            whiteSpace: 'nowrap',
+                                          }}
+                                        >
+                                          {cleanText(r.name)} (
+                                          {r.routed_via === 'remote_endpoint' ? '远程' : '内置'})
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </td>
+                                  <td
+                                    className="studio-mono"
+                                    style={{
+                                      padding: '9px 10px',
+                                      color: '#64748B',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {d.duration_ms} ms
+                                  </td>
+                                  <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
+                                    <span
+                                      style={{
+                                        fontSize: 11,
+                                        fontWeight: 600,
+                                        padding: '2px 7px',
+                                        borderRadius: 999,
+                                        background: d.ok ? '#ECFDF5' : '#F4F4F5',
+                                        color: d.ok ? '#047857' : '#52525B',
+                                      }}
+                                    >
+                                      {d.ok ? '已交付' : '部分完成'}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ),
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
           </div>
         </Tabs.Content>
 
         {/* ===================================================================== */}
-        {/* TAB 3: 原子工具注册表 (48 Tools)                                       */}
+        {/* TAB 2: 业务域与实体本体 (value="ontology")                            */}
         {/* ===================================================================== */}
-        <Tabs.Content value="tools" style={{ paddingTop: 16 }}>
-          <Flex direction="column" gap="3">
-            <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-              <Flex justify="between" align="center" wrap="wrap" gap="3">
-                <SegmentedControl.Root
-                  value={toolCategory}
-                  onValueChange={setToolCategory}
-                  size="1"
-                >
-                  {Object.entries(TOOL_CATEGORY_LABELS).map(([k, label]) => (
-                    <SegmentedControl.Item key={k} value={k}>
-                      {label}
-                    </SegmentedControl.Item>
-                  ))}
-                </SegmentedControl.Root>
-
-                <Flex gap="2" align="center" wrap="wrap">
-                  <TextField.Root
-                    size="2"
-                    placeholder="检索工具名 / 描述 / 模块..."
-                    value={toolSearch}
-                    onChange={(e) => setToolSearch(e.target.value)}
-                    style={{ minWidth: 220 }}
-                  >
-                    <TextField.Slot>
-                      <Search size={13} />
-                    </TextField.Slot>
-                  </TextField.Root>
-                  <Button
-                    size="2"
-                    variant="outline"
-                    color="gray"
-                    type="button"
-                    onClick={() => void handleOpenMcpManifest()}
-                  >
-                    <FileCode2 size={14} />
-                    导出 OpenAI / MCP Manifest
-                  </Button>
-                </Flex>
-              </Flex>
-            </Card>
-
-            <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-              <Table.Root variant="surface" size="1">
-                <Table.Header>
-                  <Table.Row>
-                    <Table.ColumnHeaderCell>工具标识与名称</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>领域分类</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>所属模块</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>能力契约说明</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>操作</Table.ColumnHeaderCell>
-                  </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                  {filteredTools.map((tool) => {
-                    const targetStudio = resolveStudioView(tool.traditional_view);
-                    return (
-                      <Table.Row key={String(tool.name)}>
-                        <Table.Cell>
-                          <Flex direction="column" gap="1">
-                            <Flex align="center" gap="1">
-                              <Wrench size={12} />
-                              <Code size="1" color="gray">
-                                {String(tool.name)}
-                              </Code>
-                            </Flex>
-                            <Text size="1" weight="medium">
-                              {cleanText(tool.display_name || tool.name)}
-                            </Text>
-                          </Flex>
-                        </Table.Cell>
-                        <Table.Cell>
-                          <Badge variant="soft" color="gray" size="1">
-                            {cleanText(
-                              tool.category_label ||
-                                TOOL_CATEGORY_LABELS[String(tool.category)] ||
-                                tool.category,
-                            )}
-                          </Badge>
-                        </Table.Cell>
-                        <Table.Cell className="studio-mono">
-                          <Text size="1" color="gray">
-                            {String(tool.package_name || 'core')}
-                          </Text>
-                        </Table.Cell>
-                        <Table.Cell style={{ maxWidth: 420 }}>
-                          <Text size="1" color="gray">
-                            {cleanText(tool.description)}
-                          </Text>
-                        </Table.Cell>
-                        <Table.Cell>
-                          <Flex gap="2" wrap="nowrap">
-                            <Button
-                              size="1"
-                              variant="surface"
-                              color="gray"
-                              type="button"
-                              onClick={() => openToolInvokeModal(tool)}
-                            >
-                              <Terminal size={12} />
-                              传统直调测试
-                            </Button>
-                            {targetStudio && (
-                              <Button
-                                size="1"
-                                variant="outline"
-                                color="gray"
-                                type="button"
-                                onClick={() =>
-                                  navigateTo(targetStudio, {
-                                    topic: activeTopic || undefined,
-                                  })
-                                }
-                              >
-                                <ArrowUpRight size={12} />
-                                跳转传统视图
-                              </Button>
-                            )}
-                          </Flex>
-                        </Table.Cell>
-                      </Table.Row>
-                    );
-                  })}
-                </Table.Body>
-              </Table.Root>
-            </Card>
-          </Flex>
+        <Tabs.Content value="ontology" style={{ paddingTop: 14 }}>
+          <DomainOntologyTab />
         </Tabs.Content>
 
         {/* ===================================================================== */}
-        {/* TAB 4: Skill 技能库 (SKILL.md)                                         */}
+        {/* TAB 3: 通用 Agent Harness (value="harness")                           */}
         {/* ===================================================================== */}
-        <Tabs.Content value="skills" style={{ paddingTop: 16 }}>
-          <Flex direction="column" gap="3">
-            <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-              <Flex justify="between" align="center" wrap="wrap" gap="3">
-                <SegmentedControl.Root
-                  value={skillSourceFilter}
-                  onValueChange={setSkillSourceFilter}
-                  size="1"
-                >
-                  <SegmentedControl.Item value="all">
-                    全部技能 ({skills.length})
-                  </SegmentedControl.Item>
-                  <SegmentedControl.Item value="creator_builtin">
-                    内置创作技能
-                  </SegmentedControl.Item>
-                  <SegmentedControl.Item value="khazix_industry">
-                    khazix-skills 方法论
-                  </SegmentedControl.Item>
-                  <SegmentedControl.Item value="user_custom">
-                    自定义 SKILL.md
-                  </SegmentedControl.Item>
-                </SegmentedControl.Root>
+        <Tabs.Content value="harness" style={{ paddingTop: 14 }}>
+          <UniversalHarnessTab />
+        </Tabs.Content>
 
-                <Button
-                  size="2"
+        {/* ===================================================================== */}
+        {/* TAB 4: 1:1 能力矩阵 — Responsive Bento Card Grid (value="parity")      */}
+        {/* ===================================================================== */}
+        <Tabs.Content value="parity" style={{ paddingTop: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+            {/* Compact Single-Row Filter & Search Bar */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+                minWidth: 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    padding: 3,
+                    borderRadius: 10,
+                    background: '#F4F4F5',
+                    overflowX: 'auto',
+                    maxWidth: '100%',
+                  }}
+                >
+                  {[
+                    { key: 'all', label: `全部工坊 (${parityRows.length})` },
+                    { key: '创作与编排', label: '创作与编排' },
+                    { key: '发现与素材', label: '发现与素材' },
+                    { key: '精修工坊', label: '精修工坊' },
+                    { key: '分发与系统', label: '分发与系统' },
+                  ].map((g) => {
+                    const active = parityGroupFilter === g.key;
+                    return (
+                      <button
+                        key={g.key}
+                        type="button"
+                        onClick={() => setParityGroupFilter(g.key)}
+                        style={{
+                          appearance: 'none',
+                          border: 'none',
+                          borderRadius: 7,
+                          padding: '5px 11px',
+                          fontSize: 12,
+                          fontWeight: active ? 600 : 500,
+                          background: active ? '#FFFFFF' : 'transparent',
+                          color: active ? '#09090B' : '#52525B',
+                          boxShadow: active
+                            ? '0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.04)'
+                            : 'none',
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {g.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span
+                  className="studio-mono"
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    padding: '3.5px 9px',
+                    borderRadius: 999,
+                    background: '#ECFDF5',
+                    color: '#047857',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {parityTotalStudios}/15 工坊 · {parityCoveragePct}% 1:1 已对齐
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                  <Search
+                    size={13}
+                    color="#71717A"
+                    style={{ position: 'absolute', left: 10, pointerEvents: 'none' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="检索工坊、人工操作或原子工具..."
+                    value={paritySearch}
+                    onChange={(e) => setParitySearch(e.target.value)}
+                    style={{
+                      height: 31,
+                      width: 230,
+                      padding: '0 10px 0 30px',
+                      borderRadius: 8,
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
+                      background: '#FFFFFF',
+                      fontSize: 12.5,
+                      color: '#09090B',
+                      outline: 'none',
+                    }}
+                  />
+                </div>
+
+                <button
                   type="button"
-                  onClick={() => setCreateSkillOpen(true)}
-                  style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                  onClick={() => setCopilotOpen(true)}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: '#09090B',
+                    color: '#FFFFFF',
+                    borderRadius: 8,
+                    height: 31,
+                    padding: '0 12px',
+                    fontSize: 12,
+                    fontWeight: 550,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    whiteSpace: 'nowrap',
+                  }}
                 >
-                  <Plus size={14} />
-                  新建 SKILL.md 技能
-                </Button>
-              </Flex>
-            </Card>
+                  <Bot size={13} />
+                  <span>唤出 AI 助手</span>
+                </button>
+              </div>
+            </div>
 
-            <div className="studio-grid-2">
+            {/* 15-Studio Responsive Bento Card Grid (Zero Vertical Character Squeezing!) */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                gap: 14,
+                minWidth: 0,
+              }}
+            >
+              {filteredParityRows.map((row) => {
+                const RowIcon = STUDIO_ICONS[row.studio_key] || Bot;
+                return (
+                  <div
+                    key={row.studio_key}
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: 14,
+                      padding: 16,
+                      boxShadow:
+                        '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 13,
+                      minWidth: 0,
+                    }}
+                  >
+                    {/* Top Row: 32x32 #F4F4F5 Squircle Icon + Studio Title (NEVER wrapped) + Group Tag + 100% 已对齐 Pill */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          minWidth: 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 9,
+                            background: '#F4F4F5',
+                            color: '#09090B',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <RowIcon size={15.5} strokeWidth={1.8} />
+                        </span>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 7,
+                            minWidth: 0,
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: 14.5,
+                              fontWeight: 600,
+                              color: '#09090B',
+                              whiteSpace: 'nowrap',
+                              letterSpacing: '-0.01em',
+                            }}
+                          >
+                            {row.studio_label}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 500,
+                              padding: '1.5px 6px',
+                              borderRadius: 5,
+                              background: '#F4F4F5',
+                              color: '#64748B',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {row.group_label}
+                          </span>
+                        </div>
+                      </div>
+
+                      <span
+                        className="studio-mono"
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 600,
+                          padding: '2.5px 8px',
+                          borderRadius: 999,
+                          background: '#ECFDF5',
+                          color: '#047857',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {row.coverage_pct}% 已对齐
+                      </span>
+                    </div>
+
+                    {/* Middle Part 1: Clean Bulleted List of Human UI Operations */}
+                    <ul
+                      style={{
+                        margin: 0,
+                        padding: 0,
+                        listStyle: 'none',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 5,
+                      }}
+                    >
+                      {row.manual_operations.map((op, opIdx) => (
+                        <li
+                          key={opIdx}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 7,
+                            fontSize: 12.5,
+                            color: '#52525B',
+                            lineHeight: 1.48,
+                            wordBreak: 'keep-all',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: 5,
+                              height: 5,
+                              borderRadius: '50%',
+                              background: '#10B981',
+                              marginTop: 7,
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span>{op}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Middle Part 2: Sleek Wrap-Grid of 1:1 Bound AI Atomic Tool Chips */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                      {row.ai_tools.map((tName) => {
+                        const matchedTool = allTools.find((t) => String(t.name) === tName);
+                        return (
+                          <button
+                            key={tName}
+                            type="button"
+                            onClick={() => {
+                              if (matchedTool) {
+                                openToolInvokeModal(matchedTool);
+                              } else {
+                                queueCopilotPrompt(
+                                  `请调用工具 ${tName}：${row.sample_prompt}`,
+                                  true,
+                                );
+                              }
+                            }}
+                            title={
+                              matchedTool
+                                ? `${cleanText(matchedTool.display_name || tName)} (点击直调测试)`
+                                : `点击在右侧 AI 助手中调用 ${tName}`
+                            }
+                            className="studio-mono"
+                            style={{
+                              appearance: 'none',
+                              border: '1px solid rgba(15, 23, 42, 0.07)',
+                              background: '#F8FAFC',
+                              borderRadius: 6,
+                              padding: '2.5px 7px',
+                              fontSize: 11,
+                              color: '#09090B',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            <Wrench size={10} color="#64748B" />
+                            <span>{tName}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Bottom Footer: 1-Click Trial in AI Copilot + Open Studio Link */}
+                    <div
+                      style={{
+                        marginTop: 'auto',
+                        paddingTop: 11,
+                        borderTop: '1px solid rgba(15, 23, 42, 0.05)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => queueCopilotPrompt(row.sample_prompt, true)}
+                        title={`试运行指令：${row.sample_prompt}`}
+                        style={{
+                          appearance: 'none',
+                          border: 'none',
+                          background: '#F4F4F5',
+                          color: '#09090B',
+                          borderRadius: 8,
+                          height: 28,
+                          padding: '0 10px',
+                          fontSize: 12,
+                          fontWeight: 550,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <Sparkles size={11.5} color="#09090B" />
+                        <span>在 AI 助手中试运行</span>
+                        <ArrowRight size={11.5} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigateTo(row.studio_key, {
+                            topic: activeTopic || undefined,
+                          })
+                        }
+                        style={{
+                          appearance: 'none',
+                          border: 'none',
+                          background: 'transparent',
+                          color: '#52525B',
+                          padding: '4px 6px',
+                          fontSize: 12,
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 3,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <span>打开工作台</span>
+                        <ArrowUpRight size={12.5} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </Tabs.Content>
+
+        {/* ===================================================================== */}
+        {/* TAB 5: 原子工具注册表 (value="tools")                                  */}
+        {/* ===================================================================== */}
+        <Tabs.Content value="tools" style={{ paddingTop: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+            {/* Sleek Single-Row Category Filter & Search Bar */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: 3,
+                  borderRadius: 10,
+                  background: '#F4F4F5',
+                  overflowX: 'auto',
+                  maxWidth: '100%',
+                }}
+              >
+                {Object.entries(TOOL_CATEGORY_LABELS).map(([k, label]) => {
+                  const active = toolCategory === k;
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setToolCategory(k)}
+                      style={{
+                        appearance: 'none',
+                        border: 'none',
+                        borderRadius: 7,
+                        padding: '5px 10px',
+                        fontSize: 12,
+                        fontWeight: active ? 600 : 500,
+                        background: active ? '#FFFFFF' : 'transparent',
+                        color: active ? '#09090B' : '#52525B',
+                        boxShadow: active
+                          ? '0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.04)'
+                          : 'none',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                  <Search
+                    size={13}
+                    color="#71717A"
+                    style={{ position: 'absolute', left: 10, pointerEvents: 'none' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="检索工具名 / 描述 / 模块..."
+                    value={toolSearch}
+                    onChange={(e) => setToolSearch(e.target.value)}
+                    style={{
+                      height: 31,
+                      width: 220,
+                      padding: '0 10px 0 30px',
+                      borderRadius: 8,
+                      border: '1px solid rgba(15, 23, 42, 0.09)',
+                      background: '#FFFFFF',
+                      fontSize: 12.5,
+                      color: '#09090B',
+                      outline: 'none',
+                    }}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleOpenMcpManifest()}
+                  style={{
+                    appearance: 'none',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
+                    background: '#FFFFFF',
+                    color: '#09090B',
+                    borderRadius: 8,
+                    height: 31,
+                    padding: '0 12px',
+                    fontSize: 12,
+                    fontWeight: 550,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <FileCode2 size={13} color="#52525B" />
+                  <span>导出 OpenAI / MCP Manifest</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Clean Borderless Tool Registry Table */}
+            <div
+              style={{
+                background: '#FFFFFF',
+                borderRadius: 14,
+                padding: '6px 0',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                overflow: 'hidden',
+              }}
+            >
+              <div style={{ overflowX: 'auto' }}>
+                <table
+                  style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    fontSize: 12.5,
+                    textAlign: 'left',
+                  }}
+                >
+                  <thead>
+                    <tr
+                      style={{
+                        background: '#F8FAFC',
+                        borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
+                      }}
+                    >
+                      <th
+                        style={{
+                          padding: '9px 14px',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: '#64748B',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        工具标识与名称 ({filteredTools.length})
+                      </th>
+                      <th
+                        style={{
+                          padding: '9px 12px',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: '#64748B',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        领域分类
+                      </th>
+                      <th
+                        style={{
+                          padding: '9px 12px',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: '#64748B',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        所属模块
+                      </th>
+                      <th
+                        style={{
+                          padding: '9px 12px',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: '#64748B',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        能力契约说明
+                      </th>
+                      <th
+                        style={{
+                          padding: '9px 14px',
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: '#64748B',
+                          whiteSpace: 'nowrap',
+                          textAlign: 'right',
+                        }}
+                      >
+                        操作
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredTools.map((tool, idx) => {
+                      const targetStudio = resolveStudioView(tool.traditional_view);
+                      return (
+                        <tr
+                          key={String(tool.name)}
+                          style={{
+                            borderBottom:
+                              idx < filteredTools.length - 1
+                                ? '1px solid rgba(15, 23, 42, 0.045)'
+                                : 'none',
+                          }}
+                        >
+                          <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                            <div
+                              className="studio-mono"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                fontSize: 11.5,
+                                fontWeight: 600,
+                                color: '#09090B',
+                              }}
+                            >
+                              <Wrench size={11} color="#64748B" />
+                              {String(tool.name)}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: 12,
+                                color: '#52525B',
+                                marginTop: 2,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {cleanText(tool.display_name || tool.name)}
+                            </div>
+                          </td>
+
+                          <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 500,
+                                padding: '2px 7px',
+                                borderRadius: 6,
+                                background: '#F4F4F5',
+                                color: '#3F3F46',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {cleanText(
+                                tool.category_label ||
+                                  TOOL_CATEGORY_LABELS[String(tool.category)] ||
+                                  tool.category,
+                              )}
+                            </span>
+                          </td>
+
+                          <td
+                            className="studio-mono"
+                            style={{
+                              padding: '10px 12px',
+                              fontSize: 11.5,
+                              color: '#64748B',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {String(tool.package_name || 'core')}
+                          </td>
+
+                          <td
+                            style={{
+                              padding: '10px 12px',
+                              minWidth: 240,
+                              maxWidth: 420,
+                              fontSize: 12,
+                              color: '#52525B',
+                              lineHeight: 1.5,
+                              wordBreak: 'keep-all',
+                            }}
+                          >
+                            {cleanText(tool.description)}
+                          </td>
+
+                          <td
+                            style={{
+                              padding: '10px 14px',
+                              whiteSpace: 'nowrap',
+                              textAlign: 'right',
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => openToolInvokeModal(tool)}
+                                style={{
+                                  appearance: 'none',
+                                  border: '1px solid rgba(15, 23, 42, 0.08)',
+                                  background: '#F4F4F5',
+                                  color: '#09090B',
+                                  borderRadius: 7,
+                                  height: 27,
+                                  padding: '0 9px',
+                                  fontSize: 11.5,
+                                  fontWeight: 550,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                <Terminal size={11} />
+                                直调测试
+                              </button>
+
+                              {targetStudio && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigateTo(targetStudio, {
+                                      topic: activeTopic || undefined,
+                                    })
+                                  }
+                                  style={{
+                                    appearance: 'none',
+                                    border: '1px solid rgba(15, 23, 42, 0.08)',
+                                    background: '#FFFFFF',
+                                    color: '#52525B',
+                                    borderRadius: 7,
+                                    height: 27,
+                                    padding: '0 8px',
+                                    fontSize: 11.5,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 3,
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  <span>工坊</span>
+                                  <ArrowUpRight size={11} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </Tabs.Content>
+
+        {/* ===================================================================== */}
+        {/* TAB 6: 技能库 (SKILL.md) (value="skills")                             */}
+        {/* ===================================================================== */}
+        <Tabs.Content value="skills" style={{ paddingTop: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
+              }}
+            >
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: 3,
+                  borderRadius: 10,
+                  background: '#F4F4F5',
+                  overflowX: 'auto',
+                  maxWidth: '100%',
+                }}
+              >
+                {[
+                  { key: 'all', label: `全部技能 (${skills.length})` },
+                  { key: 'creator_builtin', label: '内置创作技能' },
+                  { key: 'khazix_industry', label: 'khazix-skills 方法论' },
+                  { key: 'user_custom', label: '自定义 SKILL.md' },
+                ].map((item) => {
+                  const active = skillSourceFilter === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setSkillSourceFilter(item.key)}
+                      style={{
+                        appearance: 'none',
+                        border: 'none',
+                        borderRadius: 7,
+                        padding: '5px 11px',
+                        fontSize: 12,
+                        fontWeight: active ? 600 : 500,
+                        background: active ? '#FFFFFF' : 'transparent',
+                        color: active ? '#09090B' : '#52525B',
+                        boxShadow: active
+                          ? '0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.04)'
+                          : 'none',
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCreateSkillOpen(true)}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  borderRadius: 8,
+                  height: 32,
+                  padding: '0 13px',
+                  fontSize: 12.5,
+                  fontWeight: 550,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Plus size={13.5} />
+                <span>新建 SKILL.md 技能</span>
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+                gap: 14,
+                minWidth: 0,
+              }}
+            >
               {filteredSkills.map((sk) => {
                 const sourceLabel =
                   sk.source_type === 'khazix_industry'
@@ -2230,96 +3337,734 @@ export function AgentStudioPage() {
                 const boundTools = Array.isArray(sk.bound_tools) ? sk.bound_tools : [];
 
                 return (
-                  <Card key={String(sk.name)} size="2" style={{ border: '1px solid #E4E4E7' }}>
-                    <Flex direction="column" gap="3">
-                      <Flex justify="between" align="start" gap="2">
-                        <div>
-                          <Heading size="3">{cleanText(sk.display_name || sk.name)}</Heading>
-                          <Code size="1" color="gray">
-                            {String(sk.name)}
-                          </Code>
-                        </div>
-                        <Flex gap="1" align="center">
-                          <Badge variant="surface" color="gray" size="1">
-                            {sourceLabel}
-                          </Badge>
-                          {sk.source_type === 'user_custom' && (
-                            <Button
-                              size="1"
-                              variant="ghost"
-                              color="red"
-                              type="button"
-                              onClick={() => void handleDeleteSkill(String(sk.name))}
-                            >
-                              <Trash2 size={12} />
-                            </Button>
-                          )}
-                        </Flex>
-                      </Flex>
-
-                      <Text size="2" color="gray" style={{ lineHeight: 1.55 }}>
-                        {cleanText(sk.description)}
-                      </Text>
-
-                      <Flex gap="1" wrap="wrap">
-                        {boundTools.slice(0, 5).map((bt: string) => (
-                          <Badge key={bt} variant="soft" color="gray" size="1" className="studio-mono">
-                            {bt}
-                          </Badge>
-                        ))}
-                        {boundTools.length > 5 && (
-                          <Badge variant="soft" color="gray" size="1">
-                            +{boundTools.length - 5}
-                          </Badge>
-                        )}
-                      </Flex>
-
-                      <Separator size="4" />
-
-                      <Flex justify="between" align="center" wrap="wrap" gap="2">
-                        <Button
-                          size="1"
-                          variant="ghost"
-                          color="gray"
-                          type="button"
-                          onClick={() => void handleInspectSkill(sk)}
+                  <div
+                    key={String(sk.name)}
+                    style={{
+                      background: '#FFFFFF',
+                      borderRadius: 14,
+                      padding: 16,
+                      boxShadow:
+                        '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 11,
+                      minWidth: 0,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: 14.5,
+                            fontWeight: 650,
+                            color: '#09090B',
+                            wordBreak: 'keep-all',
+                          }}
                         >
-                          <FileCode2 size={12} />
-                          查看 SKILL.md
-                        </Button>
+                          {cleanText(sk.display_name || sk.name)}
+                        </div>
+                        <div
+                          className="studio-mono"
+                          style={{ fontSize: 11, color: '#71717A', marginTop: 2 }}
+                        >
+                          {String(sk.name)}
+                        </div>
+                      </div>
 
-                        <Flex gap="2">
-                          <Button
-                            size="1"
-                            variant="outline"
-                            color="gray"
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 500,
+                            padding: '2px 7px',
+                            borderRadius: 999,
+                            background: '#F4F4F5',
+                            color: '#52525B',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {sourceLabel}
+                        </span>
+                        {sk.source_type === 'user_custom' && (
+                          <button
                             type="button"
-                            onClick={() => openRunSkillModal(sk, 'traditional')}
-                          >
-                            <Layers size={12} />
-                            传统流水线模式
-                          </Button>
-                          <Button
-                            size="1"
-                            type="button"
-                            onClick={() => openRunSkillModal(sk, 'agent')}
+                            onClick={() => void handleDeleteSkill(String(sk.name))}
+                            title="删除自定义技能"
                             style={{
-                              backgroundColor: '#18181B',
-                              color: '#FAFAFA',
+                              appearance: 'none',
+                              border: 'none',
+                              background: '#FEF2F2',
+                              color: '#DC2626',
+                              borderRadius: 6,
+                              width: 24,
+                              height: 24,
                               cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
                             }}
                           >
-                            <Sparkles size={12} />
-                            Agent 智能模式
-                          </Button>
-                        </Flex>
-                      </Flex>
-                    </Flex>
-                  </Card>
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        color: '#52525B',
+                        lineHeight: 1.55,
+                        wordBreak: 'keep-all',
+                      }}
+                    >
+                      {cleanText(sk.description)}
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                      {boundTools.slice(0, 5).map((bt: string) => (
+                        <span
+                          key={bt}
+                          className="studio-mono"
+                          style={{
+                            fontSize: 10.5,
+                            padding: '2px 6px',
+                            borderRadius: 5,
+                            background: '#F8FAFC',
+                            border: '1px solid rgba(15, 23, 42, 0.06)',
+                            color: '#3F3F46',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {bt}
+                        </span>
+                      ))}
+                      {boundTools.length > 5 && (
+                        <span
+                          className="studio-mono"
+                          style={{
+                            fontSize: 10.5,
+                            padding: '2px 6px',
+                            borderRadius: 5,
+                            background: '#F4F4F5',
+                            color: '#64748B',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          +{boundTools.length - 5}
+                        </span>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: 'auto',
+                        paddingTop: 11,
+                        borderTop: '1px solid rgba(15, 23, 42, 0.05)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void handleInspectSkill(sk)}
+                        style={{
+                          appearance: 'none',
+                          border: 'none',
+                          background: 'transparent',
+                          color: '#52525B',
+                          padding: '4px 6px',
+                          fontSize: 12,
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <FileCode2 size={12} />
+                        查看 SKILL.md
+                      </button>
+
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <button
+                          type="button"
+                          onClick={() => openRunSkillModal(sk, 'traditional')}
+                          style={{
+                            appearance: 'none',
+                            border: '1px solid rgba(15, 23, 42, 0.09)',
+                            background: '#FFFFFF',
+                            color: '#18181B',
+                            borderRadius: 7,
+                            height: 28,
+                            padding: '0 9px',
+                            fontSize: 11.5,
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <Layers size={11.5} />
+                          流水线运行
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openRunSkillModal(sk, 'agent')}
+                          style={{
+                            appearance: 'none',
+                            border: 'none',
+                            background: '#09090B',
+                            color: '#FFFFFF',
+                            borderRadius: 7,
+                            height: 28,
+                            padding: '0 10px',
+                            fontSize: 11.5,
+                            fontWeight: 550,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <Sparkles size={11.5} />
+                          Agent 运行
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 );
               })}
             </div>
-          </Flex>
+          </div>
+        </Tabs.Content>
+
+        {/* ===================================================================== */}
+        {/* TAB 7: 会话日志 (ReAct Chat) (value="chat")                           */}
+        {/* ===================================================================== */}
+        <Tabs.Content value="chat" style={{ paddingTop: 14 }}>
+          <div className="agent-chat-split">
+            {/* Left: Session Sidebar */}
+            <div
+              style={{
+                background: '#FFFFFF',
+                borderRadius: 14,
+                padding: 15,
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                minWidth: 0,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
+                <span
+                  style={{ fontSize: 13.5, fontWeight: 650, color: '#09090B', whiteSpace: 'nowrap' }}
+                >
+                  会话历史 ({sessions.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCreateSession()}
+                  style={{
+                    appearance: 'none',
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
+                    background: '#F8FAFC',
+                    color: '#09090B',
+                    borderRadius: 7,
+                    height: 27,
+                    padding: '0 9px',
+                    fontSize: 11.5,
+                    fontWeight: 550,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Plus size={12} />
+                  新建会话
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <span style={{ fontSize: 11, fontWeight: 500, color: '#64748B' }}>
+                  绑定技能 SOP (可选)
+                </span>
+                <Select.Root size="1" value={chatSkill} onValueChange={setChatSkill}>
+                  <Select.Trigger />
+                  <Select.Content>
+                    <Select.Item value="none">自由规划 (全工具池)</Select.Item>
+                    {skills.map((sk) => (
+                      <Select.Item key={String(sk.name)} value={String(sk.name)}>
+                        {cleanText(sk.display_name || sk.name)}
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Root>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <span style={{ fontSize: 11, fontWeight: 500, color: '#64748B' }}>
+                  最大 ReAct 步数
+                </span>
+                <Select.Root size="1" value={chatMaxSteps} onValueChange={setChatMaxSteps}>
+                  <Select.Trigger />
+                  <Select.Content>
+                    <Select.Item value="3">3 步 (快速交付)</Select.Item>
+                    <Select.Item value="5">5 步 (标准多步编排)</Select.Item>
+                    <Select.Item value="7">7 步 (深度全链路)</Select.Item>
+                  </Select.Content>
+                </Select.Root>
+              </div>
+
+              <div
+                style={{
+                  borderTop: '1px solid rgba(15, 23, 42, 0.06)',
+                  paddingTop: 10,
+                  maxHeight: 380,
+                  overflowY: 'auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                {sessions.length === 0 ? (
+                  <span style={{ fontSize: 12, color: '#71717A' }}>
+                    暂无历史会话，发送首条指令将自动创建持久化会话。
+                  </span>
+                ) : (
+                  sessions.map((sess) => {
+                    const sid = String(sess.session_id || sess.id);
+                    const active = sid === activeSessionId;
+                    return (
+                      <button
+                        key={sid}
+                        type="button"
+                        onClick={() => void loadSessionDetail(sid)}
+                        style={{
+                          appearance: 'none',
+                          textAlign: 'left',
+                          width: '100%',
+                          padding: '8px 10px',
+                          borderRadius: 9,
+                          border: active
+                            ? '1px solid rgba(15, 23, 42, 0.14)'
+                            : '1px solid transparent',
+                          background: active ? '#F4F4F5' : 'transparent',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: 12.5,
+                            fontWeight: active ? 600 : 500,
+                            color: '#09090B',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {cleanText(sess.title || sid)}
+                        </div>
+                        <div
+                          className="studio-mono"
+                          style={{
+                            marginTop: 3,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: 10.5,
+                            color: '#71717A',
+                          }}
+                        >
+                          <span>{sess.tool_call_count ?? 0} calls</span>
+                          <span>{fmtDate(sess.updated_at || sess.created_at)}</span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Right: Conversational ReAct Stage */}
+            <div
+              style={{
+                background: '#FFFFFF',
+                borderRadius: 14,
+                padding: 16,
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                minWidth: 0,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                  <MessageSquare size={15} color="#09090B" />
+                  <span style={{ fontSize: 14, fontWeight: 650, color: '#09090B' }}>
+                    ReAct 工具调用会话流
+                  </span>
+                </div>
+                {activeSessionId && (
+                  <span
+                    className="studio-mono"
+                    style={{
+                      fontSize: 11,
+                      padding: '2px 8px',
+                      borderRadius: 6,
+                      background: '#F4F4F5',
+                      color: '#52525B',
+                    }}
+                  >
+                    {activeSessionId}
+                  </span>
+                )}
+              </div>
+
+              {/* Quick Starter Pills */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {chatQuickPrompts.map((qp, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={chatBusy}
+                    onClick={() => void handleSendChat(qp)}
+                    style={{
+                      appearance: 'none',
+                      border: 'none',
+                      background: '#F4F4F5',
+                      borderRadius: 999,
+                      padding: '3.5px 11px',
+                      fontSize: 11.5,
+                      color: '#3F3F46',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {qp.length > 36 ? `${qp.slice(0, 36)}...` : qp}
+                  </button>
+                ))}
+              </div>
+
+              {/* Transcript Stream */}
+              <ScrollArea
+                type="auto"
+                scrollbars="vertical"
+                style={{
+                  height: 410,
+                  borderRadius: 11,
+                  border: '1px solid rgba(15, 23, 42, 0.06)',
+                  padding: 14,
+                  background: '#F8FAFC',
+                }}
+              >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {chatMessages.length === 0 ? (
+                    <Box py="6" style={{ textAlign: 'center' }}>
+                      <Text size="2" color="gray">
+                        输入创作需求，ReAct 引擎将自动规划并逐步调用原子工具，实时落库图文、图表、播客与排期资产。
+                      </Text>
+                    </Box>
+                  ) : (
+                    chatMessages.map((msg, mIdx) => {
+                      const isUser = msg.role === 'user';
+                      const traces = Array.isArray(msg.tool_traces) ? msg.tool_traces : [];
+                      const delivs = Array.isArray(msg.deliverables) ? msg.deliverables : [];
+
+                      return (
+                        <div
+                          key={String(msg.id || mIdx)}
+                          style={{
+                            alignSelf: isUser ? 'flex-end' : 'stretch',
+                            maxWidth: isUser ? '82%' : '100%',
+                            padding: isUser ? '9px 13px' : '12px 14px',
+                            borderRadius: isUser ? '14px 14px 4px 14px' : 12,
+                            background: isUser ? '#09090B' : '#FFFFFF',
+                            color: isUser ? '#FFFFFF' : '#09090B',
+                            boxShadow: isUser
+                              ? 'none'
+                              : '0 1px 3px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.06)',
+                          }}
+                        >
+                          {!isUser && (
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                marginBottom: 8,
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  color: '#52525B',
+                                }}
+                              >
+                                OmniAgent · ReAct
+                              </span>
+                              {msg.created_at && (
+                                <span
+                                  className="studio-mono"
+                                  style={{ fontSize: 10.5, color: '#94A3B8' }}
+                                >
+                                  {fmtDate(msg.created_at)}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Connected Execution Timeline for Tool Traces */}
+                          {traces.length > 0 && (
+                            <div
+                              style={{
+                                margin: '4px 0 10px',
+                                paddingLeft: 12,
+                                borderLeft: '1.5px solid #E4E4E7',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 6,
+                              }}
+                            >
+                              {traces.map((tr: Record<string, any>, tIdx: number) => {
+                                const traceKey = `${msg.id || mIdx}-${tIdx}`;
+                                const isExpanded = Boolean(expandedTraces[traceKey]);
+                                const stepDelivs = Array.isArray(tr.deliverables)
+                                  ? tr.deliverables
+                                  : [];
+                                return (
+                                  <div
+                                    key={traceKey}
+                                    style={{
+                                      borderRadius: 8,
+                                      background: '#F8FAFC',
+                                      border: '1px solid rgba(15, 23, 42, 0.06)',
+                                      overflow: 'hidden',
+                                    }}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedTraces((prev) => ({
+                                          ...prev,
+                                          [traceKey]: !prev[traceKey],
+                                        }))
+                                      }
+                                      style={{
+                                        appearance: 'none',
+                                        border: 'none',
+                                        background: 'transparent',
+                                        width: '100%',
+                                        padding: '6px 10px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 8,
+                                        cursor: 'pointer',
+                                        textAlign: 'left',
+                                      }}
+                                    >
+                                      <div
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 6,
+                                          flexWrap: 'wrap',
+                                        }}
+                                      >
+                                        {isExpanded ? (
+                                          <ChevronDown size={12.5} />
+                                        ) : (
+                                          <ChevronRight size={12.5} />
+                                        )}
+                                        <span
+                                          style={{
+                                            width: 6,
+                                            height: 6,
+                                            borderRadius: '50%',
+                                            background:
+                                              tr.ok === false ? '#DC2626' : '#10B981',
+                                          }}
+                                        />
+                                        <span style={{ fontSize: 12, fontWeight: 550 }}>
+                                          {cleanText(tr.display_name || tr.label || tr.tool_name)}
+                                        </span>
+                                        <span
+                                          className="studio-mono"
+                                          style={{ fontSize: 11, color: '#64748B' }}
+                                        >
+                                          {String(tr.tool_name || '')}
+                                        </span>
+                                      </div>
+                                      <span
+                                        className="studio-mono"
+                                        style={{
+                                          fontSize: 11,
+                                          color: '#71717A',
+                                          whiteSpace: 'nowrap',
+                                        }}
+                                      >
+                                        {tr.duration_ms ?? 0} ms
+                                      </span>
+                                    </button>
+
+                                    {isExpanded && (
+                                      <div
+                                        style={{
+                                          padding: '8px 10px',
+                                          borderTop: '1px solid rgba(15, 23, 42, 0.06)',
+                                          background: '#FFFFFF',
+                                          fontSize: 12,
+                                        }}
+                                      >
+                                        {tr.thought && (
+                                          <div
+                                            style={{
+                                              fontSize: 11.5,
+                                              color: '#64748B',
+                                              marginBottom: 6,
+                                            }}
+                                          >
+                                            规划依据：{cleanText(tr.thought)}
+                                          </div>
+                                        )}
+                                        <pre
+                                          className="studio-mono"
+                                          style={{
+                                            margin: '0 0 8px',
+                                            padding: 8,
+                                            borderRadius: 6,
+                                            background: '#F4F4F5',
+                                            fontSize: 11,
+                                            overflowX: 'auto',
+                                          }}
+                                        >
+                                          {JSON.stringify(tr.arguments || {}, null, 2)}
+                                        </pre>
+                                        {stepDelivs.length > 0 && (
+                                          <DeliverableActions
+                                            deliverables={stepDelivs}
+                                            onNavigate={handleDeliverableNavigate}
+                                          />
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          <pre
+                            style={{
+                              margin: 0,
+                              whiteSpace: 'pre-wrap',
+                              wordBreak: 'break-word',
+                              fontFamily: 'inherit',
+                              fontSize: 13,
+                              lineHeight: 1.6,
+                              color: isUser ? '#FFFFFF' : '#09090B',
+                            }}
+                          >
+                            {cleanMultiline(msg.content)}
+                          </pre>
+
+                          {delivs.length > 0 && (
+                            <Box mt="2">
+                              <DeliverableActions
+                                deliverables={delivs}
+                                onNavigate={handleDeliverableNavigate}
+                              />
+                            </Box>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </ScrollArea>
+
+              {/* Chat Composer Row */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <input
+                  type="text"
+                  placeholder="输入自然语言指令，例如：围绕本地大模型部署生成对比图、A/B 标题并排入日历..."
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !chatBusy) void handleSendChat();
+                  }}
+                  style={{
+                    flex: 1,
+                    height: 36,
+                    padding: '0 12px',
+                    borderRadius: 10,
+                    border: '1px solid rgba(15, 23, 42, 0.09)',
+                    background: '#F8FAFC',
+                    fontSize: 13,
+                    color: '#09090B',
+                    outline: 'none',
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={chatBusy}
+                  onClick={() => void handleSendChat()}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: '#09090B',
+                    color: '#FFFFFF',
+                    borderRadius: 10,
+                    height: 36,
+                    padding: '0 15px',
+                    fontSize: 12.5,
+                    fontWeight: 550,
+                    cursor: chatBusy ? 'wait' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Send size={13} />
+                  <span>{chatBusy ? '执行中...' : '发送指令'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
         </Tabs.Content>
       </Tabs.Root>
 
@@ -2411,7 +4156,7 @@ export function AgentStudioPage() {
                   type="button"
                   disabled={toolInvokeBusy}
                   onClick={() => void handleInvokeToolDirect()}
-                  style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                  style={{ backgroundColor: '#09090B', color: '#FFFFFF', cursor: 'pointer' }}
                 >
                   <Play size={13} />
                   {toolInvokeBusy ? '调用中...' : '执行传统直调'}
@@ -2481,7 +4226,7 @@ export function AgentStudioPage() {
                         : 'omnimedia_mcp_manifest.json';
                     downloadJsonFile(fname, target);
                   }}
-                  style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                  style={{ backgroundColor: '#09090B', color: '#FFFFFF', cursor: 'pointer' }}
                 >
                   <Download size={12} />
                   下载 .json
@@ -2616,7 +4361,7 @@ export function AgentStudioPage() {
                 type="button"
                 disabled={saveSkillBusy}
                 onClick={() => void handleSaveCustomSkill()}
-                style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                style={{ backgroundColor: '#09090B', color: '#FFFFFF', cursor: 'pointer' }}
               >
                 {saveSkillBusy ? '保存中...' : '保存 SKILL.md'}
               </Button>
@@ -2773,7 +4518,7 @@ export function AgentStudioPage() {
                 type="button"
                 disabled={skillRunBusy}
                 onClick={() => void handleExecuteSkill()}
-                style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                style={{ backgroundColor: '#09090B', color: '#FFFFFF', cursor: 'pointer' }}
               >
                 <Activity size={13} />
                 {skillRunBusy

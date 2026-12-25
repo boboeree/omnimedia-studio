@@ -51,6 +51,12 @@ class AgentChatRequest(FlexibleModel):
     allowed_tools: list[str] | None = None
     max_steps: int = 6
     task_id: int | str | None = None
+    ui_context: dict[str, Any] | None = None
+    harness_driver: str | None = None
+    driver_id: str | None = None
+    permission_mode: str = "auto_approve"
+    reasoning_effort: str = "medium"
+    entity_refs: list[str] | None = None
 
 
 class SuperMissionRequest(FlexibleModel):
@@ -65,6 +71,11 @@ class SuperMissionRequest(FlexibleModel):
 @router.get("/summary")
 async def get_summary() -> dict[str, Any]:
     return ag.get_agent_architecture_summary()
+
+
+@router.get("/parity-matrix")
+async def get_parity_matrix() -> dict[str, Any]:
+    return ag.get_human_ai_parity_matrix()
 
 
 @router.get("/super-roster")
@@ -225,11 +236,98 @@ async def get_session(session_id: str) -> dict[str, Any]:
     return {"ok": True, "session": sess, **sess}
 
 
+def _try_delegate_universal_harness(body: AgentChatRequest, prompt: str) -> dict[str, Any] | None:
+    req_driver = str(body.harness_driver or body.driver_id or "").strip()
+    if not req_driver or req_driver.lower() == "legacy":
+        return None
+    try:
+        import inspect
+        from packages.agent_harness import facade as harness_facade
+    except Exception:
+        return None
+
+    runner = (
+        getattr(harness_facade, "run_universal_harness_turn", None)
+        or getattr(harness_facade, "run_harness_turn", None)
+        or getattr(harness_facade, "execute_harness_turn", None)
+    )
+    if not callable(runner):
+        return None
+
+    payload_dict: dict[str, Any] = {
+        "prompt": prompt,
+        "session_id": body.session_id or "",
+        "driver_id": req_driver,
+        "permission_mode": body.permission_mode or "auto_approve",
+        "reasoning_effort": body.reasoning_effort or "medium",
+        "max_turns": body.max_steps,
+        "ui_context": body.ui_context or {},
+        "entity_refs": body.entity_refs or [],
+        "allowed_tools": body.allowed_tools,
+        "allow_fallback": True,
+    }
+    try:
+        sig = inspect.signature(runner)
+        params = list(sig.parameters.values())
+        req_cls = getattr(harness_facade, "HarnessRunRequest", None)
+        if len(params) == 1 and params[0].name in ("request", "req", "body") and req_cls is not None:
+            out = runner(req_cls(**payload_dict))
+        elif any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params):
+            out = runner(**payload_dict)
+        else:
+            accepted = {k: v for k, v in payload_dict.items() if k in sig.parameters}
+            if accepted:
+                out = runner(**accepted)
+            elif req_cls is not None:
+                out = runner(req_cls(**payload_dict))
+            else:
+                out = runner(payload_dict)
+        if asyncio.iscoroutine(out):
+            out = asyncio.run(out)
+        if hasattr(out, "model_dump"):
+            out = out.model_dump()
+        elif hasattr(out, "to_dict"):
+            out = out.to_dict()
+        if not isinstance(out, dict):
+            return None
+    except Exception:
+        return None
+
+    reply_md = str(out.get("reply_markdown") or out.get("final_response") or "")
+    traces = out.get("tool_traces") or out.get("tool_calls") or []
+    plan_steps = out.get("plan") or out.get("plan_steps") or []
+    return {
+        "ok": bool(out.get("ok", True)),
+        **out,
+        "reply_markdown": reply_md,
+        "final_response": reply_md,
+        "tool_traces": traces,
+        "tool_calls": traces,
+        "plan": plan_steps,
+        "plan_steps": plan_steps,
+        "deliverables": out.get("deliverables") or [],
+        "thinking_trace": out.get("thinking_trace") or [],
+        "resolved_entities": out.get("resolved_entities") or [],
+        "ui_effects": out.get("ui_effects") or {
+            "mutated_studios": [],
+            "recommended_studio": (body.ui_context or {}).get("active_studio", "trinity") if isinstance(body.ui_context, dict) else "trinity",
+            "entity_ids": {},
+            "refresh_required": False,
+        },
+    }
+
+
 @router.post("/chat")
+@router.post("/copilot")
 async def chat_with_agent(body: AgentChatRequest) -> dict[str, Any]:
     prompt = body.prompt.strip()
     if not prompt:
         raise HTTPException(status_code=400, detail="请输入创作指令")
+
+    delegated = await asyncio.to_thread(_try_delegate_universal_harness, body, prompt)
+    if delegated is not None:
+        return delegated
+
     res = await asyncio.to_thread(
         ag.run_agent_chat,
         prompt=prompt,
@@ -238,6 +336,9 @@ async def chat_with_agent(body: AgentChatRequest) -> dict[str, Any]:
         allowed_tools=body.allowed_tools,
         max_steps=body.max_steps,
         task_id=body.task_id,
+        ui_context=body.ui_context,
+        entity_refs=body.entity_refs,
+        permission_mode=body.permission_mode or "auto_approve",
     )
     return {"ok": res.get("ok", True), **res}
 

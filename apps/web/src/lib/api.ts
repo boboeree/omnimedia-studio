@@ -200,9 +200,67 @@ export const api = {
       request<any>('/api/agent/sessions', { method: 'POST', body }),
     getSession: (sessionId: string | number) =>
       request<any>(`/api/agent/sessions/${encodeURIComponent(String(sessionId))}`),
-    chat: (body: Record<string, unknown>) =>
-      request<any>('/api/agent/chat', { method: 'POST', body }),
+    chat: (
+      body: {
+        prompt: string;
+        session_id?: string;
+        skill_name?: string;
+        allowed_tools?: string[];
+        max_steps?: number;
+        task_id?: string | number;
+        ui_context?: Record<string, unknown>;
+        harness_driver?: string;
+        permission_mode?: string;
+        entity_refs?: string[];
+      } & Record<string, unknown>,
+    ) => request<any>('/api/agent/chat', { method: 'POST', body }),
+    copilot: (body: Record<string, unknown>) =>
+      request<any>('/api/agent/copilot', { method: 'POST', body }),
+    parityMatrix: () => request<any>('/api/agent/parity-matrix'),
     logs: (limit = 40) => request<any>(`/api/agent/logs${qs({ limit })}`),
+  },
+
+  // ---------------- v4. Business Domain · Entity · Live Instance Ontology ----------------
+  ontology: {
+    overview: () => request<any>('/api/ontology/overview'),
+    domains: () => request<any>('/api/ontology/domains'),
+    entities: () => request<any>('/api/ontology/entities'),
+    getEntity: (entityKey: string) =>
+      request<any>(`/api/ontology/entities/${encodeURIComponent(entityKey)}`),
+    instances: (entityKey: string, params: QueryParams = {}) =>
+      request<any>(`/api/ontology/entities/${encodeURIComponent(entityKey)}/instances${qs(params)}`),
+    getInstance: (entityKey: string, instanceId: string | number) =>
+      request<any>(
+        `/api/ontology/instances/${encodeURIComponent(entityKey)}/${encodeURIComponent(String(instanceId))}`,
+      ),
+    actOnInstance: (
+      entityKey: string,
+      instanceId: string | number,
+      body: { tool_name: string; arguments?: Record<string, unknown> },
+    ) =>
+      request<any>(
+        `/api/ontology/instances/${encodeURIComponent(entityKey)}/${encodeURIComponent(String(instanceId))}/act`,
+        {
+          method: 'POST',
+          body,
+        },
+      ),
+    resolveMentions: (body: { text?: string; refs?: string[]; active_view?: string }) =>
+      request<any>('/api/ontology/resolve-mentions', { method: 'POST', body }),
+  },
+
+  // ---------------- v4. Universal Agent Harness (Claude SDK / DeepSeek dsh / OpenAI+MCP / Local) ----------------
+  harness: {
+    architecture: () => request<any>('/api/harness/architecture'),
+    drivers: () => request<any>('/api/harness/drivers'),
+    saveConfig: (body: Record<string, unknown>) =>
+      request<any>('/api/harness/config', { method: 'POST', body }),
+    run: (body: Record<string, unknown>) =>
+      request<any>('/api/harness/run', { method: 'POST', body }),
+    mcpRpc: (body: Record<string, unknown>) =>
+      request<any>('/api/harness/mcp', { method: 'POST', body }),
+    exportCordisPatch: () => request<any>('/api/harness/export/cordis-patch'),
+    exportClaudeSdkConfig: () => request<any>('/api/harness/export/claude-sdk-config'),
   },
 
   // ---------------- v3. 16 Flagship Giant OSS Components & Connectors ----------------
@@ -688,6 +746,12 @@ export function asList<T = any>(
     'tasks',
     'candidates',
     'titles',
+    'studios',
+    'matrix',
+    'domains',
+    'entities',
+    'instances',
+    'drivers',
   ],
 ): T[] {
   if (Array.isArray(res)) return res as T[];

@@ -183,6 +183,8 @@ function shortVer(ver: unknown, fallback: string): string {
 
 export function OmniCutPage() {
   const viewPayload = useStudioStore((s) => s.viewPayload);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
+  const setActiveNleProjectId = useStudioStore((s) => s.setActiveNleProjectId);
 
   const [capabilities, setCapabilities] = useState<NleCapabilitiesPayload | null>(null);
   const [projects, setProjects] = useState<NleProject[]>([]);
@@ -268,39 +270,43 @@ export function OmniCutPage() {
     });
   }, [aspectRatio, colorGrade, tracks]);
 
-  const applyHydratedProject = useCallback((proj: NleProject) => {
-    setActiveProject(proj);
-    const tl = (proj.timeline || {}) as Record<string, unknown>;
-    const normTracks = normalizeTracksFromTimeline(tl);
-    const hasAnyClips = normTracks.some((t) => t.clips.length > 0);
-    const effectiveTracks = hasAnyClips ? normTracks : STARTER_TRACKS;
-    setTracks(effectiveTracks);
+  const applyHydratedProject = useCallback(
+    (proj: NleProject) => {
+      setActiveProject(proj);
+      setActiveNleProjectId(proj.id);
+      const tl = (proj.timeline || {}) as Record<string, unknown>;
+      const normTracks = normalizeTracksFromTimeline(tl);
+      const hasAnyClips = normTracks.some((t) => t.clips.length > 0);
+      const effectiveTracks = hasAnyClips ? normTracks : STARTER_TRACKS;
+      setTracks(effectiveTracks);
 
-    const ratio = String(
-      proj.aspect_ratio ||
-        (tl.canvas as Record<string, unknown> | undefined)?.aspect_ratio ||
-        tl.aspect_ratio ||
-        '9:16',
-    );
-    setAspectRatio(ratio);
+      const ratio = String(
+        proj.aspect_ratio ||
+          (tl.canvas as Record<string, unknown> | undefined)?.aspect_ratio ||
+          tl.aspect_ratio ||
+          '9:16',
+      );
+      setAspectRatio(ratio);
 
-    const preset = String(
-      (proj as Record<string, unknown>).color_grade_preset ||
-        tl.color_grade_preset ||
-        'clean_broadcast',
-    );
-    setColorGrade(preset);
+      const preset = String(
+        (proj as Record<string, unknown>).color_grade_preset ||
+          tl.color_grade_preset ||
+          'clean_broadcast',
+      );
+      setColorGrade(preset);
 
-    const firstV1 = effectiveTracks[0]?.clips[0] || null;
-    setSelectedClipId(firstV1 ? firstV1.id : null);
-    setPlayheadSec(0);
-    setIsPlaying(false);
-    setHistoryPast([]);
-    setHistoryFuture([]);
+      const firstV1 = effectiveTracks[0]?.clips[0] || null;
+      setSelectedClipId(firstV1 ? firstV1.id : null);
+      setPlayheadSec(0);
+      setIsPlaying(false);
+      setHistoryPast([]);
+      setHistoryFuture([]);
 
-    const dur = computeTimelineDuration(effectiveTracks, 12);
-    setPxPerSec(clamp(Math.round(880 / Math.max(15, dur)), 10, 46));
-  }, []);
+      const dur = computeTimelineDuration(effectiveTracks, 12);
+      setPxPerSec(clamp(Math.round(880 / Math.max(15, dur)), 10, 46));
+    },
+    [setActiveNleProjectId],
+  );
 
   const loadProjectDetail = useCallback(
     async (projectId: string | number) => {
@@ -360,6 +366,14 @@ export function OmniCutPage() {
     void loadInitialNleStudio();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (syncVersion > 0) {
+      const targetId = useStudioStore.getState().activeNleProjectId ?? activeProject?.id;
+      void loadInitialNleStudio(targetId ?? undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncVersion]);
 
   useEffect(() => {
     if (viewPayload?.project_id && String(viewPayload.project_id) !== String(activeProject?.id)) {

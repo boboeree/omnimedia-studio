@@ -1,29 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Badge,
-  Button,
-  Card,
-  Flex,
-  Heading,
-  Select,
-  Separator,
-  Switch,
-  Table,
-  Tabs,
-  Text,
-  TextArea,
-  TextField,
-} from '@radix-ui/themes';
+import { Select, Switch, Text } from '@radix-ui/themes';
 import {
   ArrowRight,
   BookOpen,
   Copy,
   ExternalLink,
   FileText,
+  Flame,
   Plus,
   RefreshCw,
   Rss,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -31,7 +19,6 @@ import {
   api,
   asList,
   copyPlainText,
-  fmtDate,
   normalizeArray,
 } from '@/lib/api';
 import { safeUrl, stripEmojis } from '@/lib/runtime';
@@ -80,6 +67,8 @@ interface ExtendedReaderResult extends ReaderExtractResult {
   estimated_read_min?: number;
 }
 
+type RadarTabKey = 'trends' | 'subscriptions';
+
 function stripMultiline(val: unknown): string {
   if (val === null || val === undefined) return '';
   return String(val)
@@ -90,11 +79,14 @@ function stripMultiline(val: unknown): string {
 }
 
 export function RadarPage() {
+  const activeTopic = useStudioStore((s) => s.activeTopic);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const setActiveTopic = useStudioStore((s) => s.setActiveTopic);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
 
-  const [tab, setTab] = useState('trends');
+  const [tab, setTab] = useState<RadarTabKey>('trends');
+  const [hoveredRowKey, setHoveredRowKey] = useState<string | null>(null);
 
   // Tab 1: Multi-platform real-time hotlist
   const [platforms, setPlatforms] = useState<PlatformOption[]>([]);
@@ -157,6 +149,13 @@ export function RadarPage() {
   useEffect(() => {
     void loadTrends();
   }, [loadTrends]);
+
+  useEffect(() => {
+    if (syncVersion > 0) {
+      void loadTrends();
+      void loadMetaAndSubs();
+    }
+  }, [loadMetaAndSubs, loadTrends, syncVersion]);
 
   const handleRefreshHotlist = async () => {
     setBusyKey('refresh-trends');
@@ -312,609 +311,1129 @@ export function RadarPage() {
   }, [readerResult]);
 
   return (
-    <section id="view-radar" className="studio-page" aria-label="热点与订阅">
-      <div className="studio-header">
-        <div className="studio-header-main">
-          <h1 className="studio-title">
-            <Rss size={18} strokeWidth={1.75} />
-            <span>全网热点雷达与创作者订阅池</span>
+    <section
+      id="view-radar"
+      className="studio-page"
+      aria-label="热点与订阅"
+      style={{ gap: 16 }}
+    >
+      {/* ===================== LINEAR / RAYCAST SINGLE-ROW HEADER ===================== */}
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 8,
+              background: '#09090B',
+              color: '#FFFFFF',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Rss size={15} strokeWidth={2} />
+          </div>
+
+          <h1
+            style={{
+              margin: 0,
+              fontSize: 18,
+              fontWeight: 650,
+              letterSpacing: '-0.02em',
+              color: '#09090B',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            热点雷达与创作者订阅
           </h1>
-          <p className="studio-subtitle">
-            多平台实时热榜信号聚合、WeWe-RSS / RSSHub 创作者订阅同步与 Crawl4AI 纯净正文阅读器。
-          </p>
+
+          <span
+            className="studio-mono"
+            style={{
+              fontSize: 11.5,
+              padding: '2px 9px',
+              borderRadius: 999,
+              background: '#F4F4F5',
+              color: '#52525B',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {platformPills.length || 12} 平台 · {displayedTrends.length} 实时信号
+          </span>
         </div>
-        <Flex gap="2" align="center" wrap="wrap">
-          <Button
-            size="2"
-            variant="surface"
-            color="gray"
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {/* Sleek 2-Stage Segmented Track */}
+          <div
+            role="tablist"
+            aria-label="热点与订阅视图切换"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: 4,
+              borderRadius: 10,
+              background: '#F4F4F5',
+            }}
+          >
+            {(
+              [
+                { key: 'trends', label: `实时信号流 (${displayedTrends.length})` },
+                { key: 'subscriptions', label: `订阅池与纯净阅读 (${subs.length})` },
+              ] as Array<{ key: RadarTabKey; label: string }>
+            ).map((item) => {
+              const active = tab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.key)}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    height: 30,
+                    padding: '0 13px',
+                    borderRadius: 7,
+                    background: active ? '#FFFFFF' : 'transparent',
+                    color: active ? '#09090B' : '#52525B',
+                    boxShadow: active ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                    fontSize: 12.5,
+                    fontWeight: active ? 600 : 500,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
             type="button"
             disabled={busyKey === 'refresh-trends'}
             onClick={() => void handleRefreshHotlist()}
+            style={{
+              appearance: 'none',
+              border: 'none',
+              background: '#09090B',
+              color: '#FFFFFF',
+              height: 36,
+              padding: '0 14px',
+              borderRadius: 9,
+              fontSize: 12.5,
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              cursor: busyKey === 'refresh-trends' ? 'wait' : 'pointer',
+              whiteSpace: 'nowrap',
+            }}
           >
-            <RefreshCw size={14} />
-            {busyKey === 'refresh-trends' ? '抓取热榜中...' : '刷新实时热榜'}
-          </Button>
-        </Flex>
-      </div>
+            <RefreshCw size={13} />
+            {busyKey === 'refresh-trends' ? '同步中...' : '刷新实时热榜'}
+          </button>
+        </div>
+      </header>
 
-      <Tabs.Root value={tab} onValueChange={setTab}>
-        <Tabs.List size="2">
-          <Tabs.Trigger value="trends">
-            {platformPills.length >= 12 ? `${platformPills.length} 平台实时热榜` : '12 平台实时热榜'} (
-            {displayedTrends.length})
-          </Tabs.Trigger>
-          <Tabs.Trigger value="subscriptions">
-            创作者订阅池与纯净阅读器 ({subs.length})
-          </Tabs.Trigger>
-        </Tabs.List>
+      {/* ===================== TAB 1: LINEAR / READWISE BORDERLESS SIGNAL FEED ===================== */}
+      {tab === 'trends' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {/* Horizontal Platform Pills + Search Input */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                overflowX: 'auto',
+                flex: '1 1 360px',
+                minWidth: 0,
+                paddingBottom: 2,
+                scrollbarWidth: 'thin',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedPlatform('all')}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  height: 28,
+                  padding: '0 12px',
+                  borderRadius: 999,
+                  background: selectedPlatform === 'all' ? '#09090B' : '#F4F4F5',
+                  color: selectedPlatform === 'all' ? '#FFFFFF' : '#3F3F46',
+                  fontSize: 12,
+                  fontWeight: selectedPlatform === 'all' ? 600 : 500,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                全部平台
+              </button>
 
-        {/* ==================== TAB 1: REAL-TIME HOTLIST TABLE ==================== */}
-        <Tabs.Content value="trends" style={{ paddingTop: 16 }}>
-          <Card size="2">
-            <Flex direction="column" gap="3">
-              {/* Platform Filter Pills + Search */}
-              <Flex justify="between" align="center" gap="3" wrap="wrap">
-                <Flex gap="1" wrap="wrap" align="center" style={{ flex: 1 }}>
+              {platformPills.map((p) => {
+                const active = selectedPlatform === p.key;
+                return (
                   <button
+                    key={p.key}
                     type="button"
-                    onClick={() => setSelectedPlatform('all')}
+                    onClick={() => setSelectedPlatform(p.key)}
                     style={{
                       appearance: 'none',
-                      border:
-                        selectedPlatform === 'all'
-                          ? '1px solid #18181B'
-                          : '1px solid var(--gray-a5)',
-                      background: selectedPlatform === 'all' ? '#18181B' : '#FFFFFF',
-                      color: selectedPlatform === 'all' ? '#FAFAFA' : '#3F3F46',
+                      border: 'none',
+                      height: 28,
+                      padding: '0 12px',
                       borderRadius: 999,
-                      height: 26,
-                      padding: '0 11px',
+                      background: active ? '#09090B' : '#F4F4F5',
+                      color: active ? '#FFFFFF' : '#3F3F46',
                       fontSize: 12,
+                      fontWeight: active ? 600 : 500,
                       cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
                     }}
                   >
-                    全部平台
+                    {p.name}
                   </button>
-                  {platformPills.map((p) => {
-                    const active = selectedPlatform === p.key;
-                    return (
-                      <button
-                        key={p.key}
-                        type="button"
-                        onClick={() => setSelectedPlatform(p.key)}
+                );
+              })}
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 7,
+                height: 32,
+                padding: '0 12px',
+                borderRadius: 9,
+                background: '#F4F4F5',
+                width: 230,
+                flexShrink: 0,
+              }}
+            >
+              <Search size={13} color="#71717A" />
+              <input
+                type="text"
+                placeholder="搜索热点关键词..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{
+                  width: '100%',
+                  border: 'none',
+                  outline: 'none',
+                  background: 'transparent',
+                  fontSize: 12.5,
+                  color: '#09090B',
+                  fontFamily: 'inherit',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Clean Borderless Linear / Readwise Signal Feed Rows */}
+          <div
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 14,
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
+              overflow: 'hidden',
+            }}
+          >
+            {displayedTrends.length === 0 ? (
+              <div
+                style={{
+                  padding: '44px 20px',
+                  textAlign: 'center',
+                  fontSize: 13.5,
+                  color: '#71717A',
+                }}
+              >
+                暂无匹配的热榜信号，点击右上角「刷新实时热榜」拉取全网最新榜单。
+              </div>
+            ) : (
+              displayedTrends.map((t, idx) => {
+                const rankNum = idx + 1;
+                const rankStr = String(rankNum).padStart(2, '0');
+                const cleanTitle = stripEmojis(t.title);
+                const heatVal = stripEmojis(t.hot_display ?? t.hot_value ?? t.hot_score ?? '—');
+                const rowKey = `${t.platform}-${t.id}-${idx}`;
+                const isHovered = hoveredRowKey === rowKey;
+                const isCurrentTopic = Boolean(activeTopic) && activeTopic === cleanTitle;
+
+                return (
+                  <div
+                    key={rowKey}
+                    onMouseEnter={() => setHoveredRowKey(rowKey)}
+                    onMouseLeave={() => setHoveredRowKey(null)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 14,
+                      padding: '10px 18px',
+                      background: isHovered ? '#F8FAFC' : '#FFFFFF',
+                      borderTop: idx === 0 ? 'none' : '1px solid rgba(15, 23, 42, 0.048)',
+                      transition: 'background-color 100ms ease',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    {/* Left: Mono Rank + Platform Pill + Crisp 14px Title */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        minWidth: 0,
+                        flex: '1 1 320px',
+                      }}
+                    >
+                      <span
+                        className="studio-mono"
                         style={{
-                          appearance: 'none',
-                          border: active
-                            ? '1px solid #18181B'
-                            : '1px solid var(--gray-a5)',
-                          background: active ? '#18181B' : '#FFFFFF',
-                          color: active ? '#FAFAFA' : '#3F3F46',
-                          borderRadius: 999,
-                          height: 26,
-                          padding: '0 11px',
-                          fontSize: 12,
-                          cursor: 'pointer',
+                          width: 24,
+                          fontSize: 12.5,
+                          fontWeight: rankNum <= 3 ? 700 : 500,
+                          color: rankNum <= 3 ? '#09090B' : '#A1A1AA',
+                          flexShrink: 0,
+                          fontVariantNumeric: 'tabular-nums',
                         }}
                       >
-                        {p.name}
-                      </button>
-                    );
-                  })}
-                </Flex>
+                        {rankStr}
+                      </span>
 
-                <TextField.Root
-                  size="1"
-                  style={{ width: 220 }}
-                  placeholder="搜索热点关键词..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                >
-                  <TextField.Slot>
-                    <Search size={13} />
-                  </TextField.Slot>
-                </TextField.Root>
-              </Flex>
-
-              {/* High-Density Tabular 01..50 Hotlist Table */}
-              <Table.Root variant="surface" size="1">
-                <Table.Header>
-                  <Table.Row>
-                    <Table.ColumnHeaderCell style={{ width: 52 }}>排名</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell style={{ width: 118 }}>信源平台</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>热点话题</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell style={{ width: 110 }}>热度指标</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell style={{ width: 105 }}>采集时间</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell style={{ width: 170 }}>操作</Table.ColumnHeaderCell>
-                  </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                  {displayedTrends.length === 0 ? (
-                    <Table.Row>
-                      <Table.Cell colSpan={6}>
-                        <Text size="2" color="gray">
-                          暂无匹配的热榜信号，点击右上角「刷新实时热榜」拉取全网最新榜单。
-                        </Text>
-                      </Table.Cell>
-                    </Table.Row>
-                  ) : (
-                    displayedTrends.map((t, idx) => {
-                      const rankNum = idx + 1;
-                      const rankStr = String(rankNum).padStart(2, '0');
-                      const cleanTitle = stripEmojis(t.title);
-                      const heatVal =
-                        t.hot_display ?? t.hot_value ?? t.hot_score ?? '—';
-
-                      return (
-                        <Table.Row key={`${t.platform}-${t.id}-${idx}`}>
-                          <Table.Cell>
-                            <Text
-                              size="2"
-                              weight={rankNum <= 3 ? 'bold' : 'regular'}
-                              className="studio-mono"
-                              style={{
-                                color: rankNum <= 3 ? '#18181B' : '#71717A',
-                              }}
-                            >
-                              {rankStr}
-                            </Text>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Badge variant="soft" color="gray">
-                              {stripEmojis(t.platform_label || t.platform)}
-                            </Badge>
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Flex align="center" gap="2">
-                              <Text size="2" weight="medium">
-                                {cleanTitle}
-                              </Text>
-                              {t.url ? (
-                                <a
-                                  href={safeUrl(t.url)}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  title="打开原网页"
-                                  style={{ color: '#71717A', display: 'inline-flex' }}
-                                >
-                                  <ExternalLink size={12} />
-                                </a>
-                              ) : null}
-                            </Flex>
-                          </Table.Cell>
-                          <Table.Cell className="studio-mono">
-                            {stripEmojis(heatVal)}
-                          </Table.Cell>
-                          <Table.Cell className="studio-mono">
-                            {fmtDate(t.captured_at || t.created_at)}
-                          </Table.Cell>
-                          <Table.Cell>
-                            <Flex gap="1" wrap="wrap">
-                              <Button
-                                size="1"
-                                variant="surface"
-                                color="gray"
-                                type="button"
-                                onClick={() => {
-                                  setActiveTopic(cleanTitle, {
-                                    source: 'trend',
-                                    id: t.id,
-                                    url: t.url,
-                                    title: cleanTitle,
-                                    platform: t.platform,
-                                  });
-                                  navigateTo('trinity', {
-                                    topic: cleanTitle,
-                                    trend_id: t.id,
-                                    benchmark_url: t.url,
-                                  });
-                                }}
-                              >
-                                一源三端立项
-                                <ArrowRight size={11} />
-                              </Button>
-                              {t.url ? (
-                                <Button
-                                  size="1"
-                                  variant="ghost"
-                                  color="gray"
-                                  type="button"
-                                  title="用纯净阅读器解析正文"
-                                  onClick={() => {
-                                    setTab('subscriptions');
-                                    void handleExtractReader(t.url);
-                                  }}
-                                >
-                                  <BookOpen size={12} />
-                                </Button>
-                              ) : null}
-                            </Flex>
-                          </Table.Cell>
-                        </Table.Row>
-                      );
-                    })
-                  )}
-                </Table.Body>
-              </Table.Root>
-            </Flex>
-          </Card>
-        </Tabs.Content>
-
-        {/* ==================== TAB 2: SUBSCRIPTION POOL & CLEAN READER ==================== */}
-        <Tabs.Content value="subscriptions" style={{ paddingTop: 16 }}>
-          <div className="studio-grid-2">
-            {/* Left Column: WeWe-RSS / RSSHub Creator Subscription Pool */}
-            <Card size="2">
-              <Flex direction="column" gap="3">
-                <Flex justify="between" align="center" wrap="wrap" gap="2">
-                  <Heading size="3">创作者订阅池 (WeWe-RSS / RSSHub)</Heading>
-                  <Button
-                    size="1"
-                    variant="surface"
-                    color="gray"
-                    type="button"
-                    disabled={busyKey === 'sync-all'}
-                    onClick={() => void handleSyncAll()}
-                  >
-                    <RefreshCw size={12} />
-                    {busyKey === 'sync-all' ? '并发同步中...' : '同步全部订阅'}
-                  </Button>
-                </Flex>
-
-                {/* Quick Templates Strip */}
-                {templates.length > 0 ? (
-                  <Flex gap="1" wrap="wrap" align="center">
-                    <Text size="1" color="gray" style={{ marginRight: 4 }}>
-                      快速模板:
-                    </Text>
-                    {templates.map((tpl, i) => (
-                      <Button
-                        key={`${tpl.sub_type || tpl.id || i}`}
-                        size="1"
-                        variant="soft"
-                        color="gray"
-                        type="button"
-                        onClick={() => handleApplyTemplate(tpl)}
+                      <span
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: 6,
+                          background: '#F4F4F5',
+                          color: '#52525B',
+                          fontSize: 11.5,
+                          fontWeight: 500,
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
+                        }}
                       >
-                        {stripEmojis(tpl.label || tpl.name)}
-                      </Button>
-                    ))}
-                  </Flex>
-                ) : null}
+                        {stripEmojis(t.platform_label || t.platform)}
+                      </span>
 
-                {/* Add Subscription Form */}
-                <div className="studio-grid-2" style={{ gap: 8 }}>
-                  <TextField.Root
-                    size="1"
-                    placeholder="订阅名称（如：机器之心 / Karpathy）"
-                    value={subName}
-                    onChange={(e) => setSubName(e.target.value)}
-                  />
-                  <Select.Root value={subType} onValueChange={setSubType}>
-                    <Select.Trigger />
-                    <Select.Content>
-                      <Select.Item value="custom_rss">标准 RSS / RSSHub 路由</Select.Item>
-                      <Select.Item value="wechat_mp_watchlist">WeWe-RSS 公众号观察</Select.Item>
-                      <Select.Item value="github_releases">GitHub Releases 监控</Select.Item>
-                      <Select.Item value="arxiv_category">arXiv 论文分类</Select.Item>
-                      <Select.Item value="bilibili_up">B站 UP主投稿流</Select.Item>
-                    </Select.Content>
-                  </Select.Root>
-                </div>
-
-                <Flex gap="2">
-                  <TextField.Root
-                    style={{ flex: 1 }}
-                    placeholder="输入 RSS Feed URL、公众号地址、owner/repo 或 arXiv 分类..."
-                    value={subTarget}
-                    onChange={(e) => setSubTarget(e.target.value)}
-                  />
-                  <Button
-                    size="2"
-                    type="button"
-                    style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                    disabled={busyKey === 'add-sub'}
-                    onClick={() => void handleAddSubscription()}
-                  >
-                    <Plus size={14} />
-                    添加订阅
-                  </Button>
-                </Flex>
-
-                <Separator size="4" />
-
-                {/* Subscriptions Table */}
-                <Table.Root variant="surface" size="1">
-                  <Table.Header>
-                    <Table.Row>
-                      <Table.ColumnHeaderCell>订阅源</Table.ColumnHeaderCell>
-                      <Table.ColumnHeaderCell style={{ width: 64 }}>条目</Table.ColumnHeaderCell>
-                      <Table.ColumnHeaderCell style={{ width: 62 }}>启用</Table.ColumnHeaderCell>
-                      <Table.ColumnHeaderCell style={{ width: 110 }}>操作</Table.ColumnHeaderCell>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {subs.length === 0 ? (
-                      <Table.Row>
-                        <Table.Cell colSpan={4}>
-                          <Text size="2" color="gray">
-                            暂无订阅源，点击上方模板即可快速接入。
-                          </Text>
-                        </Table.Cell>
-                      </Table.Row>
-                    ) : (
-                      subs.map((s) => {
-                        const previews = Array.isArray(s.items_preview) ? s.items_preview : [];
-                        return (
-                          <Table.Row key={String(s.id)}>
-                            <Table.Cell>
-                              <Flex direction="column" gap="1">
-                                <Flex align="center" gap="2">
-                                  <Text size="2" weight="medium">
-                                    {stripEmojis(s.name)}
-                                  </Text>
-                                  <Badge variant="soft" color="gray">
-                                    {stripEmojis(s.sub_type || s.platform || 'rss')}
-                                  </Badge>
-                                </Flex>
-                                <Text
-                                  size="1"
-                                  color="gray"
-                                  className="studio-mono"
-                                  style={{
-                                    maxWidth: 260,
-                                    whiteSpace: 'nowrap',
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                  }}
-                                >
-                                  {s.target_id_or_url || s.feed_url || s.resolved_url}
-                                </Text>
-                                {previews.slice(0, 2).map((pItem, pIdx) => {
-                                  const link = pItem.url || pItem.link || '';
-                                  return (
-                                    <button
-                                      key={pIdx}
-                                      type="button"
-                                      onClick={() => {
-                                        if (link) void handleExtractReader(link);
-                                      }}
-                                      style={{
-                                        appearance: 'none',
-                                        border: 'none',
-                                        background: 'transparent',
-                                        padding: 0,
-                                        textAlign: 'left',
-                                        fontSize: 11.5,
-                                        color: '#3F3F46',
-                                        cursor: link ? 'pointer' : 'default',
-                                        textDecoration: link ? 'underline' : 'none',
-                                      }}
-                                    >
-                                      · {stripEmojis(pItem.title || '最新推送').slice(0, 34)}
-                                    </button>
-                                  );
-                                })}
-                              </Flex>
-                            </Table.Cell>
-                            <Table.Cell className="studio-mono">
-                              {s.items_count ?? s.item_count ?? previews.length}
-                            </Table.Cell>
-                            <Table.Cell>
-                              <Switch
-                                size="1"
-                                checked={Boolean(s.enabled)}
-                                onCheckedChange={(c) => void handleToggleSubscription(s, c)}
-                              />
-                            </Table.Cell>
-                            <Table.Cell>
-                              <Flex gap="1">
-                                <Button
-                                  size="1"
-                                  variant="surface"
-                                  color="gray"
-                                  type="button"
-                                  disabled={busyKey === `sync-${s.id}`}
-                                  onClick={() => void handleSyncSingle(s.id)}
-                                >
-                                  同步
-                                </Button>
-                                <Button
-                                  size="1"
-                                  variant="ghost"
-                                  color="gray"
-                                  type="button"
-                                  onClick={() => void handleDeleteSub(s.id)}
-                                >
-                                  <Trash2 size={12} />
-                                </Button>
-                              </Flex>
-                            </Table.Cell>
-                          </Table.Row>
-                        );
-                      })
-                    )}
-                  </Table.Body>
-                </Table.Root>
-              </Flex>
-            </Card>
-
-            {/* Right Column: Crawl4AI Clean Markdown Reader */}
-            <Card size="2">
-              <Flex direction="column" gap="3">
-                <Flex justify="between" align="center">
-                  <Heading size="3">Crawl4AI 纯净正文阅读器</Heading>
-                  <Badge variant="surface" color="gray" className="studio-mono">
-                    Clean Markdown
-                  </Badge>
-                </Flex>
-
-                <Flex gap="2">
-                  <TextField.Root
-                    style={{ flex: 1 }}
-                    placeholder="粘贴公众号文章、科技博客或海外资讯 URL..."
-                    value={readerUrl}
-                    onChange={(e) => setReaderUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void handleExtractReader();
-                    }}
-                  />
-                  <Button
-                    size="2"
-                    type="button"
-                    style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                    disabled={busyKey === 'reader'}
-                    onClick={() => void handleExtractReader()}
-                  >
-                    <BookOpen size={14} />
-                    {busyKey === 'reader' ? '抽取中...' : '抽取正文'}
-                  </Button>
-                </Flex>
-
-                <Flex gap="4" align="center" wrap="wrap">
-                  <Flex align="center" gap="2">
-                    <Switch
-                      size="1"
-                      checked={useJinaFallback}
-                      onCheckedChange={setUseJinaFallback}
-                    />
-                    <Text size="1" color="gray">
-                      Jina Reader 备选回退
-                    </Text>
-                  </Flex>
-                  <Flex align="center" gap="2">
-                    <Switch
-                      size="1"
-                      checked={saveToScraped}
-                      onCheckedChange={setSaveToScraped}
-                    />
-                    <Text size="1" color="gray">
-                      自动归档至研究素材库
-                    </Text>
-                  </Flex>
-                </Flex>
-
-                <Separator size="4" />
-
-                {readerResult ? (
-                  <Flex direction="column" gap="2">
-                    <Flex justify="between" align="start" gap="2" wrap="wrap">
-                      <Flex direction="column" gap="1" style={{ flex: 1, minWidth: 0 }}>
-                        <Heading size="3">
-                          {stripEmojis(readerResult.title || '已抽取网页正文')}
-                        </Heading>
-                        <Text size="1" color="gray" className="studio-mono">
-                          作者: {stripEmojis(readerResult.author || '—')} · 字数:{' '}
-                          {readerResult.word_count ?? readerMarkdown.length} · 预计阅读:{' '}
-                          {readerResult.reading_time_min ??
-                            readerResult.estimated_read_min ??
-                            Math.max(1, Math.round(readerMarkdown.length / 450))}{' '}
-                          分钟
-                        </Text>
-                      </Flex>
-
-                      <Flex gap="2" wrap="wrap">
-                        <Button
-                          size="1"
-                          variant="surface"
-                          color="gray"
-                          type="button"
-                          onClick={() =>
-                            void copyPlainText(readerMarkdown).then(() =>
-                              toast.success('已复制纯净 Markdown 正文'),
-                            )
-                          }
-                        >
-                          <Copy size={12} />
-                          复制
-                        </Button>
-                        <Button
-                          size="1"
-                          type="button"
-                          style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                          onClick={() => {
-                            const cleanT = stripEmojis(
-                              readerResult.title || '基于参考文章深度重构',
-                            );
-                            setActiveTopic(cleanT, {
-                              source: 'subscription',
-                              url: readerResult.url || readerUrl,
-                              title: cleanT,
-                            });
-                            navigateTo('trinity', {
-                              topic: cleanT,
-                              benchmark_url: readerResult.url || readerUrl,
-                            });
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 7,
+                          minWidth: 0,
+                          flex: 1,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 14,
+                            fontWeight: 520,
+                            color: '#09090B',
+                            lineHeight: 1.45,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
                           }}
                         >
-                          一源三端立项
-                          <ArrowRight size={11} />
-                        </Button>
-                        <Button
-                          size="1"
-                          variant="surface"
-                          color="gray"
+                          {cleanTitle}
+                        </span>
+
+                        {t.url ? (
+                          <a
+                            href={safeUrl(t.url)}
+                            target="_blank"
+                            rel="noreferrer"
+                            title="打开原信源网页"
+                            style={{
+                              color: '#A1A1AA',
+                              display: 'inline-flex',
+                              flexShrink: 0,
+                            }}
+                          >
+                            <ExternalLink size={12} />
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {/* Right: Heat Metric + Clean Action Pills */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        flexShrink: 0,
+                      }}
+                    >
+                      <span
+                        className="studio-mono"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          fontSize: 12,
+                          color: '#71717A',
+                          whiteSpace: 'nowrap',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        <Flame size={11} color={rankNum <= 5 ? '#09090B' : '#A1A1AA'} />
+                        {heatVal}
+                      </span>
+
+                      {t.url ? (
+                        <button
                           type="button"
-                          onClick={() =>
-                            navigateTo('replicator', {
-                              topic: stripEmojis(readerResult.title || ''),
-                              benchmark_url: readerResult.url || readerUrl,
-                            })
-                          }
+                          title="纯净阅读器解析正文"
+                          onClick={() => {
+                            setTab('subscriptions');
+                            void handleExtractReader(t.url);
+                          }}
+                          style={{
+                            appearance: 'none',
+                            border: 'none',
+                            height: 27,
+                            width: 27,
+                            borderRadius: 7,
+                            background: isHovered ? '#EFEFF1' : 'transparent',
+                            color: '#52525B',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                          }}
                         >
-                          <FileText size={12} />
-                          拆解骨架
-                        </Button>
-                      </Flex>
-                    </Flex>
+                          <BookOpen size={13} />
+                        </button>
+                      ) : null}
 
-                    {normalizeArray<string>(readerResult.key_points).length > 0 ? (
-                      <Card size="1" style={{ background: '#F9F9FB' }}>
-                        <Flex direction="column" gap="1">
-                          <Text size="1" weight="bold" color="gray">
-                            核心要点摘录
-                          </Text>
-                          {normalizeArray<string>(readerResult.key_points)
-                            .slice(0, 4)
-                            .map((kp, idx) => (
-                              <Text key={idx} size="1">
-                                · {stripEmojis(kp)}
-                              </Text>
-                            ))}
-                        </Flex>
-                      </Card>
-                    ) : null}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTopic(cleanTitle, {
+                            source: 'trend',
+                            id: t.id,
+                            url: t.url,
+                            title: cleanTitle,
+                            platform: t.platform,
+                          });
+                          toast.success('已设为当前全局创作选题');
+                        }}
+                        style={{
+                          appearance: 'none',
+                          border: 'none',
+                          height: 27,
+                          padding: '0 10px',
+                          borderRadius: 7,
+                          background: isCurrentTopic ? '#ECFDF5' : '#F4F4F5',
+                          color: isCurrentTopic ? '#065F46' : '#27272A',
+                          fontSize: 12,
+                          fontWeight: 550,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <Sparkles size={11} />
+                        {isCurrentTopic ? '当前选题' : '设为选题'}
+                      </button>
 
-                    <TextArea
-                      rows={15}
-                      readOnly
-                      className="studio-mono"
-                      style={{ fontSize: 12.5, lineHeight: 1.65 }}
-                      value={readerMarkdown}
-                    />
-                  </Flex>
-                ) : (
-                  <Flex
-                    align="center"
-                    justify="center"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTopic(cleanTitle, {
+                            source: 'trend',
+                            id: t.id,
+                            url: t.url,
+                            title: cleanTitle,
+                            platform: t.platform,
+                          });
+                          navigateTo('trinity', {
+                            topic: cleanTitle,
+                            trend_id: t.id,
+                            benchmark_url: t.url,
+                          });
+                        }}
+                        style={{
+                          appearance: 'none',
+                          border: 'none',
+                          height: 27,
+                          padding: '0 11px',
+                          borderRadius: 7,
+                          background: isHovered ? '#09090B' : '#18181B',
+                          color: '#FFFFFF',
+                          fontSize: 12,
+                          fontWeight: 550,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          opacity: isHovered ? 1 : 0.9,
+                        }}
+                      >
+                        <span>一源三端立项</span>
+                        <ArrowRight size={11} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {/* ===================== TAB 2: SUBSCRIPTIONS & CLEAN MARKDOWN READER ===================== */}
+      {tab === 'subscriptions' ? (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))',
+            gap: 18,
+            alignItems: 'start',
+          }}
+        >
+          {/* Left Column: Borderless Creator Subscription Pool */}
+          <div
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 14,
+              padding: '18px 20px',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+              minWidth: 0,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
+              <span style={{ fontSize: 15, fontWeight: 650, color: '#09090B' }}>
+                创作者订阅池 (WeWe-RSS / RSSHub)
+              </span>
+              <button
+                type="button"
+                disabled={busyKey === 'sync-all'}
+                onClick={() => void handleSyncAll()}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#F4F4F5',
+                  color: '#27272A',
+                  height: 28,
+                  padding: '0 11px',
+                  borderRadius: 7,
+                  fontSize: 12,
+                  fontWeight: 550,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  cursor: busyKey === 'sync-all' ? 'wait' : 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <RefreshCw size={12} />
+                {busyKey === 'sync-all' ? '同步中...' : '同步全部'}
+              </button>
+            </div>
+
+            {/* Quick Templates */}
+            {templates.length > 0 ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 11.5, color: '#71717A', whiteSpace: 'nowrap' }}>
+                  快速模板:
+                </span>
+                {templates.map((tpl, i) => (
+                  <button
+                    key={`${tpl.sub_type || tpl.id || i}`}
+                    type="button"
+                    onClick={() => handleApplyTemplate(tpl)}
                     style={{
-                      minHeight: 280,
-                      borderRadius: 8,
-                      background: '#F9F9FB',
-                      border: '1px dashed var(--gray-a5)',
-                      padding: 20,
+                      appearance: 'none',
+                      border: 'none',
+                      height: 25,
+                      padding: '0 10px',
+                      borderRadius: 999,
+                      background: '#F4F4F5',
+                      color: '#3F3F46',
+                      fontSize: 11.5,
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
                     }}
                   >
-                    <Text size="2" color="gray">
-                      输入任意文章链接或点击左侧订阅源最新推送条目，即可剥离广告弹窗还原干净 Markdown。
-                    </Text>
-                  </Flex>
-                )}
-              </Flex>
-            </Card>
+                    {stripEmojis(tpl.label || tpl.name)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Add Subscription Compact Composer */}
+            <div
+              style={{
+                padding: 12,
+                borderRadius: 12,
+                background: '#F8FAFC',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1fr) 165px',
+                  gap: 8,
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder="订阅名称（如：机器之心 / Karpathy）"
+                  value={subName}
+                  onChange={(e) => setSubName(e.target.value)}
+                  style={{
+                    height: 32,
+                    padding: '0 10px',
+                    borderRadius: 8,
+                    border: 'none',
+                    outline: 'none',
+                    background: '#FFFFFF',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.07)',
+                    fontSize: 12.5,
+                    color: '#09090B',
+                    fontFamily: 'inherit',
+                  }}
+                />
+                <Select.Root value={subType} onValueChange={setSubType} size="1">
+                  <Select.Trigger style={{ height: 32, borderRadius: 8 }} />
+                  <Select.Content>
+                    <Select.Item value="custom_rss">标准 RSS / RSSHub</Select.Item>
+                    <Select.Item value="wechat_mp_watchlist">WeWe-RSS 公众号</Select.Item>
+                    <Select.Item value="github_releases">GitHub Releases</Select.Item>
+                    <Select.Item value="arxiv_category">arXiv 论文分类</Select.Item>
+                    <Select.Item value="bilibili_up">B站 UP主投稿</Select.Item>
+                  </Select.Content>
+                </Select.Root>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="text"
+                  placeholder="输入 RSS Feed URL、公众号地址、owner/repo 或 arXiv 分类..."
+                  value={subTarget}
+                  onChange={(e) => setSubTarget(e.target.value)}
+                  style={{
+                    flex: 1,
+                    height: 34,
+                    padding: '0 10px',
+                    borderRadius: 8,
+                    border: 'none',
+                    outline: 'none',
+                    background: '#FFFFFF',
+                    boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.07)',
+                    fontSize: 12.5,
+                    color: '#09090B',
+                    fontFamily: 'inherit',
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={busyKey === 'add-sub'}
+                  onClick={() => void handleAddSubscription()}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: '#09090B',
+                    color: '#FFFFFF',
+                    height: 34,
+                    padding: '0 14px',
+                    borderRadius: 8,
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    cursor: busyKey === 'add-sub' ? 'wait' : 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Plus size={13} />
+                  添加订阅
+                </button>
+              </div>
+            </div>
+
+            {/* Clean Borderless Subscription Rows */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {subs.length === 0 ? (
+                <Text size="2" color="gray">
+                  暂无订阅源，点击上方快速模板即可一键接入。
+                </Text>
+              ) : (
+                subs.map((s, idx) => {
+                  const previews = Array.isArray(s.items_preview) ? s.items_preview : [];
+                  return (
+                    <div
+                      key={String(s.id)}
+                      style={{
+                        padding: '12px 0',
+                        borderTop: idx === 0 ? 'none' : '1px solid rgba(15, 23, 42, 0.055)',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 13.5, fontWeight: 600, color: '#09090B' }}>
+                            {stripEmojis(s.name)}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              padding: '1px 7px',
+                              borderRadius: 6,
+                              background: '#F4F4F5',
+                              color: '#52525B',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {stripEmojis(s.sub_type || s.platform || 'rss')}
+                          </span>
+                          <span className="studio-mono" style={{ fontSize: 11, color: '#71717A' }}>
+                            {s.items_count ?? s.item_count ?? previews.length} 篇
+                          </span>
+                        </div>
+
+                        <div
+                          className="studio-mono"
+                          style={{
+                            fontSize: 11,
+                            color: '#A1A1AA',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {s.target_id_or_url || s.feed_url || s.resolved_url}
+                        </div>
+
+                        {previews.slice(0, 2).map((pItem, pIdx) => {
+                          const link = pItem.url || pItem.link || '';
+                          return (
+                            <button
+                              key={pIdx}
+                              type="button"
+                              onClick={() => {
+                                if (link) void handleExtractReader(link);
+                              }}
+                              style={{
+                                appearance: 'none',
+                                border: 'none',
+                                background: 'transparent',
+                                padding: 0,
+                                textAlign: 'left',
+                                fontSize: 12,
+                                color: '#3F3F46',
+                                cursor: link ? 'pointer' : 'default',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              · {stripEmojis(pItem.title || '最新推送')}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                        <Switch
+                          size="1"
+                          checked={Boolean(s.enabled)}
+                          onCheckedChange={(c) => void handleToggleSubscription(s, c)}
+                        />
+                        <button
+                          type="button"
+                          disabled={busyKey === `sync-${s.id}`}
+                          onClick={() => void handleSyncSingle(s.id)}
+                          style={{
+                            appearance: 'none',
+                            border: 'none',
+                            background: '#F4F4F5',
+                            color: '#27272A',
+                            height: 26,
+                            padding: '0 9px',
+                            borderRadius: 6,
+                            fontSize: 11.5,
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          同步
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteSub(s.id)}
+                          title="删除订阅源"
+                          style={{
+                            appearance: 'none',
+                            border: 'none',
+                            background: 'transparent',
+                            color: '#A1A1AA',
+                            padding: 4,
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
-        </Tabs.Content>
-      </Tabs.Root>
+
+          {/* Right Column: Readwise-Grade Crawl4AI Clean Markdown Reader */}
+          <div
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 14,
+              padding: '18px 20px',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+              minWidth: 0,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 15, fontWeight: 650, color: '#09090B' }}>
+                Crawl4AI 纯净正文阅读器
+              </span>
+              <span
+                className="studio-mono"
+                style={{
+                  fontSize: 11,
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  background: '#F4F4F5',
+                  color: '#52525B',
+                }}
+              >
+                Clean Markdown
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="url"
+                placeholder="粘贴公众号文章、科技博客或海外资讯 URL..."
+                value={readerUrl}
+                onChange={(e) => setReaderUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleExtractReader();
+                }}
+                style={{
+                  flex: 1,
+                  height: 36,
+                  padding: '0 12px',
+                  borderRadius: 9,
+                  border: 'none',
+                  outline: 'none',
+                  background: '#F4F4F5',
+                  fontSize: 12.5,
+                  color: '#09090B',
+                  fontFamily: 'inherit',
+                }}
+              />
+              <button
+                type="button"
+                disabled={busyKey === 'reader'}
+                onClick={() => void handleExtractReader()}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  height: 36,
+                  padding: '0 15px',
+                  borderRadius: 9,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  cursor: busyKey === 'reader' ? 'wait' : 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <BookOpen size={13} />
+                {busyKey === 'reader' ? '抽取中...' : '抽取正文'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: '#52525B',
+                  cursor: 'pointer',
+                }}
+              >
+                <Switch size="1" checked={useJinaFallback} onCheckedChange={setUseJinaFallback} />
+                <span>Jina Reader 回退</span>
+              </label>
+
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12,
+                  color: '#52525B',
+                  cursor: 'pointer',
+                }}
+              >
+                <Switch size="1" checked={saveToScraped} onCheckedChange={setSaveToScraped} />
+                <span>归档至研究素材库</span>
+              </label>
+            </div>
+
+            {readerResult ? (
+              <div
+                style={{
+                  paddingTop: 12,
+                  borderTop: '1px solid rgba(15, 23, 42, 0.06)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 15.5, fontWeight: 650, color: '#09090B', lineHeight: 1.4 }}>
+                      {stripEmojis(readerResult.title || '已抽取网页正文')}
+                    </div>
+                    <div
+                      className="studio-mono"
+                      style={{ marginTop: 4, fontSize: 11.5, color: '#71717A' }}
+                    >
+                      {stripEmojis(readerResult.author || '信源作者')} ·{' '}
+                      {readerResult.word_count ?? readerMarkdown.length} 字 ·{' '}
+                      {readerResult.reading_time_min ??
+                        readerResult.estimated_read_min ??
+                        Math.max(1, Math.round(readerMarkdown.length / 450))}{' '}
+                      分钟阅读
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void copyPlainText(readerMarkdown).then(() =>
+                          toast.success('已复制纯净 Markdown 正文'),
+                        )
+                      }
+                      style={{
+                        appearance: 'none',
+                        border: 'none',
+                        background: '#F4F4F5',
+                        color: '#27272A',
+                        height: 28,
+                        padding: '0 10px',
+                        borderRadius: 7,
+                        fontSize: 12,
+                        fontWeight: 550,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Copy size={12} />
+                      复制
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigateTo('replicator', {
+                          topic: stripEmojis(readerResult.title || ''),
+                          benchmark_url: readerResult.url || readerUrl,
+                        })
+                      }
+                      style={{
+                        appearance: 'none',
+                        border: 'none',
+                        background: '#F4F4F5',
+                        color: '#27272A',
+                        height: 28,
+                        padding: '0 10px',
+                        borderRadius: 7,
+                        fontSize: 12,
+                        fontWeight: 550,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <FileText size={12} />
+                      拆解骨架
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cleanT = stripEmojis(
+                          readerResult.title || '基于参考文章深度重构',
+                        );
+                        setActiveTopic(cleanT, {
+                          source: 'subscription',
+                          url: readerResult.url || readerUrl,
+                          title: cleanT,
+                        });
+                        navigateTo('trinity', {
+                          topic: cleanT,
+                          benchmark_url: readerResult.url || readerUrl,
+                        });
+                      }}
+                      style={{
+                        appearance: 'none',
+                        border: 'none',
+                        background: '#09090B',
+                        color: '#FFFFFF',
+                        height: 28,
+                        padding: '0 11px',
+                        borderRadius: 7,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      一源三端立项
+                      <ArrowRight size={11} />
+                    </button>
+                  </div>
+                </div>
+
+                {normalizeArray<string>(readerResult.key_points).length > 0 ? (
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      borderRadius: '0 10px 10px 0',
+                      background: '#F8FAFC',
+                      borderLeft: '2.5px solid #09090B',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    <span style={{ fontSize: 11, fontWeight: 650, color: '#71717A' }}>
+                      核心要点摘录
+                    </span>
+                    {normalizeArray<string>(readerResult.key_points)
+                      .slice(0, 4)
+                      .map((kp, idx) => (
+                        <span key={idx} style={{ fontSize: 12.5, color: '#18181B', lineHeight: 1.5 }}>
+                          · {stripEmojis(kp)}
+                        </span>
+                      ))}
+                  </div>
+                ) : null}
+
+                <div
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: 12,
+                    background: '#F8FAFC',
+                    fontSize: 13.5,
+                    lineHeight: 1.72,
+                    color: '#18181B',
+                    maxHeight: 400,
+                    overflowY: 'auto',
+                    whiteSpace: 'pre-wrap',
+                  }}
+                >
+                  {readerMarkdown}
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  minHeight: 260,
+                  borderRadius: 12,
+                  background: '#F8FAFC',
+                  padding: 24,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textAlign: 'center',
+                  fontSize: 13,
+                  lineHeight: 1.6,
+                  color: '#71717A',
+                }}
+              >
+                输入任意文章链接，或点击左侧订阅源最新推送条目，即可剥离广告弹窗还原纯净 Markdown。
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

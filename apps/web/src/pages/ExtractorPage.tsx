@@ -61,6 +61,7 @@ interface BilibiliHotItem {
 }
 
 export function ExtractorPage() {
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const setActiveAssetId = useStudioStore((s) => s.setActiveAssetId);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -125,6 +126,10 @@ export function ExtractorPage() {
   useEffect(() => {
     void loadBiliHot();
   }, [loadBiliHot]);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadAssets();
+  }, [loadAssets, syncVersion]);
 
   const handlePasteClipboard = async () => {
     try {

@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Badge,
   Button,
-  Card,
   Dialog,
   Flex,
-  Heading,
   Progress,
   Select,
-  Separator,
   Switch,
-  Tabs,
   Text,
   TextArea,
   TextField,
@@ -79,11 +74,13 @@ interface ExtendedChart extends ChartAsset {
   filename?: string;
 }
 
+type WorkbenchTabKey = 'charts' | 'cards' | 'rewrite' | 'hkr';
+
 const FALLBACK_WECHAT_THEMES: ExtendedThemeSpec[] = [
   { id: 'wenyan_orangeheart', name: '文颜·橙心', primary: '#EF7060', engine: '@wenyan-md/core' },
   { id: 'wenyan_lapis', name: '文颜·青金石', primary: '#386797', engine: '@wenyan-md/core' },
   { id: 'wenyan_pie', name: '文颜·少数派', primary: '#D7191A', engine: '@wenyan-md/core' },
-  { id: 'wenyan_phycat', name: '文颜·物理猫薄荷', primary: '#16A085', engine: '@wenyan-md/core' },
+  { id: 'wenyan_phycat', name: '文颜·猫薄荷', primary: '#16A085', engine: '@wenyan-md/core' },
   { id: 'wenyan_maize', name: '文颜·柔和麦黄', primary: '#D49B35', engine: '@wenyan-md/core' },
   { id: 'wenyan_rainbow', name: '文颜·清新彩虹', primary: '#6366F1', engine: '@wenyan-md/core' },
   { id: 'vermilion_editorial', name: '朱砂刊首', primary: '#E34D1C', engine: 'doocs/md-inline' },
@@ -106,7 +103,7 @@ function stripMultiline(val: unknown): string {
 }
 
 function getThemeColor(theme?: ExtendedThemeSpec | null): string {
-  return theme?.primary || theme?.color || theme?.accent || '#18181B';
+  return theme?.primary || theme?.color || theme?.accent || '#09090B';
 }
 
 function getArticleMarkdown(art?: ExtendedArticle | null): string {
@@ -121,9 +118,9 @@ function getArticleHtml(art?: ExtendedArticle | null): string {
 
 export function EditorialPage() {
   const activeTopic = useStudioStore((s) => s.activeTopic);
-  const activeArticleId = useStudioStore((s) => s.activeArticleId);
   const activeDossierId = useStudioStore((s) => s.activeDossierId);
   const viewPayload = useStudioStore((s) => s.viewPayload);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const setActiveArticleId = useStudioStore((s) => s.setActiveArticleId);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -141,7 +138,7 @@ export function EditorialPage() {
   const [footnotesEnabled, setFootnotesEnabled] = useState(true);
   const [dirty, setDirty] = useState(false);
 
-  const [craftTab, setCraftTab] = useState('charts');
+  const [craftTab, setCraftTab] = useState<WorkbenchTabKey>('charts');
   const [rewritePlatform, setRewritePlatform] = useState('zhihu');
 
   // New Article Modal state
@@ -203,10 +200,11 @@ export function EditorialPage() {
       const aList = asList<ExtendedArticle>(aRes);
       setArticles(aList);
 
+      const currentActiveId = useStudioStore.getState().activeArticleId;
       const targetId =
         preferId ??
+        currentActiveId ??
         viewPayload?.article_id ??
-        activeArticleId ??
         (aList[0] ? aList[0].id : null);
 
       if (targetId !== null && targetId !== undefined && aList.length > 0) {
@@ -220,12 +218,30 @@ export function EditorialPage() {
       }
       await loadCharts(null);
     },
-    [activeArticleId, hydrateEditorFromArticle, loadCharts, viewPayload?.article_id],
+    [hydrateEditorFromArticle, loadCharts, viewPayload?.article_id],
   );
 
   useEffect(() => {
     void loadWorkspace();
   }, [loadWorkspace]);
+
+  useEffect(() => {
+    if (syncVersion > 0) {
+      const targetId = useStudioStore.getState().activeArticleId ?? activeArticle?.id ?? null;
+      void (async () => {
+        await loadWorkspace(targetId);
+        if (targetId !== null && targetId !== undefined) {
+          const detailRes = await api.editorial.getArticle(targetId).catch(() => null);
+          const full: ExtendedArticle = detailRes?.article || detailRes;
+          if (full && full.id) {
+            hydrateEditorFromArticle(full);
+            await loadCharts(full.id);
+          }
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncVersion]);
 
   useEffect(() => {
     const incomingTopic =
@@ -241,6 +257,15 @@ export function EditorialPage() {
   const activeThemeObj = useMemo(
     () => themes.find((t) => t.id === selectedTheme) || themes[0] || FALLBACK_WECHAT_THEMES[0],
     [selectedTheme, themes],
+  );
+
+  const wenyanThemes = useMemo(
+    () => themes.filter((t) => String(t.id).startsWith('wenyan_')),
+    [themes],
+  );
+  const doocsThemes = useMemo(
+    () => themes.filter((t) => !String(t.id).startsWith('wenyan_')),
+    [themes],
   );
 
   const previewHtml = getArticleHtml(activeArticle);
@@ -303,7 +328,7 @@ export function EditorialPage() {
     setBusyAction('save');
     try {
       await persistCurrentEdits();
-      toast.success('稿件已保存并更新 375px 内联排版预览');
+      toast.success('稿件已保存并同步 375px 内联排版预览');
     } catch (err) {
       toast.error(`保存失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -479,7 +504,7 @@ export function EditorialPage() {
         return;
       }
 
-      let res: any;
+      let res: Record<string, unknown>;
       if (kind === 'comparison') {
         res = await api.charts.comparison({
           title: `${baseTitle.slice(0, 22)} · 效能对比`,
@@ -507,7 +532,7 @@ export function EditorialPage() {
           article_id: artId,
         });
       }
-      const chartObj: ExtendedChart = res?.chart || res;
+      const chartObj = (res?.chart || res) as ExtendedChart;
       if (chartObj && (chartObj.url || chartObj.image_url)) {
         setCharts((prev) => [chartObj, ...prev]);
       } else {
@@ -539,9 +564,9 @@ export function EditorialPage() {
         social_cards: asList(res, ['cards', 'social_cards']),
       };
       setActiveArticle(updated);
-      toast.success('已切分小红书 3:4 知识卡片组');
+      toast.success('已切分小红书 3:4 知识套卡');
     } catch (err) {
-      toast.error(`卡片切分失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`套卡切分失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusyAction(null);
     }
@@ -561,7 +586,7 @@ export function EditorialPage() {
       });
       const rewrites = normalizeObj(res?.rewrites || res);
       setActiveArticle((prev) => (prev ? { ...prev, rewrites } : prev));
-      toast.success('已完成知乎 / 头条 / 百家号 / 小红书多端改写');
+      toast.success('已完成知乎 / 头条 / 百家号 / 小红书 / 微博多端改写');
     } catch (err) {
       toast.error(`改写失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -588,7 +613,6 @@ export function EditorialPage() {
     }
   };
 
-  // Derived craft data
   const socialCards = useMemo(() => {
     const raw = activeArticle?.social_cards || activeArticle?.cards || [];
     return Array.isArray(raw) ? raw : [];
@@ -643,841 +667,654 @@ export function EditorialPage() {
       tier: stripEmojis(raw.tier || '—'),
       clicheHits: normalizeArray<string>(raw.cliche_hits).map((c) => stripEmojis(c)),
       suggestions: normalizeArray<string>(raw.suggestions).map((s) => stripEmojis(s)),
-      metrics: normalizeObj(raw.metrics),
     };
   }, [activeArticle]);
 
+  const renderSwatchPill = (t: ExtendedThemeSpec) => {
+    const active = t.id === selectedTheme;
+    return (
+      <button
+        key={t.id}
+        type="button"
+        onClick={() => void handleThemeChange(t.id)}
+        title={stripEmojis(t.description || t.name)}
+        style={{
+          appearance: 'none',
+          border: 'none',
+          height: 27,
+          padding: '0 10px',
+          borderRadius: 999,
+          background: active ? '#09090B' : '#F4F4F5',
+          color: active ? '#FFFFFF' : '#3F3F46',
+          fontSize: 11.5,
+          fontWeight: active ? 600 : 500,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 6,
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
+          transition: 'background-color 120ms ease, color 120ms ease',
+        }}
+      >
+        <span
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: '50%',
+            backgroundColor: getThemeColor(t),
+            boxShadow: active ? '0 0 0 1.5px rgba(255,255,255,0.75)' : 'none',
+            flexShrink: 0,
+          }}
+        />
+        <span>{stripEmojis(t.name)}</span>
+      </button>
+    );
+  };
+
   return (
-    <section id="view-editorial" className="studio-page" aria-label="公众号排版">
-      {/* Compact Single-Row doocs/md Style Toolbar */}
-      <Card size="2" style={{ padding: '10px 14px' }}>
-        <Flex direction="column" gap="2">
-          <Flex justify="between" align="center" gap="2" wrap="wrap">
-            <Flex align="center" gap="2" wrap="wrap" style={{ minWidth: 0, flex: 1 }}>
-              <Flex align="center" gap="2">
-                <FileText size={16} strokeWidth={1.75} />
-                <Text size="2" weight="bold">
-                  公众号排版台
-                </Text>
-              </Flex>
-
-              <Separator orientation="vertical" style={{ height: 16 }} />
-
-              {/* Article Selector */}
-              <Select.Root
-                value={activeArticle?.id ? String(activeArticle.id) : undefined}
-                onValueChange={(v) => void handleSelectArticle(v)}
-              >
-                <Select.Trigger
-                  placeholder="选择历史稿件..."
-                  style={{ minWidth: 200, maxWidth: 280 }}
-                />
-                <Select.Content>
-                  {articles.length === 0 ? (
-                    <Select.Item value="empty" disabled>
-                      暂无历史稿件
-                    </Select.Item>
-                  ) : (
-                    articles.map((art) => (
-                      <Select.Item key={String(art.id)} value={String(art.id)}>
-                        #{art.id} · {stripEmojis(art.title || '未命名稿件').slice(0, 24)}
-                      </Select.Item>
-                    ))
-                  )}
-                </Select.Content>
-              </Select.Root>
-
-              {/* 14-Theme Selector with 8px Swatch Dot */}
-              <Select.Root
-                value={selectedTheme}
-                onValueChange={(v) => void handleThemeChange(v)}
-              >
-                <Select.Trigger style={{ minWidth: 156 }}>
-                  <Flex align="center" gap="2" as="span">
-                    <span
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 999,
-                        backgroundColor: getThemeColor(activeThemeObj),
-                        display: 'inline-block',
-                        flexShrink: 0,
-                      }}
-                    />
-                    <span>{stripEmojis(activeThemeObj?.name || selectedTheme)}</span>
-                  </Flex>
-                </Select.Trigger>
-                <Select.Content>
-                  <Select.Group>
-                    <Select.Label>文颜开源主题 (@wenyan-md/core)</Select.Label>
-                    {themes
-                      .filter((t) => t.id.startsWith('wenyan_'))
-                      .map((t) => (
-                        <Select.Item key={t.id} value={t.id}>
-                          <Flex align="center" gap="2" as="span">
-                            <span
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: 999,
-                                backgroundColor: getThemeColor(t),
-                                display: 'inline-block',
-                              }}
-                            />
-                            <span>{stripEmojis(t.name)}</span>
-                          </Flex>
-                        </Select.Item>
-                      ))}
-                  </Select.Group>
-                  <Select.Separator />
-                  <Select.Group>
-                    <Select.Label>内联杂志主题 (doocs/md)</Select.Label>
-                    {themes
-                      .filter((t) => !t.id.startsWith('wenyan_'))
-                      .map((t) => (
-                        <Select.Item key={t.id} value={t.id}>
-                          <Flex align="center" gap="2" as="span">
-                            <span
-                              style={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: 999,
-                                backgroundColor: getThemeColor(t),
-                                display: 'inline-block',
-                              }}
-                            />
-                            <span>{stripEmojis(t.name)}</span>
-                          </Flex>
-                        </Select.Item>
-                      ))}
-                  </Select.Group>
-                </Select.Content>
-              </Select.Root>
-
-              {/* Footnotes Switch */}
-              <Flex align="center" gap="2" style={{ paddingLeft: 4 }}>
-                <Switch
-                  size="1"
-                  checked={footnotesEnabled}
-                  onCheckedChange={(c) => void handleFootnotesToggle(c)}
-                />
-                <Text size="1" color="gray">
-                  外链转脚注
-                </Text>
-              </Flex>
-            </Flex>
-
-            {/* Right Toolbar Actions */}
-            <Flex align="center" gap="2" wrap="wrap">
-              <Button
-                size="1"
-                variant="surface"
-                color="gray"
-                type="button"
-                onClick={() => setGenOpen(true)}
-              >
-                <FilePlus2 size={13} />
-                生成新稿
-              </Button>
-
-              <Button
-                size="1"
-                variant="surface"
-                color="gray"
-                type="button"
-                disabled={!activeArticle?.id || busyAction === 'save'}
-                onClick={() => void handleSave()}
-              >
-                <Save size={13} />
-                {busyAction === 'save' ? '保存中...' : dirty ? '保存修改' : '保存'}
-              </Button>
-
-              <Button
-                size="1"
-                type="button"
-                disabled={!previewHtml}
-                style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                onClick={() =>
-                  void copyRichHtml(previewHtml, markdown).then((mode) =>
-                    toast.success(
-                      mode === 'rich'
-                        ? '已复制微信公众号内联富文本，可直接粘贴至公众号后台'
-                        : '已复制纯文本内容至剪贴板',
-                    ),
-                  )
-                }
-              >
-                <Copy size={13} />
-                复制微信富文本
-              </Button>
-            </Flex>
-          </Flex>
-
-          {/* 14 WeChat Inline-CSS Theme Swatch Pills Row */}
-          <Flex
-            align="center"
-            gap="1"
-            wrap="wrap"
+    <section
+      id="view-editorial"
+      className="studio-page"
+      aria-label="公众号排版"
+      style={{ gap: 18 }}
+    >
+      {/* ===================== TOP SINGLE SLEEK TOOLBAR STRIP ===================== */}
+      <header
+        style={{
+          background: '#FFFFFF',
+          borderRadius: 14,
+          padding: '12px 16px',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        {/* Row 1: Article Selector + 新建稿件 + 保存 + #09090B 复制微信富文本 */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div
             style={{
-              paddingTop: 6,
-              borderTop: '1px solid var(--gray-a4)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              flexWrap: 'wrap',
+              minWidth: 0,
+              flex: 1,
             }}
           >
-            <Text size="1" color="gray" style={{ marginRight: 4 }}>
-              主题 ({themes.length}):
-            </Text>
-            {themes.map((t) => {
-              const active = t.id === selectedTheme;
-              return (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
+              <div
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: 7,
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <FileText size={14} />
+              </div>
+              <h1
+                style={{
+                  margin: 0,
+                  fontSize: 16,
+                  fontWeight: 650,
+                  letterSpacing: '-0.02em',
+                  color: '#09090B',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                公众号排版工坊
+              </h1>
+            </div>
+
+            <span
+              aria-hidden="true"
+              style={{
+                width: 1,
+                height: 16,
+                background: 'rgba(15, 23, 42, 0.1)',
+                flexShrink: 0,
+              }}
+            />
+
+            {/* Article Selector Dropdown */}
+            <Select.Root
+              value={activeArticle?.id ? String(activeArticle.id) : undefined}
+              onValueChange={(v) => void handleSelectArticle(v)}
+              size="1"
+            >
+              <Select.Trigger
+                placeholder="选择历史稿件..."
+                variant="soft"
+                color="gray"
+                style={{
+                  minWidth: 210,
+                  maxWidth: 320,
+                  borderRadius: 8,
+                  fontSize: 12.5,
+                }}
+              />
+              <Select.Content position="popper">
+                {articles.length === 0 ? (
+                  <Select.Item value="empty" disabled>
+                    暂无历史稿件
+                  </Select.Item>
+                ) : (
+                  articles.map((art) => (
+                    <Select.Item key={String(art.id)} value={String(art.id)}>
+                      #{art.id} · {stripEmojis(art.title || '未命名稿件').slice(0, 28)}
+                    </Select.Item>
+                  ))
+                )}
+              </Select.Content>
+            </Select.Root>
+
+            {/* Link-to-Footnotes Toggle */}
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 12,
+                color: '#52525B',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Switch
+                size="1"
+                checked={footnotesEnabled}
+                onCheckedChange={(c) => void handleFootnotesToggle(c)}
+              />
+              <span>外链转脚注</span>
+            </label>
+          </div>
+
+          {/* Right Action Strip */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={() => setGenOpen(true)}
+              style={{
+                appearance: 'none',
+                border: 'none',
+                background: '#F4F4F5',
+                color: '#18181B',
+                height: 32,
+                padding: '0 12px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: 550,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <FilePlus2 size={13} />
+              新建稿件
+            </button>
+
+            <button
+              type="button"
+              disabled={!activeArticle?.id || busyAction === 'save'}
+              onClick={() => void handleSave()}
+              style={{
+                appearance: 'none',
+                border: 'none',
+                background: '#F4F4F5',
+                color: '#18181B',
+                height: 32,
+                padding: '0 12px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: 550,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                cursor: !activeArticle?.id ? 'not-allowed' : 'pointer',
+                whiteSpace: 'nowrap',
+                opacity: !activeArticle?.id ? 0.5 : 1,
+              }}
+            >
+              <Save size={13} />
+              {busyAction === 'save' ? '保存中...' : dirty ? '保存修改' : '保存'}
+              {dirty ? (
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    background: '#F59E0B',
+                  }}
+                />
+              ) : null}
+            </button>
+
+            <button
+              type="button"
+              disabled={!previewHtml}
+              onClick={() =>
+                void copyRichHtml(previewHtml, markdown).then((mode) =>
+                  toast.success(
+                    mode === 'rich'
+                      ? '已复制微信公众号内联富文本，可直接粘贴至公众号后台'
+                      : '已复制纯文本内容至剪贴板',
+                  ),
+                )
+              }
+              style={{
+                appearance: 'none',
+                border: 'none',
+                background: '#09090B',
+                color: '#FFFFFF',
+                height: 32,
+                padding: '0 14px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                cursor: previewHtml ? 'pointer' : 'not-allowed',
+                whiteSpace: 'nowrap',
+                opacity: previewHtml ? 1 : 0.55,
+              }}
+            >
+              <Copy size={13} />
+              复制微信富文本
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Compact Horizontal 14-Theme Color Dot Swatch Bar (Single Smooth Row) */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            overflowX: 'auto',
+            paddingTop: 8,
+            paddingBottom: 2,
+            borderTop: '1px solid rgba(15, 23, 42, 0.055)',
+            scrollbarWidth: 'thin',
+          }}
+        >
+          <span
+            className="studio-mono"
+            style={{
+              fontSize: 10.5,
+              fontWeight: 600,
+              color: '#71717A',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              paddingRight: 2,
+            }}
+          >
+            @wenyan-md
+          </span>
+
+          {wenyanThemes.map(renderSwatchPill)}
+
+          {wenyanThemes.length > 0 && doocsThemes.length > 0 ? (
+            <span
+              aria-hidden="true"
+              style={{
+                width: 1,
+                height: 16,
+                background: 'rgba(15, 23, 42, 0.1)',
+                margin: '0 4px',
+                flexShrink: 0,
+              }}
+            />
+          ) : null}
+
+          {doocsThemes.length > 0 ? (
+            <span
+              className="studio-mono"
+              style={{
+                fontSize: 10.5,
+                fontWeight: 600,
+                color: '#71717A',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                paddingRight: 2,
+              }}
+            >
+              doocs/md
+            </span>
+          ) : null}
+
+          {doocsThemes.map(renderSwatchPill)}
+        </div>
+      </header>
+
+      {/* ===================== CRAFT / NOTION / CLAUDE ARTIFACT SPLIT STAGE ===================== */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 20,
+          alignItems: 'flex-start',
+        }}
+      >
+        {/* Left Column: Clean Distraction-Free Writing Sheet */}
+        <div
+          style={{
+            flex: '1 1 400px',
+            minWidth: 0,
+            background: '#FFFFFF',
+            borderRadius: 16,
+            padding: '22px 26px',
+            boxShadow:
+              '0 4px 20px -6px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          {/* Borderless Title & Subtitle Inputs */}
+          <input
+            type="text"
+            placeholder="输入公众号文章主标题..."
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setDirty(true);
+            }}
+            style={{
+              width: '100%',
+              border: 'none',
+              outline: 'none',
+              background: 'transparent',
+              fontSize: 18,
+              fontWeight: 650,
+              letterSpacing: '-0.015em',
+              color: '#09090B',
+              padding: 0,
+              fontFamily: 'inherit',
+            }}
+          />
+
+          <input
+            type="text"
+            placeholder="选填导语或副标题摘要..."
+            value={subtitle}
+            onChange={(e) => {
+              setSubtitle(e.target.value);
+              setDirty(true);
+            }}
+            style={{
+              width: '100%',
+              border: 'none',
+              outline: 'none',
+              background: 'transparent',
+              fontSize: 13.5,
+              color: '#71717A',
+              padding: 0,
+              fontFamily: 'inherit',
+            }}
+          />
+
+          {/* Clean Formatting Chip Bar */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              flexWrap: 'wrap',
+              padding: '10px 0',
+              borderTop: '1px solid rgba(15, 23, 42, 0.06)',
+              borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              {[
+                {
+                  label: 'H2',
+                  onClick: () => void insertSnippetIntoMarkdown('## 核心判断与章节小节'),
+                },
+                {
+                  label: '引用',
+                  onClick: () =>
+                    void insertSnippetIntoMarkdown(
+                      '> 关键洞察：写下支撑全文的一手结论或反常识判断。',
+                    ),
+                },
+                {
+                  label: '表格',
+                  onClick: () =>
+                    void insertSnippetIntoMarkdown(
+                      '| 对比维度 | 传统方案 | 协同工作流 |\n| :--- | :--- | :--- |\n| 单篇耗时 | 180 分钟 | 22 分钟 |\n| 信源核验 | 2 条 | 10 条 |',
+                    ),
+                },
+              ].map((chip) => (
                 <button
-                  key={t.id}
+                  key={chip.label}
                   type="button"
-                  onClick={() => void handleThemeChange(t.id)}
-                  title={stripEmojis(t.description || t.name)}
+                  onClick={chip.onClick}
                   style={{
                     appearance: 'none',
-                    border: active
-                      ? '1px solid #18181B'
-                      : '1px solid var(--gray-a5, rgba(15,23,42,0.1))',
-                    background: active ? '#18181B' : '#FFFFFF',
-                    color: active ? '#FAFAFA' : '#3F3F46',
-                    borderRadius: 999,
-                    height: 24,
-                    padding: '0 9px',
-                    fontSize: 11.5,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
+                    border: 'none',
+                    height: 26,
+                    padding: '0 10px',
+                    borderRadius: 7,
+                    background: '#F4F4F5',
+                    color: '#27272A',
+                    fontSize: 12,
+                    fontWeight: 550,
                     cursor: 'pointer',
-                    transition: 'all 120ms ease',
+                    whiteSpace: 'nowrap',
                   }}
                 >
+                  {chip.label}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                disabled={!activeArticle?.id || busyAction === 'cover'}
+                onClick={() => void handleGenerateCover()}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  height: 26,
+                  padding: '0 10px',
+                  borderRadius: 7,
+                  background: '#F4F4F5',
+                  color: '#27272A',
+                  fontSize: 12,
+                  fontWeight: 550,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  cursor: !activeArticle?.id ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                  opacity: !activeArticle?.id ? 0.5 : 1,
+                }}
+              >
+                <ImageIcon size={12} />
+                {busyAction === 'cover' ? '封面渲染中...' : '生成封面'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span
+                className="studio-mono"
+                style={{
+                  fontSize: 11,
+                  color: '#71717A',
+                  background: '#F8FAFC',
+                  padding: '2px 8px',
+                  borderRadius: 6,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {stripEmojis(activeThemeObj?.engine || 'doocs/md-inline')}
+              </span>
+              <span
+                className="studio-mono"
+                style={{ fontSize: 11.5, color: '#52525B', whiteSpace: 'nowrap' }}
+              >
+                {wordCount} 字
+              </span>
+              {activeArticle?.id ? (
+                <button
+                  type="button"
+                  disabled={busyAction === 'delete'}
+                  onClick={() => void handleDeleteArticle()}
+                  title="删除当前稿件"
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#A1A1AA',
+                    padding: 4,
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                  }}
+                >
+                  <Trash2 size={13} />
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Distraction-Free Markdown Editor (Generous line-height 1.75) */}
+          <textarea
+            ref={textareaRef}
+            placeholder="在此沉浸式编辑 Markdown 正文，保存后右侧 375px 手机视口实时编译为纯内联 CSS..."
+            value={markdown}
+            onChange={(e) => {
+              setMarkdown(e.target.value);
+              setDirty(true);
+            }}
+            style={{
+              width: '100%',
+              minHeight: 520,
+              border: 'none',
+              outline: 'none',
+              resize: 'vertical',
+              background: 'transparent',
+              fontSize: 14,
+              lineHeight: 1.75,
+              color: '#18181B',
+              fontFamily: 'var(--studio-font-sans)',
+              padding: '4px 0 0',
+            }}
+          />
+        </div>
+
+        {/* Right Column: Shaded #F3F4F6 Device Preview Stage framing 375px Realistic WeChat Frame */}
+        <div
+          style={{
+            flex: '0 0 423px',
+            maxWidth: '100%',
+            position: 'sticky',
+            top: 12,
+            borderRadius: 16,
+            padding: 24,
+            backgroundColor: '#F3F4F6',
+            backgroundImage: 'radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px)',
+            backgroundSize: '16px 16px',
+            boxShadow: 'inset 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.05)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          <div
+            style={{
+              width: 375,
+              maxWidth: '100%',
+              background: '#FFFFFF',
+              borderRadius: 28,
+              overflow: 'hidden',
+              boxShadow:
+                '0 18px 36px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08)',
+            }}
+          >
+            {/* Subtle iPhone Notch + WeChat Status Bar */}
+            <div
+              style={{
+                padding: '8px 16px 9px',
+                background: '#FAFAFA',
+                borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: '#18181B',
+                }}
+              >
+                <span className="studio-mono">9:41</span>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 68,
+                    height: 15,
+                    borderRadius: 999,
+                    background: '#09090B',
+                  }}
+                />
+                <span className="studio-mono" style={{ fontSize: 10.5, color: '#52525B' }}>
+                  375px
+                </span>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  fontSize: 11.5,
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <span
                     style={{
                       width: 8,
                       height: 8,
-                      borderRadius: 999,
-                      backgroundColor: getThemeColor(t),
-                      border: active ? '1px solid rgba(255,255,255,0.65)' : 'none',
-                      flexShrink: 0,
+                      borderRadius: '50%',
+                      backgroundColor: getThemeColor(activeThemeObj),
                     }}
                   />
-                  <span>{stripEmojis(t.name)}</span>
-                </button>
-              );
-            })}
-          </Flex>
-        </Flex>
-      </Card>
-
-      {/* Clean 2-Column Split: Left Markdown & Craft Tabs | Right Sticky 375px WeChat Preview */}
-      <div className="studio-split-preview">
-        <Flex direction="column" gap="3" style={{ minWidth: 0 }}>
-          {/* Markdown Split Editor Surface */}
-          <Card size="2">
-            <Flex direction="column" gap="3">
-              <div className="studio-grid-2">
-                <Flex direction="column" gap="1">
-                  <Text size="1" color="gray" weight="medium">
-                    文章主标题
-                  </Text>
-                  <TextField.Root
-                    placeholder="输入公众号文章标题..."
-                    value={title}
-                    onChange={(e) => {
-                      setTitle(e.target.value);
-                      setDirty(true);
-                    }}
-                  />
-                </Flex>
-                <Flex direction="column" gap="1">
-                  <Text size="1" color="gray" weight="medium">
-                    导语 / 副标题
-                  </Text>
-                  <TextField.Root
-                    placeholder="选填副标题或摘要导语..."
-                    value={subtitle}
-                    onChange={(e) => {
-                      setSubtitle(e.target.value);
-                      setDirty(true);
-                    }}
-                  />
-                </Flex>
-              </div>
-
-              {/* Formatting & Meta Strip */}
-              <Flex justify="between" align="center" wrap="wrap" gap="2">
-                <Flex gap="1" wrap="wrap" align="center">
-                  <Button
-                    size="1"
-                    variant="soft"
-                    color="gray"
-                    type="button"
-                    onClick={() => void insertSnippetIntoMarkdown('## 核心判断与章节小节')}
-                  >
-                    H2 章节
-                  </Button>
-                  <Button
-                    size="1"
-                    variant="soft"
-                    color="gray"
-                    type="button"
-                    onClick={() =>
-                      void insertSnippetIntoMarkdown('> 关键洞察：写下支撑全文的一手结论或反常识判断。')
-                    }
-                  >
-                    金句引用
-                  </Button>
-                  <Button
-                    size="1"
-                    variant="soft"
-                    color="gray"
-                    type="button"
-                    onClick={() =>
-                      void insertSnippetIntoMarkdown(
-                        '| 对比维度 | 传统方案 | 协同工作流 |\n| :--- | :--- | :--- |\n| 单篇耗时 | 180 分钟 | 22 分钟 |\n| 信源核验 | 2 条 | 10 条 |',
-                      )
-                    }
-                  >
-                    对比表格
-                  </Button>
-                  <Button
-                    size="1"
-                    variant="soft"
-                    color="gray"
-                    type="button"
-                    disabled={!activeArticle?.id || busyAction === 'cover'}
-                    onClick={() => void handleGenerateCover()}
-                  >
-                    <ImageIcon size={12} />
-                    {busyAction === 'cover' ? '生成封面中...' : '生成 2.35:1 封面'}
-                  </Button>
-                </Flex>
-
-                <Flex align="center" gap="2">
-                  <Badge variant="surface" color="gray" className="studio-mono">
-                    {stripEmojis(activeThemeObj?.engine || 'doocs/md-inline')}
-                  </Badge>
-                  <Badge variant="soft" color="gray" className="studio-mono">
-                    {wordCount} 字
-                  </Badge>
-                  {activeArticle?.id ? (
-                    <Button
-                      size="1"
-                      variant="ghost"
-                      color="gray"
-                      type="button"
-                      disabled={busyAction === 'delete'}
-                      onClick={() => void handleDeleteArticle()}
-                      title="删除当前文章"
-                    >
-                      <Trash2 size={13} />
-                    </Button>
-                  ) : null}
-                </Flex>
-              </Flex>
-
-              <TextArea
-                ref={textareaRef}
-                rows={16}
-                className="studio-mono"
-                style={{ fontSize: 13, lineHeight: 1.68 }}
-                placeholder="在此编辑 Markdown 正文，保存后右侧 375px 视口实时编译为纯内联 CSS..."
-                value={markdown}
-                onChange={(e) => {
-                  setMarkdown(e.target.value);
-                  setDirty(true);
-                }}
-              />
-            </Flex>
-          </Card>
-
-          {/* 4-Capability Editorial Craft Tabs */}
-          <Card size="2">
-            <Tabs.Root value={craftTab} onValueChange={setCraftTab}>
-              <Tabs.List size="2">
-                <Tabs.Trigger value="charts">
-                  数据图表生成 ({charts.length})
-                </Tabs.Trigger>
-                <Tabs.Trigger value="cards">
-                  小红书 3:4 卡片组 ({socialCards.length})
-                </Tabs.Trigger>
-                <Tabs.Trigger value="rewrite">
-                  多平台改写 ({Object.keys(rewritesMap).length})
-                </Tabs.Trigger>
-                <Tabs.Trigger value="hkr">
-                  HKR 三维质检{hkrScore.hasScore ? ` (${hkrScore.tier})` : ''}
-                </Tabs.Trigger>
-              </Tabs.List>
-
-              {/* Tab 1: Data Charts & 1-Click Markdown Insert */}
-              <Tabs.Content value="charts" style={{ paddingTop: 14 }}>
-                <Flex direction="column" gap="3">
-                  <div className="studio-grid-2">
-                    <TextField.Root
-                      placeholder="可选图表标题（默认读取当前稿件标题）..."
-                      value={customChartTitle}
-                      onChange={(e) => setCustomChartTitle(e.target.value)}
-                    />
-                    <TextField.Root
-                      placeholder="金句海报文本（留空自动提取正文最佳引用块）..."
-                      value={customQuote}
-                      onChange={(e) => setCustomQuote(e.target.value)}
-                    />
-                  </div>
-
-                  <Flex gap="2" wrap="wrap">
-                    <Button
-                      size="1"
-                      type="button"
-                      style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                      disabled={!activeArticle?.id || busyAction !== null}
-                      onClick={() => void handleBuildChart('auto')}
-                    >
-                      <Layers size={13} />
-                      {busyAction === 'chart-auto' ? '生成套图中...' : '一键配套 4 类图表'}
-                    </Button>
-                    <Button
-                      size="1"
-                      variant="surface"
-                      color="gray"
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleBuildChart('comparison')}
-                    >
-                      <BarChart3 size={13} />
-                      横纵对比图
-                    </Button>
-                    <Button
-                      size="1"
-                      variant="surface"
-                      color="gray"
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleBuildChart('radar')}
-                    >
-                      <Radar size={13} />
-                      六维雷达卡
-                    </Button>
-                    <Button
-                      size="1"
-                      variant="surface"
-                      color="gray"
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleBuildChart('flowchart')}
-                    >
-                      <GitBranch size={13} />
-                      流程 SOP 图
-                    </Button>
-                    <Button
-                      size="1"
-                      variant="surface"
-                      color="gray"
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleBuildChart('quote')}
-                    >
-                      <Quote size={13} />
-                      金句海报
-                    </Button>
-                  </Flex>
-
-                  {charts.length === 0 ? (
-                    <Text size="2" color="gray">
-                      点击上方按钮生成数据对比图、雷达图、SOP 流程图或金句海报，支持一键插入正文。
-                    </Text>
-                  ) : (
-                    <div className="studio-grid-2">
-                      {charts.slice(0, 8).map((ch, idx) => {
-                        const imgUrl = ch.url || ch.image_url || ch.svg_url || '';
-                        const cleanChartTitle = stripEmojis(ch.title || ch.chart_type || '数据配图');
-                        const mdEmbed = ch.markdown_embed || `![${cleanChartTitle}](${imgUrl})`;
-                        return (
-                          <Card key={`${ch.filename || ch.id || idx}`} size="1">
-                            <Flex direction="column" gap="2">
-                              <Flex justify="between" align="center" gap="2">
-                                <Badge variant="soft" color="gray" className="studio-mono">
-                                  {stripEmojis(ch.chart_type || 'chart')}
-                                </Badge>
-                                {ch.aspect_ratio ? (
-                                  <Text size="1" color="gray" className="studio-mono">
-                                    {ch.aspect_ratio}
-                                  </Text>
-                                ) : null}
-                              </Flex>
-                              {imgUrl ? (
-                                <img
-                                  src={safeUrl(imgUrl)}
-                                  alt={cleanChartTitle}
-                                  loading="lazy"
-                                  style={{
-                                    width: '100%',
-                                    maxHeight: 160,
-                                    objectFit: 'contain',
-                                    background: '#F9F9FB',
-                                    borderRadius: 6,
-                                    border: '1px solid var(--gray-a4)',
-                                  }}
-                                />
-                              ) : null}
-                              <Text size="1" weight="medium" style={{ lineHeight: 1.4 }}>
-                                {cleanChartTitle}
-                              </Text>
-                              <Flex gap="2" wrap="wrap">
-                                <Button
-                                  size="1"
-                                  variant="surface"
-                                  color="gray"
-                                  type="button"
-                                  disabled={!imgUrl}
-                                  onClick={() =>
-                                    void insertSnippetIntoMarkdown(mdEmbed, true).then(() =>
-                                      toast.success('已将图表插入 Markdown 正文并同步预览'),
-                                    )
-                                  }
-                                >
-                                  <Plus size={12} />
-                                  插入正文
-                                </Button>
-                                <Button
-                                  size="1"
-                                  variant="ghost"
-                                  color="gray"
-                                  type="button"
-                                  onClick={() =>
-                                    void copyPlainText(mdEmbed).then(() =>
-                                      toast.success('已复制 Markdown 图片语法'),
-                                    )
-                                  }
-                                >
-                                  <Copy size={12} />
-                                  复制语法
-                                </Button>
-                              </Flex>
-                            </Flex>
-                          </Card>
-                        );
-                      })}
-                    </div>
-                  )}
-                </Flex>
-              </Tabs.Content>
-
-              {/* Tab 2: Xiaohongshu 3:4 Social Cards Slicer */}
-              <Tabs.Content value="cards" style={{ paddingTop: 14 }}>
-                <Flex direction="column" gap="3">
-                  <Flex gap="2" align="center" wrap="wrap">
-                    <Select.Root value={maxCards} onValueChange={setMaxCards}>
-                      <Select.Trigger style={{ width: 120 }} />
-                      <Select.Content>
-                        <Select.Item value="4">4 张卡片</Select.Item>
-                        <Select.Item value="6">6 张卡片</Select.Item>
-                        <Select.Item value="8">8 张卡片</Select.Item>
-                        <Select.Item value="9">9 张九宫格</Select.Item>
-                      </Select.Content>
-                    </Select.Root>
-                    <TextField.Root
-                      style={{ flex: 1, minWidth: 180 }}
-                      placeholder="卡片页脚署名..."
-                      value={cardBrand}
-                      onChange={(e) => setCardBrand(e.target.value)}
-                    />
-                    <Button
-                      size="1"
-                      type="button"
-                      style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                      disabled={!activeArticle?.id || busyAction === 'cards'}
-                      onClick={() => void handleSliceCards()}
-                    >
-                      <Layers size={13} />
-                      {busyAction === 'cards' ? '切片渲染中...' : '生成 3:4 知识卡片组'}
-                    </Button>
-                  </Flex>
-
-                  {socialCards.length === 0 ? (
-                    <Text size="2" color="gray">
-                      将当前长文核心章节与金句自动排版为 1080×1440 (3:4) 小红书视觉卡片组。
-                    </Text>
-                  ) : (
-                    <div className="studio-grid-3">
-                      {socialCards.map((card, idx) => (
-                        <Card key={`${card.url}-${idx}`} size="1">
-                          <Flex direction="column" gap="2">
-                            <img
-                              src={safeUrl(card.url)}
-                              alt={`卡片 ${card.index || idx + 1}`}
-                              loading="lazy"
-                              style={{
-                                width: '100%',
-                                aspectRatio: '3 / 4',
-                                objectFit: 'cover',
-                                borderRadius: 6,
-                                border: '1px solid var(--gray-a4)',
-                                background: '#F9F9FB',
-                              }}
-                            />
-                            <Flex justify="between" align="center">
-                              <Text size="1" color="gray" className="studio-mono">
-                                CARD {String(card.index || idx + 1).padStart(2, '0')}
-                              </Text>
-                              <Button asChild size="1" variant="ghost" color="gray">
-                                <a
-                                  href={safeUrl(card.url)}
-                                  download={`xhs_card_${idx + 1}.png`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  <Download size={12} />
-                                  下载
-                                </a>
-                              </Button>
-                            </Flex>
-                          </Flex>
-                        </Card>
-                      ))}
-                    </div>
-                  )}
-                </Flex>
-              </Tabs.Content>
-
-              {/* Tab 3: Multi-Platform Native Rewrite (Zhihu / Toutiao / Baijiahao / XHS / Weibo) */}
-              <Tabs.Content value="rewrite" style={{ paddingTop: 14 }}>
-                <Flex direction="column" gap="3">
-                  <Flex justify="between" align="center" wrap="wrap" gap="2">
-                    <Flex gap="1" wrap="wrap">
-                      {[
-                        { key: 'zhihu', label: '知乎' },
-                        { key: 'toutiao', label: '今日头条' },
-                        { key: 'baijiahao', label: '百家号' },
-                        { key: 'xiaohongshu', label: '小红书' },
-                        { key: 'weibo', label: '微博' },
-                      ].map((p) => (
-                        <Button
-                          key={p.key}
-                          size="1"
-                          variant={rewritePlatform === p.key ? 'solid' : 'surface'}
-                          color="gray"
-                          highContrast={rewritePlatform === p.key}
-                          type="button"
-                          onClick={() => setRewritePlatform(p.key)}
-                        >
-                          {p.label}
-                        </Button>
-                      ))}
-                    </Flex>
-
-                    <Button
-                      size="1"
-                      type="button"
-                      style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                      disabled={!activeArticle?.id || busyAction === 'rewrite'}
-                      onClick={() => void handleMultiRewrite()}
-                    >
-                      <RefreshCw size={13} />
-                      {busyAction === 'rewrite' ? '多端改写中...' : '生成多平台改写'}
-                    </Button>
-                  </Flex>
-
-                  {rewritesMap[rewritePlatform] ? (
-                    <Card size="1">
-                      <Flex direction="column" gap="2">
-                        <Flex justify="between" align="center" gap="2" wrap="wrap">
-                          <Flex align="center" gap="2">
-                            <Badge variant="soft" color="gray">
-                              {rewritesMap[rewritePlatform].label}
-                            </Badge>
-                            <Text size="2" weight="bold">
-                              {rewritesMap[rewritePlatform].title}
-                            </Text>
-                          </Flex>
-                          <Button
-                            size="1"
-                            variant="surface"
-                            color="gray"
-                            type="button"
-                            onClick={() =>
-                              void copyPlainText(
-                                `${rewritesMap[rewritePlatform].title}\n\n${rewritesMap[rewritePlatform].content}`,
-                              ).then(() => toast.success('已复制该平台改写草稿'))
-                            }
-                          >
-                            <Copy size={12} />
-                            复制全文
-                          </Button>
-                        </Flex>
-                        <TextArea
-                          rows={9}
-                          readOnly
-                          value={rewritesMap[rewritePlatform].content}
-                          style={{ fontSize: 12.5, lineHeight: 1.65 }}
-                        />
-                        {rewritesMap[rewritePlatform].tags.length > 0 ? (
-                          <Flex gap="1" wrap="wrap">
-                            {rewritesMap[rewritePlatform].tags.map((tag) => (
-                              <Badge key={tag} variant="surface" color="gray">
-                                #{tag}
-                              </Badge>
-                            ))}
-                          </Flex>
-                        ) : null}
-                      </Flex>
-                    </Card>
-                  ) : (
-                    <Text size="2" color="gray">
-                      点击「生成多平台改写」将当前公众号深度长文同步适配为知乎问答、今日头条、百家号专栏与小红书图文。
-                    </Text>
-                  )}
-                </Flex>
-              </Tabs.Content>
-
-              {/* Tab 4: HKR 3-Dimensional Quality Rubric */}
-              <Tabs.Content value="hkr" style={{ paddingTop: 14 }}>
-                <Flex direction="column" gap="3">
-                  <Flex justify="between" align="center">
-                    <Text size="2" color="gray">
-                      从阅读节奏 (Happy)、信息实证密度 (Knowledge)、情绪共鸣张力 (Resonance) 三维量化审校稿件。
-                    </Text>
-                    <Button
-                      size="1"
-                      type="button"
-                      style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
-                      disabled={!activeArticle?.id || busyAction === 'hkr'}
-                      onClick={() => void handleEvaluateHkr()}
-                    >
-                      <ShieldCheck size={13} />
-                      {busyAction === 'hkr' ? '质检中...' : '执行 HKR 质检'}
-                    </Button>
-                  </Flex>
-
-                  {hkrScore.hasScore ? (
-                    <Flex direction="column" gap="3">
-                      <div className="studio-grid-4">
-                        <Card size="1">
-                          <Flex direction="column" gap="1">
-                            <Text size="1" color="gray">
-                              综合评级
-                            </Text>
-                            <Flex align="baseline" gap="2">
-                              <Heading size="5" className="studio-mono">
-                                {hkrScore.total}
-                              </Heading>
-                              <Badge variant="solid" color="gray" highContrast>
-                                {hkrScore.tier} 级
-                              </Badge>
-                            </Flex>
-                          </Flex>
-                        </Card>
-                        <Card size="1">
-                          <Flex direction="column" gap="1">
-                            <Flex justify="between">
-                              <Text size="1" color="gray">
-                                Happy 阅读节奏
-                              </Text>
-                              <Text size="1" weight="bold" className="studio-mono">
-                                {hkrScore.happy}
-                              </Text>
-                            </Flex>
-                            <Progress value={hkrScore.happy} color="gray" />
-                          </Flex>
-                        </Card>
-                        <Card size="1">
-                          <Flex direction="column" gap="1">
-                            <Flex justify="between">
-                              <Text size="1" color="gray">
-                                Knowledge 信息密度
-                              </Text>
-                              <Text size="1" weight="bold" className="studio-mono">
-                                {hkrScore.knowledge}
-                              </Text>
-                            </Flex>
-                            <Progress value={hkrScore.knowledge} color="gray" />
-                          </Flex>
-                        </Card>
-                        <Card size="1">
-                          <Flex direction="column" gap="1">
-                            <Flex justify="between">
-                              <Text size="1" color="gray">
-                                Resonance 情绪共鸣
-                              </Text>
-                              <Text size="1" weight="bold" className="studio-mono">
-                                {hkrScore.resonance}
-                              </Text>
-                            </Flex>
-                            <Progress value={hkrScore.resonance} color="gray" />
-                          </Flex>
-                        </Card>
-                      </div>
-
-                      {hkrScore.clicheHits.length > 0 ? (
-                        <Card size="1">
-                          <Flex align="center" gap="2" wrap="wrap">
-                            <Text size="1" weight="medium" color="gray">
-                              命中模板套话 ({hkrScore.clicheHits.length}):
-                            </Text>
-                            {hkrScore.clicheHits.map((w) => (
-                              <Badge key={w} variant="surface" color="red">
-                                {w}
-                              </Badge>
-                            ))}
-                          </Flex>
-                        </Card>
-                      ) : null}
-
-                      {hkrScore.suggestions.length > 0 ? (
-                        <Card size="1">
-                          <Flex direction="column" gap="1">
-                            <Text size="1" weight="bold" color="gray">
-                              修订建议
-                            </Text>
-                            {hkrScore.suggestions.map((sug, i) => (
-                              <Flex key={i} align="start" gap="2">
-                                <CheckCircle2 size={13} style={{ marginTop: 3, flexShrink: 0 }} />
-                                <Text size="2">{sug}</Text>
-                              </Flex>
-                            ))}
-                          </Flex>
-                        </Card>
-                      ) : null}
-                    </Flex>
-                  ) : null}
-                </Flex>
-              </Tabs.Content>
-            </Tabs.Root>
-          </Card>
-        </Flex>
-
-        {/* Sticky 375px WeChat Mobile Preview Column */}
-        <div style={{ position: 'sticky', top: 64 }}>
-          <div className="wechat-device-frame">
-            <div className="wechat-device-statusbar">
-              <Flex align="center" gap="2" style={{ minWidth: 0 }}>
-                <span
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 999,
-                    backgroundColor: getThemeColor(activeThemeObj),
-                    flexShrink: 0,
-                  }}
-                />
-                <span
-                  style={{
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {stripEmojis(activeThemeObj?.name || '公众号实时预览')}
+                  <span style={{ fontWeight: 600, color: '#09090B' }}>
+                    {stripEmojis(activeThemeObj?.name || '公众号实时预览')}
+                  </span>
                 </span>
-              </Flex>
-              <span className="studio-mono">
-                375px · {activeArticle?.updated_at ? fmtDate(activeArticle.updated_at) : 'LIVE'}
-              </span>
+                <span className="studio-mono" style={{ fontSize: 10.5, color: '#71717A' }}>
+                  {activeArticle?.updated_at ? fmtDate(activeArticle.updated_at) : 'LIVE'}
+                </span>
+              </div>
             </div>
 
             {activeArticle?.cover_url ? (
-              <div style={{ borderBottom: '1px solid var(--gray-a4)' }}>
+              <div style={{ borderBottom: '1px solid rgba(15, 23, 42, 0.06)' }}>
                 <img
                   src={safeUrl(activeArticle.cover_url)}
                   alt="公众号 2.35:1 头条封面"
@@ -1495,29 +1332,28 @@ export function EditorialPage() {
               className="wechat-device-preview"
               style={{
                 backgroundColor: activeThemeObj?.dark_mode ? '#14181F' : '#FFFFFF',
+                maxHeight: 540,
               }}
               dangerouslySetInnerHTML={{
                 __html:
                   previewHtml ||
-                  '<p style="color:#889096;font-size:13px;margin:0;">选择左上角历史稿件或点击「生成新稿」，此处实时展示 375px 微信公众号纯内联 CSS 排版效果。</p>',
+                  '<p style="color:#889096;font-size:13px;margin:0;">选择上方历史稿件或点击「新建稿件」，此处实时展示 375px 微信公众号纯内联 CSS 排版效果。</p>',
               }}
             />
 
-            {/* Device Frame Footer Handoff Bar */}
-            <Flex
-              justify="between"
-              align="center"
-              gap="2"
+            {/* Clean Footer Handoff Bar */}
+            <div
               style={{
-                padding: '8px 12px',
-                background: '#F9F9FB',
-                borderTop: '1px solid var(--gray-a4)',
+                padding: '9px 14px',
+                background: '#FAFAFA',
+                borderTop: '1px solid rgba(15, 23, 42, 0.06)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
               }}
             >
-              <Button
-                size="1"
-                variant="ghost"
-                color="gray"
+              <button
                 type="button"
                 disabled={!activeArticle?.id}
                 onClick={() =>
@@ -1527,14 +1363,25 @@ export function EditorialPage() {
                     topic: title || activeArticle?.title,
                   })
                 }
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#3F3F46',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  cursor: activeArticle?.id ? 'pointer' : 'not-allowed',
+                  whiteSpace: 'nowrap',
+                }}
               >
                 <Mic size={12} />
                 转双人播客
-              </Button>
-              <Button
-                size="1"
-                variant="surface"
-                color="gray"
+              </button>
+
+              <button
                 type="button"
                 disabled={!activeArticle?.id}
                 onClick={() =>
@@ -1543,20 +1390,904 @@ export function EditorialPage() {
                     topic: title || activeArticle?.title,
                   })
                 }
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  height: 27,
+                  padding: '0 11px',
+                  borderRadius: 7,
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: activeArticle?.id ? 'pointer' : 'not-allowed',
+                  whiteSpace: 'nowrap',
+                }}
               >
-                <Send size={12} />
+                <Send size={11} />
                 五端合规分发
-                <ArrowUpRight size={12} />
-              </Button>
-            </Flex>
+                <ArrowUpRight size={11} />
+              </button>
+            </div>
           </div>
         </div>
+      </div>
+
+      {/* ===================== BOTTOM VISUAL ASSETS WORKBENCH ===================== */}
+      <div
+        style={{
+          background: '#FFFFFF',
+          borderRadius: 16,
+          padding: '18px 22px 22px',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+        }}
+      >
+        {/* Sleek Segmented Pill Tab Header */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div
+            role="tablist"
+            aria-label="视觉资产与多端衍生工作台"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: 4,
+              borderRadius: 10,
+              background: '#F4F4F5',
+              flexWrap: 'wrap',
+            }}
+          >
+            {(
+              [
+                { key: 'charts', label: `数据图表 (${charts.length})` },
+                { key: 'cards', label: `小红书 3:4 套卡 (${socialCards.length})` },
+                { key: 'rewrite', label: `多平台改写 (${Object.keys(rewritesMap).length})` },
+                {
+                  key: 'hkr',
+                  label: `HKR 质检${hkrScore.hasScore ? ` (${hkrScore.tier})` : ''}`,
+                },
+              ] as Array<{ key: WorkbenchTabKey; label: string }>
+            ).map((item) => {
+              const active = craftTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCraftTab(item.key)}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    height: 30,
+                    padding: '0 13px',
+                    borderRadius: 7,
+                    background: active ? '#FFFFFF' : 'transparent',
+                    color: active ? '#09090B' : '#52525B',
+                    boxShadow: active ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                    fontSize: 12.5,
+                    fontWeight: active ? 600 : 500,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <span style={{ fontSize: 12, color: '#71717A', whiteSpace: 'nowrap' }}>
+            视觉资产自动继承当前激活排版主题色板
+          </span>
+        </div>
+
+        {/* Tab 1: Airy Data Charts Gallery */}
+        {craftTab === 'charts' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
+              <input
+                type="text"
+                placeholder="可选图表标题（默认读取当前稿件标题）..."
+                value={customChartTitle}
+                onChange={(e) => setCustomChartTitle(e.target.value)}
+                style={{
+                  flex: '1 1 220px',
+                  height: 34,
+                  padding: '0 12px',
+                  borderRadius: 8,
+                  border: 'none',
+                  outline: 'none',
+                  background: '#F4F4F5',
+                  fontSize: 12.5,
+                  color: '#18181B',
+                  fontFamily: 'inherit',
+                }}
+              />
+              <input
+                type="text"
+                placeholder="金句海报文本（留空自动提取正文高光引用）..."
+                value={customQuote}
+                onChange={(e) => setCustomQuote(e.target.value)}
+                style={{
+                  flex: '1 1 220px',
+                  height: 34,
+                  padding: '0 12px',
+                  borderRadius: 8,
+                  border: 'none',
+                  outline: 'none',
+                  background: '#F4F4F5',
+                  fontSize: 12.5,
+                  color: '#18181B',
+                  fontFamily: 'inherit',
+                }}
+              />
+
+              <button
+                type="button"
+                disabled={!activeArticle?.id || busyAction !== null}
+                onClick={() => void handleBuildChart('auto')}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  height: 34,
+                  padding: '0 14px',
+                  borderRadius: 8,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  cursor: !activeArticle?.id ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Layers size={13} />
+                {busyAction === 'chart-auto' ? '生成套图中...' : '一键配套 4 类图表'}
+              </button>
+
+              {(
+                [
+                  { kind: 'comparison', label: '对比图', Icon: BarChart3 },
+                  { kind: 'radar', label: '雷达卡', Icon: Radar },
+                  { kind: 'flowchart', label: '流程图', Icon: GitBranch },
+                  { kind: 'quote', label: '金句海报', Icon: Quote },
+                ] as const
+              ).map(({ kind, label, Icon }) => (
+                <button
+                  key={kind}
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() => void handleBuildChart(kind)}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: '#F4F4F5',
+                    color: '#27272A',
+                    height: 34,
+                    padding: '0 11px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 550,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Icon size={12} />
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {charts.length === 0 ? (
+              <div
+                style={{
+                  padding: '28px 16px',
+                  borderRadius: 12,
+                  background: '#F8FAFC',
+                  textAlign: 'center',
+                  fontSize: 13,
+                  color: '#71717A',
+                }}
+              >
+                点击上方按钮生成数据对比图、六维雷达图、SOP 流程图或金句海报，支持一键插入正文。
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+                  gap: 14,
+                }}
+              >
+                {charts.slice(0, 8).map((ch, idx) => {
+                  const imgUrl = ch.url || ch.image_url || ch.svg_url || '';
+                  const cleanChartTitle = stripEmojis(ch.title || ch.chart_type || '数据配图');
+                  const mdEmbed = ch.markdown_embed || `![${cleanChartTitle}](${imgUrl})`;
+                  return (
+                    <div
+                      key={`${ch.filename || ch.id || idx}`}
+                      style={{
+                        borderRadius: 12,
+                        padding: 12,
+                        background: '#F8FAFC',
+                        boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.055)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 10,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 6,
+                        }}
+                      >
+                        <span
+                          className="studio-mono"
+                          style={{
+                            fontSize: 10.5,
+                            padding: '2px 7px',
+                            borderRadius: 6,
+                            background: '#FFFFFF',
+                            color: '#52525B',
+                          }}
+                        >
+                          {stripEmojis(ch.chart_type || 'chart')}
+                        </span>
+                        {ch.aspect_ratio ? (
+                          <span className="studio-mono" style={{ fontSize: 10.5, color: '#71717A' }}>
+                            {ch.aspect_ratio}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {imgUrl ? (
+                        <img
+                          src={safeUrl(imgUrl)}
+                          alt={cleanChartTitle}
+                          loading="lazy"
+                          style={{
+                            width: '100%',
+                            height: 146,
+                            objectFit: 'contain',
+                            background: '#FFFFFF',
+                            borderRadius: 8,
+                          }}
+                        />
+                      ) : null}
+
+                      <div
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 550,
+                          color: '#09090B',
+                          lineHeight: 1.4,
+                        }}
+                      >
+                        {cleanChartTitle}
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <button
+                          type="button"
+                          disabled={!imgUrl}
+                          onClick={() =>
+                            void insertSnippetIntoMarkdown(mdEmbed, true).then(() =>
+                              toast.success('已将图表插入 Markdown 正文并同步预览'),
+                            )
+                          }
+                          style={{
+                            appearance: 'none',
+                            border: 'none',
+                            background: '#09090B',
+                            color: '#FFFFFF',
+                            height: 27,
+                            padding: '0 10px',
+                            borderRadius: 7,
+                            fontSize: 11.5,
+                            fontWeight: 550,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          <Plus size={11} />
+                          插入正文
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void copyPlainText(mdEmbed).then(() =>
+                              toast.success('已复制 Markdown 图片语法'),
+                            )
+                          }
+                          style={{
+                            appearance: 'none',
+                            border: 'none',
+                            background: '#FFFFFF',
+                            color: '#3F3F46',
+                            height: 27,
+                            padding: '0 10px',
+                            borderRadius: 7,
+                            fontSize: 11.5,
+                            fontWeight: 500,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 4,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.08)',
+                          }}
+                        >
+                          <Copy size={11} />
+                          复制语法
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {/* Tab 2: Airy Xiaohongshu 3:4 Social Cards Gallery */}
+        {craftTab === 'cards' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <Select.Root value={maxCards} onValueChange={setMaxCards} size="2">
+                <Select.Trigger
+                  variant="soft"
+                  color="gray"
+                  style={{ width: 128, borderRadius: 8 }}
+                />
+                <Select.Content>
+                  <Select.Item value="4">4 张套卡</Select.Item>
+                  <Select.Item value="6">6 张套卡</Select.Item>
+                  <Select.Item value="8">8 张套卡</Select.Item>
+                  <Select.Item value="9">9 张九宫格</Select.Item>
+                </Select.Content>
+              </Select.Root>
+
+              <input
+                type="text"
+                placeholder="套卡页脚品牌署名..."
+                value={cardBrand}
+                onChange={(e) => setCardBrand(e.target.value)}
+                style={{
+                  flex: '1 1 200px',
+                  height: 34,
+                  padding: '0 12px',
+                  borderRadius: 8,
+                  border: 'none',
+                  outline: 'none',
+                  background: '#F4F4F5',
+                  fontSize: 12.5,
+                  color: '#18181B',
+                  fontFamily: 'inherit',
+                }}
+              />
+
+              <button
+                type="button"
+                disabled={!activeArticle?.id || busyAction === 'cards'}
+                onClick={() => void handleSliceCards()}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  height: 34,
+                  padding: '0 15px',
+                  borderRadius: 8,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  cursor: !activeArticle?.id ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Layers size={13} />
+                {busyAction === 'cards' ? '切片渲染中...' : '生成 3:4 知识套卡'}
+              </button>
+            </div>
+
+            {socialCards.length === 0 ? (
+              <div
+                style={{
+                  padding: '28px 16px',
+                  borderRadius: 12,
+                  background: '#F8FAFC',
+                  textAlign: 'center',
+                  fontSize: 13,
+                  color: '#71717A',
+                }}
+              >
+                将当前长文核心章节与金句自动排版为 1080×1440 (3:4) 小红书视觉套卡。
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))',
+                  gap: 14,
+                }}
+              >
+                {socialCards.map((card, idx) => (
+                  <div
+                    key={`${card.url}-${idx}`}
+                    style={{
+                      borderRadius: 12,
+                      padding: 10,
+                      background: '#F8FAFC',
+                      boxShadow: '0 0 0 1px rgba(15, 23, 42, 0.055)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                    }}
+                  >
+                    <img
+                      src={safeUrl(card.url)}
+                      alt={`卡片 ${card.index || idx + 1}`}
+                      loading="lazy"
+                      style={{
+                        width: '100%',
+                        aspectRatio: '3 / 4',
+                        objectFit: 'cover',
+                        borderRadius: 8,
+                        background: '#FFFFFF',
+                      }}
+                    />
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span className="studio-mono" style={{ fontSize: 11, color: '#71717A' }}>
+                        CARD {String(card.index || idx + 1).padStart(2, '0')}
+                      </span>
+                      <a
+                        href={safeUrl(card.url)}
+                        download={`xhs_card_${idx + 1}.png`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 600,
+                          color: '#09090B',
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                        }}
+                      >
+                        <Download size={11} />
+                        下载
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {/* Tab 3: Multi-Platform Native Rewrite */}
+        {craftTab === 'rewrite' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                {[
+                  { key: 'zhihu', label: '知乎' },
+                  { key: 'toutiao', label: '今日头条' },
+                  { key: 'baijiahao', label: '百家号' },
+                  { key: 'xiaohongshu', label: '小红书' },
+                  { key: 'weibo', label: '微博' },
+                ].map((p) => {
+                  const active = rewritePlatform === p.key;
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => setRewritePlatform(p.key)}
+                      style={{
+                        appearance: 'none',
+                        border: 'none',
+                        height: 28,
+                        padding: '0 12px',
+                        borderRadius: 999,
+                        background: active ? '#09090B' : '#F4F4F5',
+                        color: active ? '#FFFFFF' : '#3F3F46',
+                        fontSize: 12,
+                        fontWeight: active ? 600 : 500,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={!activeArticle?.id || busyAction === 'rewrite'}
+                onClick={() => void handleMultiRewrite()}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  height: 32,
+                  padding: '0 14px',
+                  borderRadius: 8,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  cursor: !activeArticle?.id ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <RefreshCw size={12} />
+                {busyAction === 'rewrite' ? '多端改写中...' : '生成多平台改写'}
+              </button>
+            </div>
+
+            {rewritesMap[rewritePlatform] ? (
+              <div
+                style={{
+                  borderRadius: 12,
+                  padding: '16px 18px',
+                  background: '#F8FAFC',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        background: '#FFFFFF',
+                        color: '#09090B',
+                      }}
+                    >
+                      {rewritesMap[rewritePlatform].label}
+                    </span>
+                    <span style={{ fontSize: 14, fontWeight: 650, color: '#09090B' }}>
+                      {rewritesMap[rewritePlatform].title}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyPlainText(
+                        `${rewritesMap[rewritePlatform].title}\n\n${rewritesMap[rewritePlatform].content}`,
+                      ).then(() => toast.success('已复制该平台改写草稿'))
+                    }
+                    style={{
+                      appearance: 'none',
+                      border: 'none',
+                      background: '#FFFFFF',
+                      color: '#18181B',
+                      height: 28,
+                      padding: '0 11px',
+                      borderRadius: 7,
+                      fontSize: 12,
+                      fontWeight: 550,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      cursor: 'pointer',
+                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                    }}
+                  >
+                    <Copy size={12} />
+                    复制全文
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    fontSize: 13.5,
+                    lineHeight: 1.72,
+                    color: '#27272A',
+                    whiteSpace: 'pre-wrap',
+                    maxHeight: 280,
+                    overflowY: 'auto',
+                  }}
+                >
+                  {rewritesMap[rewritePlatform].content}
+                </div>
+
+                {rewritesMap[rewritePlatform].tags.length > 0 ? (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {rewritesMap[rewritePlatform].tags.map((tag) => (
+                      <span
+                        key={tag}
+                        style={{
+                          fontSize: 11.5,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: '#FFFFFF',
+                          color: '#52525B',
+                        }}
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div
+                style={{
+                  padding: '28px 16px',
+                  borderRadius: 12,
+                  background: '#F8FAFC',
+                  textAlign: 'center',
+                  fontSize: 13,
+                  color: '#71717A',
+                }}
+              >
+                点击「生成多平台改写」将当前公众号长文同步适配为知乎深度回答、今日头条、百家号专栏、小红书与微博。
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {/* Tab 4: Airy HKR 3-Dimensional Quality Rubric */}
+        {craftTab === 'hkr' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <span style={{ fontSize: 13, color: '#52525B' }}>
+                从阅读节奏 (Happy)、信息实证密度 (Knowledge)、情绪共鸣张力 (Resonance) 三维量化审校稿件。
+              </span>
+
+              <button
+                type="button"
+                disabled={!activeArticle?.id || busyAction === 'hkr'}
+                onClick={() => void handleEvaluateHkr()}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  background: '#09090B',
+                  color: '#FFFFFF',
+                  height: 32,
+                  padding: '0 14px',
+                  borderRadius: 8,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  cursor: !activeArticle?.id ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <ShieldCheck size={13} />
+                {busyAction === 'hkr' ? '质检中...' : '执行 HKR 质检'}
+              </button>
+            </div>
+
+            {hkrScore.hasScore ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                    gap: 12,
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '14px 16px',
+                      borderRadius: 12,
+                      background: '#F8FAFC',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                    }}
+                  >
+                    <span style={{ fontSize: 11.5, color: '#71717A' }}>综合评级</span>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                      <span
+                        className="studio-mono"
+                        style={{ fontSize: 24, fontWeight: 700, color: '#09090B' }}
+                      >
+                        {hkrScore.total}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 650,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: '#09090B',
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        {hkrScore.tier} 级
+                      </span>
+                    </div>
+                  </div>
+
+                  {[
+                    { label: 'Happy 阅读节奏', val: hkrScore.happy },
+                    { label: 'Knowledge 信息密度', val: hkrScore.knowledge },
+                    { label: 'Resonance 情绪共鸣', val: hkrScore.resonance },
+                  ].map((metric) => (
+                    <div
+                      key={metric.label}
+                      style={{
+                        padding: '14px 16px',
+                        borderRadius: 12,
+                        background: '#F8FAFC',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ fontSize: 12, color: '#52525B' }}>{metric.label}</span>
+                        <span
+                          className="studio-mono"
+                          style={{ fontSize: 12.5, fontWeight: 700, color: '#09090B' }}
+                        >
+                          {metric.val}
+                        </span>
+                      </div>
+                      <Progress value={metric.val} color="gray" />
+                    </div>
+                  ))}
+                </div>
+
+                {hkrScore.clicheHits.length > 0 ? (
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      borderRadius: 10,
+                      background: '#FEF2F2',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span style={{ fontSize: 12, fontWeight: 600, color: '#991B1B' }}>
+                      命中模板套话 ({hkrScore.clicheHits.length}):
+                    </span>
+                    {hkrScore.clicheHits.map((w) => (
+                      <span
+                        key={w}
+                        style={{
+                          fontSize: 11.5,
+                          padding: '1px 8px',
+                          borderRadius: 999,
+                          background: '#FFFFFF',
+                          color: '#B91C1C',
+                        }}
+                      >
+                        {w}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
+                {hkrScore.suggestions.length > 0 ? (
+                  <div
+                    style={{
+                      padding: '12px 16px',
+                      borderRadius: 12,
+                      background: '#F8FAFC',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                    }}
+                  >
+                    <span style={{ fontSize: 12, fontWeight: 650, color: '#09090B' }}>
+                      审校修订建议
+                    </span>
+                    {hkrScore.suggestions.map((sug, i) => (
+                      <div
+                        key={i}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                          fontSize: 13,
+                          color: '#27272A',
+                        }}
+                      >
+                        <CheckCircle2
+                          size={14}
+                          color="#10B981"
+                          style={{ marginTop: 3, flexShrink: 0 }}
+                        />
+                        <span>{sug}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {/* Generate New Article Dialog */}
       <Dialog.Root open={genOpen} onOpenChange={setGenOpen}>
         <Dialog.Content maxWidth="480px">
-          <Dialog.Title>生成公众号深度稿件</Dialog.Title>
+          <Dialog.Title>新建公众号深度稿件</Dialog.Title>
           <Dialog.Description size="2" color="gray" mb="3">
             基于多角色协同编审流水线生成结构化长文，自动编译为所选主题的 375px 内联 HTML。
           </Dialog.Description>
@@ -1609,7 +2340,7 @@ export function EditorialPage() {
               </Dialog.Close>
               <Button
                 type="button"
-                style={{ backgroundColor: '#18181B', color: '#FAFAFA' }}
+                style={{ backgroundColor: '#09090B', color: '#FFFFFF' }}
                 disabled={busyAction === 'generate'}
                 onClick={() => void handleGenerateNew()}
               >

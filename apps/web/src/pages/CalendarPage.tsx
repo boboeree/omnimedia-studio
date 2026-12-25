@@ -484,6 +484,7 @@ function DroppableKanbanColumn({
 
 export function CalendarPage() {
   const activeTopic = useStudioStore((s) => s.activeTopic);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const setActiveArticleId = useStudioStore((s) => s.setActiveArticleId);
   const setActiveVideoId = useStudioStore((s) => s.setActiveVideoId);
@@ -541,6 +542,10 @@ export function CalendarPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadAll();
+  }, [loadAll, syncVersion]);
 
   const moveItemStageOptimistic = useCallback(
     async (item: CalendarCardRecord, targetStage: KanbanStageKey) => {

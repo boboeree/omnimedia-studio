@@ -21,9 +21,11 @@ from apps.api.routers import (
     crawlers,
     editorial,
     extractor,
+    harness,
     harvester,
     media_v3,
     nle,
+    ontology,
     publishers,
     replicator,
     scheduler,
@@ -151,11 +153,13 @@ app.add_middleware(
 # Outermost pure-ASGI observability middleware (zero SSE buffering, X-Request-ID, X-Process-Time-Ms, latency metrics)
 install_observability_middleware(app)
 
-# Register all 17 modular v2 + v3 API routers
+# Register all 19 modular v2 + v3 + v4.2 API routers (including Domain Ontology & Universal Agent Harness)
 app.include_router(system.router)
 app.include_router(trinity.router)
 app.include_router(nle.router)
 app.include_router(agent.router)
+app.include_router(ontology.router)
+app.include_router(harness.router)
 app.include_router(connectors.router)
 app.include_router(autopilot.router)
 app.include_router(scheduler.router)

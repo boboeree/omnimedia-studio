@@ -138,6 +138,7 @@ function readDimScore(item: ExtendedAihotItem, key: 'sig' | 'nov' | 'cred'): num
 }
 
 export function AihotPage() {
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const setActiveTopic = useStudioStore((s) => s.setActiveTopic);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -217,6 +218,13 @@ export function AihotPage() {
   useEffect(() => {
     void loadSecondary();
   }, [loadSecondary]);
+
+  useEffect(() => {
+    if (syncVersion > 0) {
+      void loadFeed();
+      void loadSecondary();
+    }
+  }, [loadFeed, loadSecondary, syncVersion]);
 
   const handleIngest = async () => {
     setBusyKey('ingest');

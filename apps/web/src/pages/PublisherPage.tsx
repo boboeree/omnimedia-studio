@@ -115,6 +115,7 @@ export function PublisherPage() {
   const activeTopic = useStudioStore((s) => s.activeTopic);
   const activeArticleId = useStudioStore((s) => s.activeArticleId);
   const activeVideoId = useStudioStore((s) => s.activeVideoId);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const setActiveArticleId = useStudioStore((s) => s.setActiveArticleId);
   const setActiveVideoId = useStudioStore((s) => s.setActiveVideoId);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -209,6 +210,10 @@ export function PublisherPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadAll();
+  }, [loadAll, syncVersion]);
 
   const handleSelectArticle = (val: string) => {
     setSelectedArticleId(val);

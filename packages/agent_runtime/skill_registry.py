@@ -413,7 +413,23 @@ def update_pipeline_context(ctx: dict[str, Any], tool_name: str, result: Any) ->
         if result.get("video_project_id") or result.get("project_id"):
             ctx["video_project_id"] = int(result.get("video_project_id") or result.get("project_id"))
 
-    if tool_name in ("import_to_omnicut_nle", "ai_edit_omnicut_timeline", "render_omnicut_nle_master"):
+    if tool_name in ("update_and_theme_wechat_article", "list_and_inspect_articles"):
+        if result.get("article_id"):
+            ctx["article_id"] = int(result["article_id"])
+        if result.get("campaign_id"):
+            ctx["campaign_id"] = int(result["campaign_id"])
+        if result.get("title"):
+            ctx["article_title"] = str(result["title"])
+
+    if tool_name in (
+        "import_to_omnicut_nle",
+        "import_jianying_draft_to_omnicut",
+        "inspect_omnicut_timeline",
+        "auto_cut_omnicut_scenedetect",
+        "export_omnicut_interchange_format",
+        "ai_edit_omnicut_timeline",
+        "render_omnicut_nle_master",
+    ):
         npid = result.get("project_id") or result.get("id") or (
             result.get("project", {}).get("id") if isinstance(result.get("project"), dict) else 0
         )
@@ -469,7 +485,13 @@ def resolve_step_arguments(
         elif ctx.get("video_project_id"):
             resolved["source_type"] = "video_project"
             resolved["source_id"] = int(ctx["video_project_id"])
-    if tool_name in ("ai_edit_omnicut_timeline", "render_omnicut_nle_master") and not resolved.get("project_id"):
+    if tool_name in (
+        "inspect_omnicut_timeline",
+        "auto_cut_omnicut_scenedetect",
+        "export_omnicut_interchange_format",
+        "ai_edit_omnicut_timeline",
+        "render_omnicut_nle_master",
+    ) and not resolved.get("project_id"):
         if ctx.get("nle_project_id"):
             resolved["project_id"] = int(ctx["nle_project_id"])
     if "raw_input" in props and not resolved.get("raw_input") and url:
@@ -482,21 +504,26 @@ def resolve_step_arguments(
         resolved["disassembly_id"] = int(ctx["disassembly_id"])
 
     if tool_name in (
+        "list_and_inspect_articles",
+        "update_and_theme_wechat_article",
         "evaluate_article_hkr",
         "render_wechat_inline_html",
         "adapt_five_platform_copy",
         "slice_xhs_social_cards",
         "validate_five_platform_compliance",
         "package_omnimedia_publish_bundle",
+        "dispatch_platform_publish_job",
         "render_golden_quote_poster",
     ):
         if "article_id" in props and not resolved.get("article_id") and ctx.get("article_id"):
             resolved["article_id"] = int(ctx["article_id"])
+        if "video_project_id" in props and not resolved.get("video_project_id") and ctx.get("video_project_id"):
+            resolved["video_project_id"] = int(ctx["video_project_id"])
         if "title" in props and not resolved.get("title") and ctx.get("article_title"):
             resolved["title"] = ctx["article_title"]
         if "article_title" in props and not resolved.get("article_title") and ctx.get("article_title"):
             resolved["article_title"] = ctx["article_title"]
-        if "markdown_content" in props and not resolved.get("markdown_content") and ctx.get("markdown_content"):
+        if "markdown_content" in props and not resolved.get("markdown_content") and ctx.get("markdown_content") and tool_name != "update_and_theme_wechat_article":
             resolved["markdown_content"] = ctx["markdown_content"]
 
     if tool_name == "audit_content_originality":
@@ -505,13 +532,22 @@ def resolve_step_arguments(
         if not resolved.get("article_id") and ctx.get("article_id"):
             resolved["article_id"] = int(ctx["article_id"])
 
-    if tool_name in ("slice_video_shots", "dewatermark_media_asset", "disassemble_viral_video"):
+    if tool_name in (
+        "slice_video_shots",
+        "extract_video_audio_and_subs",
+        "dewatermark_media_asset",
+        "disassemble_viral_video",
+    ):
         if "asset_id" in props and not resolved.get("asset_id") and ctx.get("asset_id"):
             resolved["asset_id"] = int(ctx["asset_id"])
         if "input_path" in props and not resolved.get("input_path") and ctx.get("asset_path"):
             resolved["input_path"] = ctx["asset_path"]
         if "file_path" in props and not resolved.get("file_path") and ctx.get("asset_path"):
             resolved["file_path"] = ctx["asset_path"]
+
+    if tool_name == "move_calendar_card_stage":
+        if not resolved.get("item_id") and ctx.get("calendar_item_id"):
+            resolved["item_id"] = int(ctx["calendar_item_id"])
 
     if tool_name == "overlay_digital_human_pip":
         if not resolved.get("video_project_id") and ctx.get("video_project_id"):

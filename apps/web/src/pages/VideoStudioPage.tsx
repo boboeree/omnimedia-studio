@@ -144,6 +144,7 @@ export function VideoStudioPage() {
   const activeTopic = useStudioStore((s) => s.activeTopic);
   const activeVideoId = useStudioStore((s) => s.activeVideoId);
   const viewPayload = useStudioStore((s) => s.viewPayload);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const setActiveVideoId = useStudioStore((s) => s.setActiveVideoId);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -300,6 +301,10 @@ export function VideoStudioPage() {
       stopWatchRef.current?.();
     };
   }, [loadAll]);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadAll();
+  }, [loadAll, syncVersion]);
 
   useEffect(() => {
     if (viewPayload?.mode === 'podcast' || viewPayload?.tab === 'podcast') {

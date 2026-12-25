@@ -16,11 +16,11 @@ def test_editorial_themes_footnotes_and_social_cards() -> None:
     init_db()
     client = TestClient(app)
 
-    # 1. Verify 8 WeChat themes
+    # 1. Verify 14 WeChat themes (8 doocs/md built-ins + 6 @wenyan-md/core OSS themes)
     themes_resp = client.get("/api/editorial/themes")
     assert themes_resp.status_code == 200
     themes = themes_resp.json()["themes"]
-    assert len(themes) == 8, f"Expected 8 WeChat themes, got {len(themes)}"
+    assert len(themes) >= 14, f"Expected >=14 WeChat themes (incl. @wenyan-md/core), got {len(themes)}"
 
     # Pick latest dossier if present
     dossiers = client.get("/api/replicator/dossiers?limit=5").json()["dossiers"]

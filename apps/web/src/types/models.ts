@@ -286,6 +286,127 @@ export interface AgentSession {
   updated_at?: string;
 }
 
+export interface AgentUiContext {
+  active_studio: StudioKey;
+  active_topic?: string;
+  campaign_id?: string | number | null;
+  article_id?: string | number | null;
+  nle_project_id?: string | number | null;
+  video_project_id?: string | number | null;
+  asset_id?: string | number | null;
+  dossier_id?: string | number | null;
+}
+
+export interface AgentUiEffects {
+  mutated_studios?: string[];
+  recommended_studio?: string;
+  entity_ids?: Record<string, string | number | null | undefined>;
+  [key: string]: unknown;
+}
+
+export interface ParityStudioRow {
+  studio_key: StudioKey;
+  studio_label: string;
+  group_label: string;
+  manual_operations: string[];
+  ai_tools: string[];
+  coverage_pct: number;
+  sample_prompt: string;
+}
+
+export interface ParityMatrixPayload {
+  ok?: boolean;
+  total_studios?: number;
+  total_tools?: number;
+  coverage_pct?: number;
+  studios?: Array<Record<string, unknown>>;
+  matrix?: Array<Record<string, unknown>>;
+  rows?: Array<Record<string, unknown>>;
+  [key: string]: unknown;
+}
+
+export interface CopilotQueuedPrompt {
+  id: number;
+  prompt: string;
+  autoRun: boolean;
+  engine?: 'react' | 'super';
+  entityRefs?: string[];
+  harnessDriver?: string;
+}
+
+export type HarnessDriverId =
+  | 'auto'
+  | 'claude_agent_sdk'
+  | 'deepseek_harness'
+  | 'universal_openai_mcp'
+  | 'local_deterministic';
+
+export type HarnessPermissionMode = 'auto_approve' | 'workspace_write' | 'read_only';
+
+export interface OntologyDomainSpec {
+  domain_key: string;
+  name: string;
+  description?: string;
+  entity_keys: string[];
+  entity_count?: number;
+  instance_count?: number;
+}
+
+export interface OntologyEntityFieldSpec {
+  name: string;
+  field_type: string;
+  label: string;
+  required?: boolean;
+  is_json?: boolean;
+}
+
+export interface OntologyRelationSpec {
+  source_entity: string;
+  target_entity: string;
+  relation_type: string;
+  via_field?: string;
+  label?: string;
+}
+
+export interface OntologyEntitySpec {
+  entity_key: string;
+  display_name: string;
+  domain_key: string;
+  table_name: string;
+  primary_key: string;
+  id_param_aliases?: string[];
+  studio_view: StudioKey | string;
+  description: string;
+  instance_count?: number;
+  fields: OntologyEntityFieldSpec[];
+  state_machine?: {
+    states?: string[];
+    initial_state?: string;
+    terminal_states?: string[];
+    transitions?: Array<Record<string, unknown>>;
+  };
+  relations?: OntologyRelationSpec[];
+  bound_tools: string[];
+}
+
+export interface OntologyEntityInstance {
+  ref: string;
+  entity_key: string;
+  entity_label?: string;
+  domain_key?: string;
+  instance_id: string | number;
+  title: string;
+  subtitle?: string;
+  status?: string;
+  studio_view?: StudioKey | string;
+  created_at?: string;
+  updated_at?: string;
+  summary?: string;
+  metrics?: Record<string, unknown>;
+  properties?: Record<string, unknown>;
+  bound_tools?: string[];
+}
+
 /* ---------------- Connectors ---------------- */
 export interface ConnectorSpec {
   id: string;

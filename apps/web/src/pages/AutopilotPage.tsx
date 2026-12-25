@@ -203,6 +203,7 @@ function resolveStageStatuses(
 export function AutopilotPage() {
   const activeTopic = useStudioStore((s) => s.activeTopic);
   const viewPayload = useStudioStore((s) => s.viewPayload);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const setActiveTopic = useStudioStore((s) => s.setActiveTopic);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -267,6 +268,11 @@ export function AutopilotPage() {
     void loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncVersion]);
 
   useEffect(() => {
     if (activeTopic && !queryOrUrl) {

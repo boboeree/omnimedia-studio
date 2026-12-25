@@ -2,14 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
   Button,
-  Card,
   Code,
   Dialog,
   Flex,
-  Heading,
-  SegmentedControl,
   Select,
-  Separator,
   Switch,
   Text,
   TextArea,
@@ -46,6 +42,7 @@ import {
 import { toast } from 'sonner';
 import { api, asList, copyPlainText } from '@/lib/api';
 import { safeUrl, stripEmojis } from '@/lib/runtime';
+import { useStudioStore } from '@/store/useStudioStore';
 
 const CLEAN_CONNECTOR_NAMES: Record<string, string> = {
   dify_workflow: 'Dify',
@@ -91,6 +88,14 @@ const ROUTING_MODE_LABELS: Record<string, string> = {
   remote_endpoint: '仅远程接入点',
 };
 
+const CATEGORY_TABS = [
+  { key: 'all', label: '全部' },
+  { key: 'agent_workflow', label: '工作流与 Agent' },
+  { key: 'av_voice_avatar', label: '音视频与数字人' },
+  { key: 'crawler_harvester', label: '采集与解析' },
+  { key: 'editorial_matrix', label: '排版与分发' },
+] as const;
+
 function triggerBlobDownload(filename: string, content: string, mimeType: string) {
   if (typeof document === 'undefined') return;
   const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
@@ -105,6 +110,7 @@ function triggerBlobDownload(filename: string, content: string, mimeType: string
 }
 
 export function ConnectorsPage() {
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const [connectors, setConnectors] = useState<Array<Record<string, any>>>([]);
   const [summary, setSummary] = useState<Record<string, any> | null>(null);
   const [category, setCategory] = useState<string>('all');
@@ -112,6 +118,7 @@ export function ConnectorsPage() {
   const [probingAll, setProbingAll] = useState<boolean>(false);
   const [probingSingleId, setProbingSingleId] = useState<string>('');
   const [blueprintLoadingKey, setBlueprintLoadingKey] = useState<string>('');
+  const [hoveredCid, setHoveredCid] = useState<string | null>(null);
 
   // Configuration Modal State
   const [configOpen, setConfigOpen] = useState<boolean>(false);
@@ -150,6 +157,10 @@ export function ConnectorsPage() {
     void loadConnectors();
   }, [loadConnectors]);
 
+  useEffect(() => {
+    if (syncVersion > 0) void loadConnectors();
+  }, [loadConnectors, syncVersion]);
+
   const handleProbeAll = async () => {
     setProbingAll(true);
     try {
@@ -160,7 +171,7 @@ export function ConnectorsPage() {
         await loadConnectors();
       }
       toast.success(
-        `并发探活完成 (${res?.duration_ms ?? 0} ms)：远程在线 ${res?.remote_online ?? 0} / 内置就绪 ${res?.native_ready_count ?? 16}`,
+        `并发探活完成 (${res?.duration_ms ?? 0} ms)：远程在线 ${res?.remote_online ?? 0} / Auto-Hybrid 就绪 ${res?.native_ready_count ?? 16}`,
       );
     } catch (err) {
       toast.error(`并发探活失败：${err instanceof Error ? err.message : String(err)}`);
@@ -176,7 +187,7 @@ export function ConnectorsPage() {
     try {
       const res = await api.connectors.probe(cid);
       await loadConnectors();
-      const routeLabel = res?.remote_reachable ? '远程已连' : '内置就绪';
+      const routeLabel = res?.remote_reachable ? '远程已连' : 'Auto-Hybrid 就绪';
       toast.success(`${cleanName} 探活完成：${routeLabel} (${res?.latency_ms ?? 0} ms)`);
     } catch (err) {
       toast.error(`探活失败：${err instanceof Error ? err.message : String(err)}`);
@@ -314,127 +325,244 @@ export function ConnectorsPage() {
   }, [category, connectors, searchQuery]);
 
   const totalCount = connectors.length || 16;
+  const remoteOnlineCount = Number(summary?.remote_online_count ?? 0);
+  const nativeReadyCount = Number(summary?.native_ready_count ?? totalCount);
 
   return (
-    <section id="view-connectors" className="studio-page" aria-label="开源接入点">
-      {/* Header + Probe All & 4 Blueprint Export Outline Buttons */}
-      <div className="studio-header">
-        <div className="studio-header-main">
-          <h1 className="studio-title">
-            <Blocks size={18} strokeWidth={1.75} />
-            <span>开源引擎接入点目录</span>
-          </h1>
-          <p className="studio-subtitle">
-            统一管理 {totalCount} 个旗舰开源组件接入点，支持 Auto-Hybrid 远程优先路由与内置 Python 引擎无缝回退。
-          </p>
+    <section
+      id="view-connectors"
+      className="studio-page"
+      aria-label="开源接入点"
+      style={{ gap: 18 }}
+    >
+      {/* ===================== VERCEL MARKETPLACE HEADER & BLUEPRINT STRIP ===================== */}
+      <header style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          {/* Left: Title & Live Status Pill */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                background: '#09090B',
+                color: '#FFFFFF',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Blocks size={15} strokeWidth={2} />
+            </div>
+
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 18,
+                fontWeight: 650,
+                letterSpacing: '-0.02em',
+                color: '#09090B',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              开源引擎接入点目录
+            </h1>
+
+            <span
+              className="studio-mono"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                height: 24,
+                padding: '0 10px',
+                borderRadius: 999,
+                background: '#ECFDF5',
+                color: '#065F46',
+                fontSize: 11.5,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  background: '#10B981',
+                }}
+              />
+              {nativeReadyCount}/{totalCount} Auto-Hybrid 就绪 · 远程在线 {remoteOnlineCount}
+            </span>
+          </div>
+
+          {/* Right: Blueprint Quick Export Pills + Probe All CTA */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {(
+              [
+                { key: 'n8n_workflow_json', label: 'n8n JSON', Icon: Download },
+                { key: 'dify_openapi_schema', label: 'Dify OpenAPI', Icon: FileCode2 },
+                { key: 'mcp_server_config', label: 'MCP 配置', Icon: Plug },
+                { key: 'docker_compose_giants_yaml', label: 'Docker Compose', Icon: Layers },
+              ] as const
+            ).map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                disabled={blueprintLoadingKey === key}
+                onClick={() => void handleDownloadBlueprint(key)}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  height: 30,
+                  padding: '0 10px',
+                  borderRadius: 8,
+                  background: '#F4F4F5',
+                  color: '#3F3F46',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Icon size={12} />
+                {label}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              disabled={probingAll}
+              onClick={() => void handleProbeAll()}
+              style={{
+                appearance: 'none',
+                border: 'none',
+                background: '#09090B',
+                color: '#FFFFFF',
+                height: 32,
+                padding: '0 14px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                cursor: probingAll ? 'wait' : 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <RefreshCw size={12} />
+              {probingAll ? '并发探活中...' : '并发探活全部'}
+            </button>
+          </div>
         </div>
 
-        <Flex gap="2" align="center" wrap="wrap">
-          <Button
-            size="2"
-            type="button"
-            disabled={probingAll}
-            onClick={() => void handleProbeAll()}
-            style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+        {/* Airy Category Segmented Pill Bar + Search */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div
+            role="tablist"
+            aria-label="接入点分类筛选"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              padding: 4,
+              borderRadius: 10,
+              background: '#F4F4F5',
+              flexWrap: 'wrap',
+            }}
           >
-            <RefreshCw size={13} />
-            {probingAll ? '并发探活中...' : '并发探活全部接入点'}
-          </Button>
-        </Flex>
-      </div>
+            {CATEGORY_TABS.map((item) => {
+              const active = category === item.key;
+              const labelText = item.key === 'all' ? `全部 (${totalCount})` : item.label;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategory(item.key)}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    height: 29,
+                    padding: '0 12px',
+                    borderRadius: 7,
+                    background: active ? '#FFFFFF' : 'transparent',
+                    color: active ? '#09090B' : '#52525B',
+                    boxShadow: active ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                    fontSize: 12.5,
+                    fontWeight: active ? 600 : 500,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {labelText}
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Category SegmentedControl + Search + 4 Blueprint Outline Buttons */}
-      <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
-        <Flex direction="column" gap="3">
-          <Flex justify="between" align="center" wrap="wrap" gap="3">
-            <SegmentedControl.Root value={category} onValueChange={setCategory} size="2">
-              <SegmentedControl.Item value="all">全部 ({totalCount})</SegmentedControl.Item>
-              <SegmentedControl.Item value="agent_workflow">工作流与 Agent</SegmentedControl.Item>
-              <SegmentedControl.Item value="av_voice_avatar">音视频与数字人</SegmentedControl.Item>
-              <SegmentedControl.Item value="crawler_harvester">采集与解析</SegmentedControl.Item>
-              <SegmentedControl.Item value="editorial_matrix">排版与分发</SegmentedControl.Item>
-            </SegmentedControl.Root>
-
-            <TextField.Root
-              size="2"
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 7,
+              height: 34,
+              padding: '0 12px',
+              borderRadius: 9,
+              background: '#F4F4F5',
+              width: 240,
+            }}
+          >
+            <Search size={13} color="#71717A" />
+            <input
+              type="text"
               placeholder="搜索组件 / 协议 / 仓库..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ minWidth: 220 }}
-            >
-              <TextField.Slot>
-                <Search size={13} />
-              </TextField.Slot>
-            </TextField.Root>
-          </Flex>
+              style={{
+                width: '100%',
+                border: 'none',
+                outline: 'none',
+                background: 'transparent',
+                fontSize: 12.5,
+                color: '#09090B',
+                fontFamily: 'inherit',
+              }}
+            />
+          </div>
+        </div>
+      </header>
 
-          <Separator size="4" />
-
-          <Flex justify="between" align="center" wrap="wrap" gap="2">
-            <Flex gap="2" align="center" wrap="wrap">
-              <Text size="1" color="gray">
-                双向集成蓝图导出：
-              </Text>
-              <Button
-                size="1"
-                variant="outline"
-                color="gray"
-                type="button"
-                disabled={blueprintLoadingKey === 'n8n_workflow_json'}
-                onClick={() => void handleDownloadBlueprint('n8n_workflow_json')}
-              >
-                <Download size={12} />
-                导出 n8n JSON
-              </Button>
-              <Button
-                size="1"
-                variant="outline"
-                color="gray"
-                type="button"
-                disabled={blueprintLoadingKey === 'dify_openapi_schema'}
-                onClick={() => void handleDownloadBlueprint('dify_openapi_schema')}
-              >
-                <FileCode2 size={12} />
-                Dify OpenAPI 3.1
-              </Button>
-              <Button
-                size="1"
-                variant="outline"
-                color="gray"
-                type="button"
-                disabled={blueprintLoadingKey === 'mcp_server_config'}
-                onClick={() => void handleDownloadBlueprint('mcp_server_config')}
-              >
-                <Plug size={12} />
-                MCP Server 配置
-              </Button>
-              <Button
-                size="1"
-                variant="outline"
-                color="gray"
-                type="button"
-                disabled={blueprintLoadingKey === 'docker_compose_giants_yaml'}
-                onClick={() => void handleDownloadBlueprint('docker_compose_giants_yaml')}
-              >
-                <Layers size={12} />
-                docker-compose.giants.yml
-              </Button>
-            </Flex>
-
-            <Flex gap="2" align="center">
-              <Badge variant="surface" color="gray" className="studio-mono">
-                远程已连 {summary?.remote_online_count ?? 0}
-              </Badge>
-              <Badge variant="surface" color="gray" className="studio-mono">
-                内置就绪 {summary?.native_ready_count ?? totalCount}
-              </Badge>
-            </Flex>
-          </Flex>
-        </Flex>
-      </Card>
-
-      {/* 3-Column Vercel Integrations Directory Card Grid */}
-      <div className="studio-grid-3">
+      {/* ===================== VERCEL MARKETPLACE 3-COLUMN INTEGRATION GRID ===================== */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+          gap: 14,
+        }}
+      >
         {filteredConnectors.map((conn) => {
           const cid = String(conn.connector_id || conn.id);
           const displayName = CLEAN_CONNECTOR_NAMES[cid] || stripEmojis(conn.name || cid);
@@ -444,12 +572,16 @@ export function ConnectorsPage() {
             isEnabled &&
             Boolean(conn.remote_reachable) &&
             conn.routing_mode !== 'embedded_native';
+
           const statusText = !isEnabled
             ? '已停用'
             : isRemoteConnected
               ? '远程已连'
-              : '内置就绪';
-          const dotColor = !isEnabled ? '#A1A1AA' : '#16A34A';
+              : conn.routing_mode === 'embedded_native'
+                ? '内置就绪'
+                : 'Auto-Hybrid 就绪';
+          const dotColor = !isEnabled ? '#A1A1AA' : '#10B981';
+
           const endpointText = String(conn.endpoint_url || conn.default_endpoint || cid);
           const repoSlug = String(conn.upstream_repo || '');
           const repoHref = conn.upstream_url
@@ -457,85 +589,114 @@ export function ConnectorsPage() {
             : repoSlug
               ? safeUrl(`https://github.com/${repoSlug}`)
               : '#';
+          const isHovered = hoveredCid === cid;
 
           return (
-            <Card
+            <article
               key={cid}
-              size="2"
+              onMouseEnter={() => setHoveredCid(cid)}
+              onMouseLeave={() => setHoveredCid(null)}
               style={{
-                border: '1px solid #E4E4E7',
+                borderRadius: 14,
+                padding: 18,
                 background: '#FFFFFF',
+                boxShadow: isHovered
+                  ? '0 6px 20px -6px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.11)'
+                  : '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
+                gap: 14,
+                minWidth: 0,
+                transition: 'box-shadow 140ms ease',
               }}
             >
-              <Flex direction="column" gap="3" style={{ height: '100%' }}>
-                {/* Card Top Header: 32x32 #F4F4F5 Icon Box + Project Name + 6px #16A34A Status Dot */}
-                <Flex justify="between" align="start" gap="2">
-                  <Flex align="center" gap="3" style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {/* Card Top: 36x36 #F4F4F5 Icon Tile + Title/Repo + Green Auto-Hybrid Status Dot */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
                     <div
                       style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 7,
+                        width: 36,
+                        height: 36,
+                        borderRadius: 10,
                         background: '#F4F4F5',
-                        border: '1px solid #E4E4E7',
-                        color: '#18181B',
+                        color: '#09090B',
                         display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
                       }}
                     >
-                      <IconComp size={16} strokeWidth={1.75} />
+                      <IconComp size={17} strokeWidth={1.8} />
                     </div>
+
                     <div style={{ minWidth: 0 }}>
-                      <Heading
-                        size="3"
+                      <div
                         style={{
                           fontSize: 14.5,
-                          color: '#18181B',
+                          fontWeight: 650,
+                          letterSpacing: '-0.01em',
+                          color: '#09090B',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                         }}
                       >
                         {displayName}
-                      </Heading>
-                      {repoSlug && (
+                      </div>
+
+                      {repoSlug ? (
                         <a
                           href={repoHref}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="studio-mono"
                           style={{
+                            marginTop: 2,
                             fontSize: 11,
                             color: '#71717A',
                             textDecoration: 'none',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: 3,
+                            maxWidth: '100%',
                           }}
                         >
-                          <span>{repoSlug}</span>
-                          <ExternalLink size={10} />
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {repoSlug}
+                          </span>
+                          <ExternalLink size={10} style={{ flexShrink: 0 }} />
                         </a>
-                      )}
+                      ) : null}
                     </div>
-                  </Flex>
+                  </div>
 
-                  <div
+                  {/* Green Auto-Hybrid 就绪 Status Dot Pill */}
+                  <span
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: 6,
-                      padding: '2px 8px',
+                      gap: 5,
+                      padding: '3px 9px',
                       borderRadius: 999,
-                      border: '1px solid #E4E4E7',
-                      background: '#FAFAFA',
+                      background: !isEnabled ? '#F4F4F5' : '#F0FDF4',
+                      color: !isEnabled ? '#71717A' : '#166534',
                       fontSize: 11,
-                      color: '#18181B',
+                      fontWeight: 600,
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
                     }}
@@ -550,106 +711,158 @@ export function ConnectorsPage() {
                       }}
                     />
                     <span>{statusText}</span>
-                  </div>
-                </Flex>
+                  </span>
+                </div>
 
-                {/* Protocol & Routing Mode Badges */}
-                <Flex gap="1" wrap="wrap" align="center">
-                  <Badge variant="surface" color="gray" size="1" className="studio-mono">
-                    {String(conn.protocol || 'REST-API')}
-                  </Badge>
-                  <Badge variant="soft" color="gray" size="1">
-                    {conn.routing_mode === 'embedded_native'
-                      ? 'Embedded'
-                      : conn.routing_mode === 'remote_endpoint'
-                        ? 'Remote'
-                        : 'Auto-Hybrid'}
-                  </Badge>
-                  {typeof conn.last_probe_ms === 'number' && conn.last_probe_ms > 0 && (
-                    <Text size="1" color="gray" className="studio-mono">
-                      {conn.last_probe_ms} ms
-                    </Text>
-                  )}
-                </Flex>
-
-                {/* Clean Description */}
-                <Text
-                  size="2"
-                  color="gray"
+                {/* Concise Description */}
+                <div
                   style={{
-                    lineHeight: 1.55,
                     fontSize: 12.5,
-                    flex: 1,
+                    lineHeight: 1.58,
+                    color: '#52525B',
                   }}
                 >
                   {stripEmojis(conn.description || '')}
-                </Text>
+                </div>
 
-                {/* Monospace Endpoint Line */}
+                {/* Whisper-Clean Protocol & Endpoint Micro-Strip */}
                 <div
                   className="studio-mono"
                   style={{
-                    padding: '5px 8px',
-                    borderRadius: 6,
-                    background: '#FAFAFA',
-                    border: '1px solid #F4F4F5',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
                     fontSize: 11,
-                    color: '#52525B',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
+                    color: '#71717A',
+                    minWidth: 0,
                   }}
                   title={endpointText}
                 >
-                  {endpointText}
-                </div>
-
-                {/* Footer Action Row: 配置 + 探活 + 试运行 */}
-                <Flex justify="between" align="center" gap="2">
-                  <Button
-                    size="1"
-                    variant="outline"
-                    color="gray"
-                    type="button"
-                    onClick={() => openConfigModal(conn)}
+                  <span
+                    style={{
+                      padding: '1px 6px',
+                      borderRadius: 5,
+                      background: '#F4F4F5',
+                      color: '#3F3F46',
+                      fontWeight: 550,
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    }}
                   >
-                    <Settings2 size={12} />
-                    配置
-                  </Button>
+                    {String(conn.protocol || 'REST-API')}
+                  </span>
 
-                  <Flex gap="2">
-                    <Button
-                      size="1"
-                      variant="surface"
-                      color="gray"
-                      type="button"
-                      disabled={probingSingleId === cid}
-                      onClick={() => void handleProbeOne(conn)}
-                    >
-                      <Activity size={12} />
-                      {probingSingleId === cid ? '探活中' : '探活'}
-                    </Button>
-                    <Button
-                      size="1"
-                      variant="soft"
-                      color="gray"
-                      type="button"
-                      onClick={() => openInvokeModal(conn)}
-                    >
-                      <Play size={12} />
-                      试运行
-                    </Button>
-                  </Flex>
-                </Flex>
-              </Flex>
-            </Card>
+                  <span
+                    style={{
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      flex: 1,
+                    }}
+                  >
+                    {endpointText}
+                  </span>
+
+                  {typeof conn.last_probe_ms === 'number' && conn.last_probe_ms > 0 ? (
+                    <span style={{ color: '#10B981', fontWeight: 600, flexShrink: 0 }}>
+                      {conn.last_probe_ms}ms
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Clean Footer Actions */}
+              <div
+                style={{
+                  paddingTop: 11,
+                  borderTop: '1px solid rgba(15, 23, 42, 0.055)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => openConfigModal(conn)}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#52525B',
+                    height: 28,
+                    padding: '0 8px',
+                    borderRadius: 7,
+                    fontSize: 12,
+                    fontWeight: 550,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <Settings2 size={12} />
+                  配置
+                </button>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <button
+                    type="button"
+                    disabled={probingSingleId === cid}
+                    onClick={() => void handleProbeOne(conn)}
+                    style={{
+                      appearance: 'none',
+                      border: 'none',
+                      background: '#F4F4F5',
+                      color: '#27272A',
+                      height: 28,
+                      padding: '0 10px',
+                      borderRadius: 7,
+                      fontSize: 12,
+                      fontWeight: 550,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      cursor: probingSingleId === cid ? 'wait' : 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <Activity size={12} />
+                    {probingSingleId === cid ? '探活中' : '探活'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openInvokeModal(conn)}
+                    style={{
+                      appearance: 'none',
+                      border: 'none',
+                      background: '#09090B',
+                      color: '#FFFFFF',
+                      height: 28,
+                      padding: '0 11px',
+                      borderRadius: 7,
+                      fontSize: 12,
+                      fontWeight: 550,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <Play size={11} fill="currentColor" />
+                    试运行
+                  </button>
+                </div>
+              </div>
+            </article>
           );
         })}
       </div>
 
-      {/* ======================================================================= */}
-      {/* DIALOG 1: Connector Configuration Modal                                 */}
-      {/* ======================================================================= */}
+      {/* ===================== DIALOG 1: CONNECTOR CONFIGURATION MODAL ===================== */}
       <Dialog.Root open={configOpen} onOpenChange={setConfigOpen}>
         <Dialog.Content maxWidth="520px">
           <Dialog.Title>
@@ -663,7 +876,7 @@ export function ConnectorsPage() {
             设置外部服务端点 URL、鉴权密钥与 Auto-Hybrid 混合路由策略。
           </Dialog.Description>
 
-          {editingConn && (
+          {editingConn ? (
             <Flex direction="column" gap="3" mt="3">
               <Flex justify="between" align="center">
                 <Code size="2">{String(editingConn.connector_id || editingConn.id)}</Code>
@@ -734,19 +947,17 @@ export function ConnectorsPage() {
                   type="button"
                   disabled={cfgSaving}
                   onClick={() => void handleSaveConfig()}
-                  style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                  style={{ backgroundColor: '#09090B', color: '#FFFFFF', cursor: 'pointer' }}
                 >
                   {cfgSaving ? '保存中...' : '保存配置'}
                 </Button>
               </Flex>
             </Flex>
-          )}
+          ) : null}
         </Dialog.Content>
       </Dialog.Root>
 
-      {/* ======================================================================= */}
-      {/* DIALOG 2: Connector Test Invocation Modal                               */}
-      {/* ======================================================================= */}
+      {/* ===================== DIALOG 2: CONNECTOR TEST INVOCATION MODAL ===================== */}
       <Dialog.Root open={invokeOpen} onOpenChange={setInvokeOpen}>
         <Dialog.Content maxWidth="620px">
           <Dialog.Title>
@@ -760,7 +971,7 @@ export function ConnectorsPage() {
             验证远程接入点或内置原生回退引擎的端到端调用响应与耗时。
           </Dialog.Description>
 
-          {invokingConn && (
+          {invokingConn ? (
             <Flex direction="column" gap="3" mt="3">
               <Flex direction="column" gap="1">
                 <Text size="1" weight="medium" color="gray">
@@ -794,7 +1005,7 @@ export function ConnectorsPage() {
                 />
               </Flex>
 
-              {invokeResult && (
+              {invokeResult ? (
                 <Flex direction="column" gap="2">
                   <Flex justify="between" align="center" wrap="wrap" gap="2">
                     <Flex gap="2" align="center">
@@ -833,16 +1044,11 @@ export function ConnectorsPage() {
                     className="studio-mono"
                     value={JSON.stringify(invokeResult.result, null, 2)
                       .split('\n')
-                      .map((ln) =>
-                        ln.replace(
-                          /(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}|\uFE0F|\u200D)+/gu,
-                          '',
-                        ),
-                      )
+                      .map((ln) => stripEmojis(ln))
                       .join('\n')}
                   />
                 </Flex>
-              )}
+              ) : null}
 
               <Flex justify="end" gap="2" mt="2">
                 <Dialog.Close>
@@ -854,14 +1060,14 @@ export function ConnectorsPage() {
                   type="button"
                   disabled={invokeBusy}
                   onClick={() => void handleRunInvoke()}
-                  style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                  style={{ backgroundColor: '#09090B', color: '#FFFFFF', cursor: 'pointer' }}
                 >
                   <Play size={13} />
                   {invokeBusy ? '执行中...' : '发送试运行请求'}
                 </Button>
               </Flex>
             </Flex>
-          )}
+          ) : null}
         </Dialog.Content>
       </Dialog.Root>
     </section>

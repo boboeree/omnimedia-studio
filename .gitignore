@@ -13,9 +13,11 @@ env/
 .env.*
 !.env.example
 
-# SQLite databases
+# SQLite databases & local agent harness runtime homes
 data/*.db*
 data/*.sqlite*
+data/dsh_home/
+data/claude_sdk_home/
 !data/.gitkeep
 
 # Generated media, cookies, keyframes, cards, renders, covers, exports, charts, podcasts, jianying, broll

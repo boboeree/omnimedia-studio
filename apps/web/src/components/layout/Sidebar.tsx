@@ -1,5 +1,5 @@
-import { IconButton, Tooltip } from '@radix-ui/themes';
-import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { Tooltip } from '@radix-ui/themes';
+import { ChevronDown, ChevronUp, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { STUDIO_ICONS } from './studioIcons';
 import {
@@ -13,7 +13,6 @@ export function Sidebar() {
   const activeStudio = useStudioStore((s) => s.activeStudio);
   const navDensity = useStudioStore((s) => s.navDensity);
   const overviewStats = useStudioStore((s) => s.overviewStats);
-  const health = useStudioStore((s) => s.health);
   const healthOnline = useStudioStore((s) => s.healthOnline);
   const mobileSidebarOpen = useStudioStore((s) => s.mobileSidebarOpen);
   const navigateTo = useStudioStore((s) => s.navigateTo);
@@ -59,11 +58,7 @@ export function Sidebar() {
     toast.success('系统状态与概览指标已同步');
   };
 
-  const statusText = !healthOnline
-    ? '后端离线 · React + TS'
-    : health?.llm_configured
-      ? 'LLM 在线 · React + TS'
-      : '引擎在线 · React + TS';
+  const statusText = healthOnline ? 'Runtime Online' : 'Runtime Offline';
 
   return (
     <>
@@ -83,14 +78,27 @@ export function Sidebar() {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.3"
+                strokeWidth="2.35"
                 strokeLinecap="round"
               >
                 <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
               </svg>
             </div>
             <span className="sidebar-brand-title">声浪工坊</span>
+            <span className="sidebar-brand-version studio-mono">v5</span>
           </div>
+        </div>
+
+        <div className="sidebar-cta-wrap">
+          <button
+            id="btn-new-campaign"
+            type="button"
+            className="sidebar-primary-action"
+            onClick={() => navigateTo('trinity')}
+          >
+            <Plus size={14} strokeWidth={2.1} aria-hidden="true" />
+            <span>新建创作战役</span>
+          </button>
         </div>
 
         <nav className="sidebar-scroll" role="navigation">
@@ -120,7 +128,7 @@ export function Sidebar() {
                     >
                       <span className="sidebar-nav-btn-main">
                         <span className="sidebar-nav-icon" aria-hidden="true">
-                          <Icon size={15} strokeWidth={1.75} />
+                          <Icon size={15} strokeWidth={isActive ? 2 : 1.75} />
                         </span>
                         <span className="sidebar-nav-label">{item.label}</span>
                       </span>
@@ -141,13 +149,13 @@ export function Sidebar() {
             onClick={handleToggleDensity}
           >
             <span id="nav-expand-label">
-              {navDensity === 'full' ? '精简视图 (6)' : '全部功能 (15)'}
+              {navDensity === 'full' ? '收起至核心视图 (6)' : '展开全部工坊 (15)'}
             </span>
             <span id="nav-expand-arrow" aria-hidden="true">
               {navDensity === 'full' ? (
-                <ChevronUp size={14} strokeWidth={1.75} />
+                <ChevronUp size={13.5} strokeWidth={1.8} />
               ) : (
-                <ChevronDown size={14} strokeWidth={1.75} />
+                <ChevronDown size={13.5} strokeWidth={1.8} />
               )}
             </span>
           </button>
@@ -174,18 +182,16 @@ export function Sidebar() {
             />
             <span id="health-label">{statusText}</span>
           </span>
-          <Tooltip content="刷新引擎状态与统计">
-            <IconButton
+          <Tooltip content="同步引擎状态与实时指标">
+            <button
               id="btn-refresh-overview"
-              size="1"
-              variant="ghost"
-              color="gray"
               type="button"
+              className="sidebar-refresh-btn"
               aria-label="刷新系统状态"
               onClick={() => void handleRefreshStatus()}
             >
-              <RefreshCw size={12.5} strokeWidth={1.75} />
-            </IconButton>
+              <RefreshCw size={12} strokeWidth={1.8} />
+            </button>
           </Tooltip>
         </div>
       </aside>

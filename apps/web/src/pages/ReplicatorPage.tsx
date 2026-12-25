@@ -108,6 +108,7 @@ export function ReplicatorPage() {
   const activeTopic = useStudioStore((s) => s.activeTopic);
   const activeAssetId = useStudioStore((s) => s.activeAssetId);
   const viewPayload = useStudioStore((s) => s.viewPayload);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const setActiveDossier = useStudioStore((s) => s.setActiveDossier);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -181,6 +182,10 @@ export function ReplicatorPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadAll();
+  }, [loadAll, syncVersion]);
 
   useEffect(() => {
     if (viewPayload?.asset_id) {

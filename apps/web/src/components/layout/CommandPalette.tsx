@@ -3,6 +3,7 @@ import { Command } from 'cmdk';
 import { Button, Kbd, Text } from '@radix-ui/themes';
 import {
   ArrowRight,
+  Bot,
   LayoutGrid,
   RefreshCw,
   Search,
@@ -22,10 +23,12 @@ export function CommandPalette() {
   const cmdOpen = useStudioStore((s) => s.cmdOpen);
   const activeTopic = useStudioStore((s) => s.activeTopic);
   const navDensity = useStudioStore((s) => s.navDensity);
+  const copilotOpen = useStudioStore((s) => s.copilotOpen);
   const setCmdOpen = useStudioStore((s) => s.setCmdOpen);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const setActiveTopic = useStudioStore((s) => s.setActiveTopic);
   const toggleNavDensity = useStudioStore((s) => s.toggleNavDensity);
+  const toggleCopilot = useStudioStore((s) => s.toggleCopilot);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
 
   const [query, setQuery] = useState('');
@@ -167,6 +170,63 @@ export function CommandPalette() {
             })}
 
             <Command.Group heading="工作流快捷指令">
+              <Command.Item
+                value="打开 收起 右侧全局 AI 助手 64 Tools copilot assistant ⌘J"
+                onSelect={() =>
+                  runAndClose(() => {
+                    toggleCopilot();
+                  })
+                }
+              >
+                <span className="cmdk-item-left">
+                  <Bot size={15} strokeWidth={1.75} />
+                  <span>
+                    {copilotOpen
+                      ? '收起右侧全局 AI 助手 (64 Tools)'
+                      : '展开右侧全局 AI 助手 (64 Tools)'}
+                  </span>
+                </span>
+                <span className="cmdk-item-meta">⌘J</span>
+              </Command.Item>
+
+              <Command.Item
+                value="人工 AI 工具 1:1 能力覆盖矩阵 全景对齐 15 工坊 64 Tools parity matrix"
+                onSelect={() =>
+                  runAndClose(() => navigateTo('agent', { tab: 'parity' }))
+                }
+              >
+                <span className="cmdk-item-left">
+                  <Bot size={15} strokeWidth={1.75} />
+                  <span>查看 人工 ↔ AI 工具 1:1 能力覆盖矩阵 (15 工坊 · 64 Tools)</span>
+                </span>
+                <span className="cmdk-item-meta">100% 对齐</span>
+              </Command.Item>
+
+              <Command.Item
+                value="业务域与实体本体 6 域 16 实体 血缘图谱 SQLite 实例 ontology domain entity instance"
+                onSelect={() =>
+                  runAndClose(() => navigateTo('agent', { tab: 'ontology' }))
+                }
+              >
+                <span className="cmdk-item-left">
+                  <Bot size={15} strokeWidth={1.75} />
+                  <span>打开 业务域与实体本体图谱 (6 大业务域 · 16 核心实体)</span>
+                </span>
+                <span className="cmdk-item-meta">Ontology</span>
+              </Command.Item>
+
+              <Command.Item
+                value="通用 Agent Harness 底座 Claude Agent SDK DeepSeek Harness dsh Cordis MCP"
+                onSelect={() =>
+                  runAndClose(() => navigateTo('agent', { tab: 'harness' }))
+                }
+              >
+                <span className="cmdk-item-left">
+                  <Bot size={15} strokeWidth={1.75} />
+                  <span>打开 通用 Agent Harness 底座 (Claude SDK · DeepSeek dsh · MCP)</span>
+                </span>
+                <span className="cmdk-item-meta">Harness</span>
+              </Command.Item>
               <Command.Item
                 value="抖音 9:16 竖屏短视频与安全区预览 douyin step 3"
                 onSelect={() =>

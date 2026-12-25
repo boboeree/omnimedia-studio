@@ -39,6 +39,7 @@ import { useStudioStore } from '@/store/useStudioStore';
 
 export function SettingsPage() {
   const viewPayload = useStudioStore((s) => s.viewPayload);
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const checkHealth = useStudioStore((s) => s.checkHealth);
 
   const [tab, setTab] = useState<string>(
@@ -178,6 +179,10 @@ export function SettingsPage() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadAll();
+  }, [loadAll, syncVersion]);
 
   const handleSaveSettings = async () => {
     setSavingSettings(true);

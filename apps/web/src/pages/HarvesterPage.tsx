@@ -80,6 +80,7 @@ function parseFfmpegShort(ver?: string): string {
 }
 
 export function HarvesterPage() {
+  const syncVersion = useStudioStore((s) => s.syncVersion);
   const navigateTo = useStudioStore((s) => s.navigateTo);
   const setActiveAssetId = useStudioStore((s) => s.setActiveAssetId);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
@@ -142,6 +143,10 @@ export function HarvesterPage() {
   useEffect(() => {
     void loadLibrary();
   }, [loadLibrary]);
+
+  useEffect(() => {
+    if (syncVersion > 0) void loadLibrary();
+  }, [loadLibrary, syncVersion]);
 
   const handlePasteClipboard = async () => {
     try {

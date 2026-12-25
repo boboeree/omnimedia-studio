@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { api } from '@/lib/api';
 import { stripEmojis } from '@/lib/runtime';
 import type {
+  CopilotQueuedPrompt,
   ExecutionMode,
   NavDensity,
   OverviewStats,
@@ -213,6 +214,8 @@ export interface StudioStoreState {
   executionMode: ExecutionMode;
   activeTopic: string;
   activeTopicMeta: TopicMeta | null;
+  activeCampaignId: string | number | null;
+  activeNleProjectId: string | number | null;
   activeDossierId: string | number | null;
   activeDossierTitle: string;
   activeArticleId: string | number | null;
@@ -224,18 +227,41 @@ export interface StudioStoreState {
   healthOnline: boolean;
   cmdOpen: boolean;
   mobileSidebarOpen: boolean;
+  copilotOpen: boolean;
+  copilotQueuedPrompt: CopilotQueuedPrompt | null;
+  copilotEntityRefs: string[];
+  harnessDriver: string;
+  harnessPermissionMode: string;
+  syncVersion: number;
 
   navigateTo: (view: StudioKey, payload?: ViewNavigationPayload | null) => void;
   setNavDensity: (density: NavDensity) => void;
   toggleNavDensity: () => NavDensity;
   setExecutionMode: (mode: ExecutionMode) => void;
   setActiveTopic: (topic: string, meta?: TopicMeta | null) => void;
+  setActiveCampaignId: (id: string | number | null) => void;
+  setActiveNleProjectId: (id: string | number | null) => void;
   setActiveDossier: (id: string | number | null, title?: string) => void;
   setActiveArticleId: (id: string | number | null) => void;
   setActiveVideoId: (id: string | number | null) => void;
   setActiveAssetId: (id: string | number | null) => void;
   setCmdOpen: (open: boolean) => void;
   setMobileSidebarOpen: (open: boolean) => void;
+  setCopilotOpen: (open: boolean) => void;
+  toggleCopilot: () => boolean;
+  setHarnessDriver: (driverId: string) => void;
+  setHarnessPermissionMode: (mode: string) => void;
+  addCopilotEntityRef: (ref: string, openDrawer?: boolean) => void;
+  removeCopilotEntityRef: (ref: string) => void;
+  clearCopilotEntityRefs: () => void;
+  queueCopilotPrompt: (
+    prompt: string,
+    autoRun?: boolean,
+    engine?: 'react' | 'super',
+    entityRefs?: string[],
+  ) => void;
+  clearCopilotQueuedPrompt: () => void;
+  bumpSyncVersion: () => void;
   refreshOverview: () => Promise<void>;
   checkHealth: () => Promise<void>;
 }
@@ -251,6 +277,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   executionMode: initialStudio === 'agent' ? 'agent' : 'traditional',
   activeTopic: '',
   activeTopicMeta: null,
+  activeCampaignId: 1,
+  activeNleProjectId: 1,
   activeDossierId: null,
   activeDossierTitle: '',
   activeArticleId: null,
@@ -262,6 +290,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   healthOnline: true,
   cmdOpen: false,
   mobileSidebarOpen: false,
+  copilotOpen: true,
+  copilotQueuedPrompt: null,
+  copilotEntityRefs: [],
+  harnessDriver: 'auto',
+  harnessPermissionMode: 'auto_approve',
+  syncVersion: 0,
 
   navigateTo: (view, payload = null) => {
     if (!isStudioKey(view)) return;
@@ -278,6 +312,23 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         ? stripEmojis(payload.topic)
         : state.activeTopic;
 
+    const nextCampaignId =
+      payload?.campaign_id !== undefined ? payload.campaign_id : state.activeCampaignId;
+    const nextArticleId =
+      payload?.article_id !== undefined ? payload.article_id : state.activeArticleId;
+    const nextNleProjectId =
+      view === 'omnicut' && payload?.project_id !== undefined
+        ? payload.project_id
+        : state.activeNleProjectId;
+    const nextVideoId =
+      view === 'video' && payload?.project_id !== undefined
+        ? payload.project_id
+        : state.activeVideoId;
+    const nextAssetId =
+      payload?.asset_id !== undefined ? payload.asset_id : state.activeAssetId;
+    const nextDossierId =
+      payload?.dossier_id !== undefined ? payload.dossier_id : state.activeDossierId;
+
     set({
       activeStudio: view,
       activeView: view,
@@ -285,6 +336,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       navDensity: nextDensity,
       executionMode: nextMode,
       activeTopic: nextTopic,
+      activeCampaignId: nextCampaignId,
+      activeArticleId: nextArticleId,
+      activeNleProjectId: nextNleProjectId,
+      activeVideoId: nextVideoId,
+      activeAssetId: nextAssetId,
+      activeDossierId: nextDossierId,
       viewPayload: payload,
       mobileSidebarOpen: false,
     });
@@ -331,6 +388,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     });
   },
 
+  setActiveCampaignId: (id) => set({ activeCampaignId: id }),
+  setActiveNleProjectId: (id) => set({ activeNleProjectId: id }),
+
   setActiveDossier: (id, title = '') => {
     set({
       activeDossierId: id,
@@ -343,6 +403,70 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   setActiveAssetId: (id) => set({ activeAssetId: id }),
   setCmdOpen: (open) => set({ cmdOpen: open }),
   setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
+
+  setCopilotOpen: (open) => set({ copilotOpen: open }),
+
+  toggleCopilot: () => {
+    const next = !get().copilotOpen;
+    set({ copilotOpen: next });
+    return next;
+  },
+
+  setHarnessDriver: (driverId) => set({ harnessDriver: driverId || 'auto' }),
+
+  setHarnessPermissionMode: (mode) => set({ harnessPermissionMode: mode || 'auto_approve' }),
+
+  addCopilotEntityRef: (ref, openDrawer = true) => {
+    const cleanRef = String(ref || '').trim();
+    if (!cleanRef) return;
+    const normalized = cleanRef.startsWith('@') ? cleanRef : `@${cleanRef}`;
+    set((s) => ({
+      copilotOpen: openDrawer ? true : s.copilotOpen,
+      copilotEntityRefs: s.copilotEntityRefs.includes(normalized)
+        ? s.copilotEntityRefs
+        : [...s.copilotEntityRefs, normalized],
+    }));
+  },
+
+  removeCopilotEntityRef: (ref) => {
+    const cleanRef = String(ref || '').trim();
+    set((s) => ({
+      copilotEntityRefs: s.copilotEntityRefs.filter((r) => r !== cleanRef),
+    }));
+  },
+
+  clearCopilotEntityRefs: () => set({ copilotEntityRefs: [] }),
+
+  queueCopilotPrompt: (prompt, autoRun = true, engine, entityRefs) => {
+    const clean = stripEmojis(prompt);
+    if (!clean) return;
+    set((s) => {
+      const mergedRefs =
+        Array.isArray(entityRefs) && entityRefs.length > 0
+          ? Array.from(
+              new Set([
+                ...s.copilotEntityRefs,
+                ...entityRefs.map((r) => (r.startsWith('@') ? r : `@${r}`)),
+              ]),
+            )
+          : s.copilotEntityRefs;
+      return {
+        copilotOpen: true,
+        copilotEntityRefs: mergedRefs,
+        copilotQueuedPrompt: {
+          id: Date.now(),
+          prompt: clean,
+          autoRun,
+          engine,
+          entityRefs: mergedRefs,
+        },
+      };
+    });
+  },
+
+  clearCopilotQueuedPrompt: () => set({ copilotQueuedPrompt: null }),
+
+  bumpSyncVersion: () => set((s) => ({ syncVersion: s.syncVersion + 1 })),
 
   refreshOverview: async () => {
     try {

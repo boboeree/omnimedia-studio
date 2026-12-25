@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
+import { AiCopilotDrawer } from '@/components/copilot/AiCopilotDrawer';
 import { CommandPalette } from './CommandPalette';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -11,7 +12,9 @@ export interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const activeStudio = useStudioStore((s) => s.activeStudio);
+  const copilotOpen = useStudioStore((s) => s.copilotOpen);
   const navigateTo = useStudioStore((s) => s.navigateTo);
+  const toggleCopilot = useStudioStore((s) => s.toggleCopilot);
   const refreshOverview = useStudioStore((s) => s.refreshOverview);
   const checkHealth = useStudioStore((s) => s.checkHealth);
 
@@ -25,16 +28,28 @@ export function AppShell({ children }: AppShellProps) {
         navigateTo(hashKey);
       }
     };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        toggleCopilot();
+      }
+    };
+
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, [checkHealth, navigateTo, refreshOverview]);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [checkHealth, navigateTo, refreshOverview, toggleCopilot]);
 
   const isBleedCanvas = activeStudio === 'omnicut';
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${copilotOpen ? 'is-copilot-open' : ''}`}>
       <Sidebar />
-      <div className="app-main">
+      <div className={`app-main ${isBleedCanvas ? 'is-bleed' : ''}`}>
         <Topbar />
         <main
           id="view-host"
@@ -44,6 +59,7 @@ export function AppShell({ children }: AppShellProps) {
           {children}
         </main>
       </div>
+      <AiCopilotDrawer />
       <CommandPalette />
       <Toaster position="bottom-right" richColors closeButton />
     </div>
