@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileText,
   Flame,
+  FlaskConical,
   Plus,
   RefreshCw,
   Rss,
@@ -803,6 +804,43 @@ export function RadarPage() {
                             title: cleanTitle,
                             platform: t.platform,
                           });
+                          navigateTo('replicator', {
+                            topic: cleanTitle,
+                            trend_id: t.id,
+                            benchmark_url: t.url,
+                          });
+                        }}
+                        style={{
+                          appearance: 'none',
+                          border: '1px solid rgba(255, 36, 66, 0.22)',
+                          height: 27,
+                          padding: '0 10px',
+                          borderRadius: 7,
+                          background: isHovered ? '#FFF1F2' : '#FFFFFF',
+                          color: '#E11D48',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <FlaskConical size={11.5} />
+                        <span>爆款复制</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTopic(cleanTitle, {
+                            source: 'trend',
+                            id: t.id,
+                            url: t.url,
+                            title: cleanTitle,
+                            platform: t.platform,
+                          });
                           navigateTo('editorial', {
                             topic: cleanTitle,
                             trend_id: t.id,
@@ -1378,22 +1416,22 @@ export function RadarPage() {
                       }
                       style={{
                         appearance: 'none',
-                        border: 'none',
-                        background: '#F4F4F5',
-                        color: '#27272A',
+                        border: '1px solid rgba(255, 36, 66, 0.22)',
+                        background: '#FFF1F2',
+                        color: '#E11D48',
                         height: 28,
                         padding: '0 10px',
                         borderRadius: 7,
                         fontSize: 12,
-                        fontWeight: 550,
+                        fontWeight: 600,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 4,
                         cursor: 'pointer',
                       }}
                     >
-                      <FileText size={12} />
-                      拆解骨架
+                      <FlaskConical size={12} />
+                      爆款复制
                     </button>
 
                     <button

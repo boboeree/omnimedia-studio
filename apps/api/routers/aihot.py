@@ -41,21 +41,25 @@ def _slugify(text: str) -> str:
 async def get_items(
     selected_only: bool = False,
     category: str = "",
+    channel: str = "",
     tier: str = "",
     prefilter_status: str = "",
     q: str = "",
     min_score: int = 0,
+    ordering: str = "timeline",
     limit: int = 80,
     offset: int = 0,
 ) -> dict[str, Any]:
+    eff_cat = "firstParty" if channel == "firstParty" else category
     raw = aihot.list_items(
         selected_only=selected_only,
-        category=category or None,
+        category=eff_cat or None,
         prefilter_status=prefilter_status or None,
         query=q or None,
         min_score=min_score,
-        limit=max(1, min(300, limit * 2 if tier else limit)),
+        limit=max(1, min(300, limit * 2 if (tier or eff_cat == "firstParty") else limit)),
         offset=offset,
+        ordering=ordering,
     )
     if tier and tier.lower() != "all":
         t_norm = tier.upper().replace(".", "_")
@@ -64,24 +68,72 @@ async def get_items(
     return {"items": items, "count": len(items)}
 
 
+@router.get("/overview")
+async def get_aihot_overview(
+    mode: str = "selected",
+    category: str = "",
+    channel: str = "",
+    tag: str = "",
+    q: str = "",
+    limit: int = 80,
+) -> dict[str, Any]:
+    from packages.aihot_engine.ingest.aihot_upstream_sync import get_aihot_overview_bundle
+
+    bundle = get_aihot_overview_bundle(
+        mode=mode,
+        category=category,
+        channel=channel,
+        tag=tag,
+        q=q,
+        limit=limit,
+    )
+    items = [hydrate_ai_item(r) for r in bundle["items"]]
+    hot_raw = aihot.list_clusters(limit=12, rising_only=False)
+    hot_clusters = [hydrate_cluster(c) for c in hot_raw]
+    periodicals = aihot.list_periodicals(limit=12)
+    return {
+        "ok": True,
+        "items": items,
+        "count": len(items),
+        "hot_topics": hot_clusters,
+        "periodicals": periodicals,
+        "river_stats": bundle["river_stats"],
+    }
+
+
 @router.post("/ingest")
 async def trigger_ingest(body: AihotIngestRequest | None = None) -> dict[str, Any]:
+    from packages.aihot_engine.ingest.aihot_upstream_sync import sync_aihot_upstream
+
     req = body or AihotIngestRequest()
+    upstream_sync = await sync_aihot_upstream(timeout_sec=10.0)
     ingest_stats = await aihot.run_ingest(per_source_limit=req.per_source_limit)
     editorial_stats = aihot.process_pending_items(
-        limit=120,
+        limit=80,
         use_llm=req.use_llm,
         fetch_fulltext=req.fetch_fulltext,
     )
+    from packages.aihot_engine.ingest.aihot_upstream_sync import cleanup_legacy_raw_english_picks
+
+    cleanup_legacy_raw_english_picks()
     cluster_stats = aihot.recluster_events(window_days=14)
-    periodical = aihot.compile_periodical("daily") if (req.compile_daily or req.full_pipeline) else None
+    periodical_id = upstream_sync.get("daily_id")
+    if not periodical_id and (req.compile_daily or req.full_pipeline):
+        periodical = aihot.compile_periodical("daily")
+        periodical_id = periodical["id"] if periodical else None
+    fetched_total = (
+        int(upstream_sync.get("selected_inserted", 0))
+        + int(upstream_sync.get("all_inserted", 0))
+        + int(ingest_stats.get("inserted", ingest_stats.get("total_fetched", 0)))
+    )
     return {
         "ok": True,
+        "upstream_sync": upstream_sync,
         "ingest": ingest_stats,
         "editorial": editorial_stats,
         "clusters": cluster_stats,
-        "daily_periodical_id": periodical["id"] if periodical else None,
-        "fetched": ingest_stats.get("inserted", ingest_stats.get("total_fetched", 0)),
+        "daily_periodical_id": periodical_id,
+        "fetched": fetched_total,
     }
 
 

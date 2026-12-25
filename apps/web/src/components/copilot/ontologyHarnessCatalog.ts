@@ -254,7 +254,7 @@ export const CANONICAL_ONTOLOGY_RELATIONS: OntologyRelationSpec[] = [
     target_entity: 'ViralDisassembly',
     relation_type: '1:N',
     via_field: 'source_url',
-    label: '爆款拆解',
+    label: '爆款复制',
   },
   {
     source_entity: 'ViralDisassembly',

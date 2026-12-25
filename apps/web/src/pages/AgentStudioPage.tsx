@@ -157,6 +157,7 @@ function downloadJsonFile(filename: string, payload: unknown) {
 interface SpecialistAgentMeta {
   id: string;
   short_name: string;
+  subtitle: string;
   name: string;
   role: string;
   category: string;
@@ -169,59 +170,63 @@ interface SpecialistAgentMeta {
 const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
   {
     id: 'signal_scout',
-    short_name: '情报猎手',
-    name: '情报与趋势猎手 Agent',
-    role: 'Chief Intelligence & Trend Scout',
+    short_name: '热点侦察员',
+    subtitle: '全网热榜与订阅追踪',
+    name: '热点侦察员 · 全网热榜与订阅追踪',
+    role: '全网热榜追踪与选题线索筛选',
     category: 'signal_ingestion',
-    description: '监控 AIHOT 情报源、多平台热榜、RSSHub 订阅池与纯净网页抽取，锁定选题切口。',
+    description: '实时追踪全网多平台热榜、行业精选资讯与创作者订阅源，提取纯净网页正文并锁定高潜力选题切口。',
     bound_tools: [
       'rank_aihot_signals',
       'query_hot_trends',
       'crawl_platform_trends',
       'extract_clean_webpage',
     ],
-    giant_labels: ['RSSHub / WeWe-RSS', 'MediaCrawler', 'Crawl4AI / Jina'],
-    deliverable_types: ['高分情报清单', '全网热点样本', '去噪网页正文'],
+    giant_labels: ['全网热榜追踪', '创作者订阅同步', '网页正文去噪'],
+    deliverable_types: ['高分热点清单', '多平台热榜样本', '纯净网页正文'],
   },
   {
     id: 'footage_harvester',
-    short_name: '素材捕手',
-    name: '素材与空镜捕手 Agent',
-    role: 'Video & B-Roll Harvester',
+    short_name: '视频素材捕手',
+    subtitle: '无水印下载与空镜切镜',
+    name: '视频素材捕手 · 无水印下载与空镜切镜',
+    role: '跨平台无水印素材采集与智能切镜',
     category: 'media_harvesting',
-    description: '调度 yt-dlp 提取器、无水印流解析、ComfyUI 视觉流与免版权 B-Roll 智能分镜切分。',
+    description: '支持跨平台视频链接解析、无水印高清下载、免版权空镜检索与智能镜头切分入库。',
     bound_tools: [
       'probe_video_url',
       'harvest_video_ytdlp',
       'search_broll_footage',
       'slice_video_shots',
     ],
-    giant_labels: ['yt-dlp', 'Douyin Download API', 'ComfyUI'],
-    deliverable_types: ['无水印 H.264 视频', '免版权 B-Roll', '智能分镜切片'],
+    giant_labels: ['无水印视频下载', '免版权空镜检索', '智能镜头切分'],
+    deliverable_types: ['无水印高清视频', '免版权空镜片段', '智能镜头切片'],
   },
   {
     id: 'viral_strategist',
-    short_name: '反同质化总编',
-    name: '爆款拆解与反同质化总编 Agent',
-    role: 'STORM Researcher & Strategist',
+    short_name: '爆款拆解主编',
+    subtitle: '爆款结构拆解与差异化改写',
+    name: '爆款拆解主编 · 爆款结构拆解与差异化改写',
+    role: '多视角深度调研与爆款结构拆解',
     category: 'research_replication',
-    description: '驱动 Stanford STORM 三视角交叉质询，拆解对标爆款钩子与骨架，执行原创度审计。',
+    description: '开展多视角深度选题调研，拆解对标爆款开头钩子与叙事骨架，执行差异化改写与原创度查重核验。',
     bound_tools: [
       'create_trinity_benchmark_campaign',
       'run_storm_topic_research',
       'disassemble_viral_article',
       'audit_content_originality',
     ],
-    giant_labels: ['Stanford STORM', 'GPT-Researcher', 'Ollama / vLLM'],
-    deliverable_types: ['对标立项单', 'STORM 证据池', '原创度审计报告'],
+    giant_labels: ['多视角深度调研', '爆款结构拆解', '原创度查重核验'],
+    deliverable_types: ['爆款对标方案', '深度调研档案', '原创度核验报告'],
   },
   {
     id: 'editorial_director',
-    short_name: '图文主编',
-    name: '深度图文与数据图表主编 Agent',
-    role: 'Editorial & Data Chart Director',
+    short_name: '公众号排版主笔',
+    subtitle: '深度长文与 14 套微信排版',
+    name: '公众号排版主笔 · 深度长文与 14 套微信排版',
+    role: '公众号深度写作、微信排版与数据配图',
     category: 'editorial_visuals',
-    description: '融合去 AI 味专栏写作与微信内联 CSS 排版，产出公众号深度长文、对比图表与小红书 3:4 套卡。',
+    description: '撰写去套话公众号深度长文，实时套用 14 套文颜与经典杂志排版主题，配套生成数据对比图与小红书 3:4 图卡。',
     bound_tools: [
       'craft_wechat_masterpiece',
       'write_deep_article',
@@ -229,16 +234,17 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
       'render_comparison_bar_chart',
       'slice_xhs_social_cards',
     ],
-    giant_labels: ['doocs/md', 'khazix-writer', 'Pillow CJK Charts'],
-    deliverable_types: ['公众号内联图文', '量化数据图表', '小红书 3:4 套卡'],
+    giant_labels: ['公众号深度长文', '14 套微信排版', '数据图表与图卡'],
+    deliverable_types: ['公众号排版成品', '量化对比图表', '小红书 3:4 图卡'],
   },
   {
     id: 'av_nle_producer',
-    short_name: '播客剪映制片人',
-    name: '音视频·双人播客·剪映制片人 Agent',
-    role: 'OmniCut NLE, Podcast & JianYing Producer',
+    short_name: '视频与播客导演',
+    subtitle: '配音成片、六轨剪辑与剪映草稿',
+    name: '视频与播客导演 · 配音成片、六轨剪辑与剪映草稿',
+    role: '配音成片、多轨剪辑与剪映草稿直出',
     category: 'av_nle_production',
-    description: '合成抖音 9:16 短视频、B站 16:9 分章节长视频、阿泽×知夏双人播客与剪映专业版多轨草稿。',
+    description: '合成抖音 9:16 竖屏短视频、B站 16:9 横屏长视频、阿泽×知夏双人播客，支持多轨时间轴精剪与导出剪映草稿。',
     bound_tools: [
       'import_to_omnicut_nle',
       'craft_douyin_short_video',
@@ -246,35 +252,149 @@ const CANONICAL_SPECIALISTS: SpecialistAgentMeta[] = [
       'produce_dual_host_podcast',
       'export_jianying_pro_draft',
     ],
-    giant_labels: ['MoneyPrinterTurbo', 'CosyVoice', 'MuseTalk', 'pyJianYingDraft'],
-    deliverable_types: ['OmniCut 时间轴工程', '双人播客音视频', '剪映 .zip 草稿'],
+    giant_labels: ['配音字幕成片', '双人对话播客', '剪映草稿直出'],
+    deliverable_types: ['多轨视频剪辑工程', '双人播客音视频', '剪映草稿压缩包'],
   },
   {
     id: 'growth_publisher',
-    short_name: '矩阵运营官',
-    name: '矩阵增长与排期运营官 Agent',
-    role: 'CTR Title, Compliance & Matrix Scheduler',
+    short_name: '多平台运营官',
+    subtitle: '五端规范检查与排期分发',
+    name: '多平台运营官 · 五端规范检查与排期分发',
+    role: '标题吸引力评分、五端规范检查与排期分发',
     category: 'scheduling_distribution',
-    description: '执行四原型 A/B 标题五维 CTR 评分优选、五平台合规校验打包与内容日历排期协同。',
+    description: '生成多组候选爆款标题并评估点击吸引力，完成公众号、抖音、视频号、B站、小红书五端规范检查与日历排期。',
     bound_tools: [
       'generate_ab_ctr_titles',
       'validate_five_platform_compliance',
       'package_omnimedia_publish_bundle',
       'schedule_content_calendar',
     ],
-    giant_labels: ['Postiz', 'social-auto-upload', 'Dify', 'n8n', 'MCP'],
-    deliverable_types: ['A/B 冠军标题', '五端合规发布包', '日历排期卡片'],
+    giant_labels: ['标题吸引力评分', '五平台合规检查', '内容日历排期'],
+    deliverable_types: ['优选高分标题', '五端合规发布包', '日历排期卡片'],
   },
 ];
 
+const CANONICAL_BY_ID: Record<string, SpecialistAgentMeta> = Object.fromEntries(
+  CANONICAL_SPECIALISTS.map((item) => [item.id, item]),
+);
+
 const SHORT_NAME_OVERRIDES: Record<string, string> = {
-  signal_scout: '情报猎手',
-  footage_harvester: '素材捕手',
-  viral_strategist: '反同质化总编',
-  editorial_director: '图文主编',
-  av_nle_producer: '播客剪映制片人',
-  growth_publisher: '矩阵运营官',
+  omni_super_agent: '创作总控智能体',
+  signal_scout: '热点侦察员',
+  footage_harvester: '视频素材捕手',
+  viral_strategist: '爆款拆解主编',
+  editorial_director: '公众号排版主笔',
+  av_nle_producer: '视频与播客导演',
+  growth_publisher: '多平台运营官',
 };
+
+const CHINESE_TOOL_LABELS: Record<string, string> = {
+  crawl_platform_trends: '实时热榜抓取',
+  query_hot_trends: '全网热榜检索',
+  rank_aihot_signals: 'AI 资讯精选评分',
+  compile_aihot_periodical: '精选资讯周刊编译',
+  sync_creator_subscriptions: '订阅源同步更新',
+  extract_clean_webpage: '网页正文提取',
+  probe_video_url: '视频链接解析',
+  harvest_video_ytdlp: '无水印视频下载',
+  search_broll_footage: '免版权空镜检索',
+  download_broll_clip: '高清空镜下载',
+  slice_video_shots: '智能镜头切分',
+  dewatermark_media_asset: '视频去水印精修',
+  run_storm_topic_research: '多视角深度调研',
+  build_evidence_dossier: '选题证据档案整理',
+  disassemble_viral_article: '爆款文章结构拆解',
+  disassemble_viral_video: '爆款视频分镜拆解',
+  rewrite_viral_clone: '差异化二创改写',
+  audit_content_originality: '原创度查重核验',
+  write_deep_article: '深度专栏长文撰写',
+  evaluate_article_hkr: '爆款质量三维评分',
+  render_wechat_inline_html: '公众号主题排版',
+  adapt_five_platform_copy: '多平台文案改写',
+  slice_xhs_social_cards: '小红书图卡切分',
+  render_comparison_bar_chart: '对比柱状图生成',
+  render_capability_radar_chart: '六维能力雷达图',
+  render_sop_flowchart: '流程示意图生成',
+  render_golden_quote_poster: '金句分享海报',
+  synthesize_neural_tts: '主播语音配音合成',
+  compose_short_video: '口播短视频合成',
+  generate_multi_ratio_covers: '多比例视频封面',
+  produce_dual_host_podcast: '双人对话播客制作',
+  overlay_digital_human_pip: '数字人主播角标',
+  export_jianying_pro_draft: '导出剪映草稿',
+  generate_ab_ctr_titles: '标题吸引力评分',
+  schedule_content_calendar: '排入内容日历',
+  validate_five_platform_compliance: '五平台合规检查',
+  package_omnimedia_publish_bundle: '五端发布物料打包',
+  run_full_autopilot_dag: '全流程自动创作',
+  list_ecosystem_connectors: '外部工具连接状态',
+  invoke_ecosystem_connector: '外部创作引擎调用',
+  create_trinity_benchmark_campaign: '爆款对标全案立项',
+  craft_wechat_masterpiece: '公众号深度好文精修',
+  craft_douyin_short_video: '抖音竖屏短视频成片',
+  craft_bilibili_long_video: 'B站横屏长视频成片',
+  run_flagship_trinity_campaign: '一源多端全案生成',
+  import_to_omnicut_nle: '时间轴自动剪辑',
+  ai_edit_omnicut_timeline: '时间轴关键帧精修',
+  render_omnicut_nle_master: '时间轴高清成片导出',
+  manage_creator_subscription: '创作者订阅源管理',
+  batch_harvest_videos: '批量无水印视频采集',
+  extract_video_audio_and_subs: '提取视频音频与字幕',
+  manage_material_library: '视频与空镜素材管理',
+  list_and_inspect_articles: '公众号历史文稿检索',
+  update_and_theme_wechat_article: '切换公众号排版主题',
+  inspect_omnicut_timeline: '查看时间轴工程详情',
+  auto_cut_omnicut_scenedetect: '智能镜头转场切分',
+  export_omnicut_interchange_format: '导出专业剪辑工程',
+  import_jianying_draft_to_omnicut: '导入剪映草稿精修',
+  move_calendar_card_stage: '日历排期状态流转',
+  manage_cron_automation_rule: '定时自动创作规则',
+  configure_and_probe_connector: '外部引擎配置与测速',
+  export_ecosystem_blueprints: '导出工作流接入配置',
+  dispatch_platform_publish_job: '多平台发布任务派发',
+  manage_studio_settings_and_prompts: '账号人设与提示词配置',
+  list_business_domains_and_entities: '查看业务数据模型',
+  query_entity_instances: '检索作品与素材记录',
+  act_on_entity_instance: '对指定作品执行操作',
+};
+
+function getToolChineseLabel(
+  toolId: string,
+  allToolsList?: Array<Record<string, any>>,
+): string {
+  const key = String(toolId || '').trim();
+  if (CHINESE_TOOL_LABELS[key]) {
+    return CHINESE_TOOL_LABELS[key];
+  }
+  const matched = allToolsList?.find((item) => String(item.name) === key);
+  const rawDisplay = cleanText(matched?.display_name || matched?.description || '');
+  if (rawDisplay) {
+    return rawDisplay
+      .replace(/\([A-Za-z0-9\s/_.-]+\)/g, '')
+      .replace(/Stanford\s*STORM/gi, '多视角调研')
+      .replace(/STORM/g, '多视角调研')
+      .replace(/HKR/g, '爆款质量')
+      .replace(/PiP/gi, '主播角标')
+      .trim()
+      .slice(0, 14);
+  }
+  return '专项创作工具';
+}
+
+function localizeCreatorCopy(raw: unknown): string {
+  return cleanText(raw)
+    .replace(/OmniSuperAgent\s*总控/gi, '创作总控智能体')
+    .replace(/OmniSuperAgent/gi, '创作总控智能体')
+    .replace(/Stanford\s*STORM/gi, '多视角深度调研')
+    .replace(/STORM\s*深研/gi, '多视角深度调研')
+    .replace(/STORM/g, '多视角调研')
+    .replace(/总控\s*Agent/gi, '创作总控智能体')
+    .replace(/B-Roll\s*视觉空镜/gi, '高清空镜素材')
+    .replace(/B-Roll/gi, '空镜素材')
+    .replace(/内联\s*HTML\s*排版/gi, '微信主题排版')
+    .replace(/A\/B\s*标题/gi, '爆款候选标题')
+    .replace(/SOP\s*流程图/gi, '流程示意图');
+}
 
 const SPECIALIST_ICONS: Record<string, LucideIcon> = {
   signal_scout: Radar,
@@ -292,7 +412,7 @@ const SPECIALIST_ACCENT_META: Record<string, { dot: string; tag: string }> = {
   viral_strategist: { dot: '#F59E0B', tag: '爆款拆解' },
   editorial_director: { dot: '#10B981', tag: '图文排版' },
   av_nle_producer: { dot: '#F43F5E', tag: '视频播客' },
-  growth_publisher: { dot: '#14B8A6', tag: '排期发布' },
+  growth_publisher: { dot: '#14B8A6', tag: '排期分发' },
 };
 
 type NodeRunState = 'idle' | 'running' | 'completed';
@@ -328,7 +448,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
   return (
     <div
       style={{
-        width: 220,
+        width: 212,
         background: '#FFFFFF',
         borderRadius: 12,
         padding: '11px 13px',
@@ -381,9 +501,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
             ? '调度中'
             : isCompleted
               ? '已完成'
-              : data.engineBadge && data.engineBadge !== 'Ready'
-                ? data.engineBadge
-                : '已就绪'}
+              : data.engineBadge || '已就绪'}
         </span>
       </div>
 
@@ -446,7 +564,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
           color: '#64748B',
         }}
       >
-        <span>1+6 协同编排</span>
+        <span>1+6 团队统筹</span>
         <span
           style={{
             padding: '1.5px 6px',
@@ -457,7 +575,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
             fontWeight: 550,
           }}
         >
-          {data.toolCount} 项工具
+          {data.toolCount} 项能力
         </span>
       </div>
 
@@ -492,7 +610,7 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
   return (
     <div
       style={{
-        width: 220,
+        width: 212,
         background: '#FFFFFF',
         borderRadius: 12,
         padding: '10px 12px',
@@ -555,11 +673,11 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
             whiteSpace: 'nowrap',
           }}
         >
-          {data.toolCount} 项工具
+          {data.toolCount} 项能力
         </span>
       </div>
 
-      {/* Role Icon & Crisp Title */}
+      {/* Role Icon & Crisp Chinese Title + Subtitle */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <div
           style={{
@@ -600,14 +718,13 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
               textOverflow: 'ellipsis',
             }}
           >
-            {(data.connectorLabels || []).slice(0, 2).join(' · ') || data.subtitle}
+            {data.subtitle}
           </div>
         </div>
       </div>
 
       {(isRunning || isCompleted) && (
         <div
-          className="studio-mono"
           style={{
             marginTop: 8,
             paddingTop: 6,
@@ -622,8 +739,8 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
           <span>{isRunning ? '协同执行中...' : '已完成交付'}</span>
           {isCompleted && (
             <span>
-              {typeof data.durationMs === 'number' ? `${Math.round(data.durationMs)}ms` : ''}
-              {data.deliverableCount ? ` · ${data.deliverableCount}项` : ''}
+              {typeof data.durationMs === 'number' ? `${Math.round(data.durationMs)} 毫秒` : ''}
+              {data.deliverableCount ? ` · ${data.deliverableCount} 项` : ''}
             </span>
           )}
         </div>
@@ -659,17 +776,17 @@ const TOOL_CATEGORY_LABELS: Record<string, string> = {
 };
 
 const DEFAULT_MISSION_PRESETS = [
-  '围绕「AI一人自媒体工作流」调动总控Agent完成情报取证、深度专栏、对比柱状图、三比例封面、A/B标题优选与五端日历排期',
-  '围绕「开源大模型推理成本下降」执行图文矩阵战役：STORM深研、公众号内联HTML排版、小红书3:4套卡与五端合规发布包',
-  '围绕「独立创作者多智能体内容流水线」出产阿泽×知夏双人播客、视频封面、剪映专业版草稿与矩阵排期',
-  '检索科技算力B-Roll视觉空镜，围绕「本地AI工作站实战」完成数据对比图、五端定制文案与日历锁档',
+  '围绕「AI一人自媒体工作流」统筹热点调研、公众号深度长文、对比柱状图、多尺寸封面、爆款标题优选与五端日历排期',
+  '围绕「开源大模型成本下降」执行图文全案：多视角深度调研、公众号微信主题排版、小红书 3:4 图卡与五端合规发布包',
+  '围绕「独立创作者多智能体内容流水线」制作阿泽×知夏双人播客、视频封面、剪映专业版草稿与内容日历排期',
+  '检索科技主题高清空镜素材，围绕「本地智能创作工作流实战」完成数据对比图、五平台文案改写与排期锁档',
 ];
 
 const DEFAULT_CHAT_PROMPTS = [
-  '围绕AI一人自媒体工作流生成一组A/B标题、一张对比柱状图并排入内容日历',
-  '围绕国产开源大模型最新应用做深度调研，撰写一篇公众号深度长文并渲染内联排版',
-  '围绕创作者如何用Agent提效制作一套小红书3:4图文套卡、SOP流程图与金句海报',
-  '围绕AI播客与内容工程趋势生成一期阿泽×知夏双人播客并导出剪映专业版草稿',
+  '围绕自媒体高效创作工作流生成一组候选爆款标题、一张对比柱状图并排入内容日历',
+  '围绕国产开源大模型最新应用做深度调研，撰写一篇公众号深度长文并完成微信排版',
+  '围绕创作者提效实战制作一套小红书 3:4 图卡、流程示意图与金句分享海报',
+  '围绕内容播客新趋势生成一期阿泽×知夏双人对话播客并导出剪映专业版草稿',
 ];
 
 /* ---------------- Deliverable Pill / Card Renderer ---------------- */
@@ -785,7 +902,7 @@ export function AgentStudioPage() {
   // Tab 1: Super Agent 1+6 Topology & Mission Execution
   const [missionPrompt, setMissionPrompt] = useState<string>(
     activeTopic
-      ? `围绕「${cleanText(activeTopic)}」调动总控Agent完成情报取证、深度专栏、对比柱状图、A/B标题优选与五端日历排期`
+      ? `围绕「${cleanText(activeTopic)}」统筹热点调研、公众号深度长文、对比柱状图、爆款标题优选与五端日历排期`
       : DEFAULT_MISSION_PRESETS[0],
   );
   const [missionProfile, setMissionProfile] = useState<string>('full_omnimedia');
@@ -830,7 +947,7 @@ export function AgentStudioPage() {
     'run_storm_topic_research, write_deep_article, render_comparison_bar_chart, generate_ab_ctr_titles',
   );
   const [newSkillMd, setNewSkillMd] = useState<string>(
-    '---\nname: deep_tech_brief\ndisplay_name: 深度技术拆解与图表工作流\ncategory: editorial_visuals\n---\n\n# 深度技术拆解 SOP\n1. 执行 STORM 多视角证据采集\n2. 撰写结构化公众号深度主稿\n3. 渲染量化对比图表与优选 A/B 标题',
+    '---\nname: deep_tech_brief\ndisplay_name: 深度选题拆解与图表工作流\ncategory: editorial_visuals\n---\n\n# 深度选题拆解流程\n1. 执行多视角深度证据采集\n2. 撰写结构化公众号深度主稿\n3. 生成量化对比图表与优选爆款标题',
   );
   const [saveSkillBusy, setSaveSkillBusy] = useState<boolean>(false);
 
@@ -854,7 +971,7 @@ export function AgentStudioPage() {
     if (typeof viewPayload?.topic === 'string' && viewPayload.topic.trim()) {
       const cleaned = cleanText(viewPayload.topic);
       setMissionPrompt(
-        `围绕「${cleaned}」调动总控Agent完成情报取证、深度专栏、对比柱状图、A/B标题优选与五端日历排期`,
+        `围绕「${cleaned}」统筹热点调研、公众号深度长文、对比柱状图、爆款标题优选与五端日历排期`,
       );
       setSkillRunTopic(cleaned);
     }
@@ -944,23 +1061,26 @@ export function AgentStudioPage() {
     if (!remoteList.length) return CANONICAL_SPECIALISTS;
     return remoteList.map((ag: Record<string, any>, idx: number) => {
       const id = String(ag.id || CANONICAL_SPECIALISTS[idx]?.id || `specialist_${idx}`);
-      const giantLabels = Array.isArray(ag.giant_labels)
-        ? ag.giant_labels.map((g: unknown) =>
-            cleanText(g).replace(/\(\d+k\+?\s*\u2605?\)/gi, '').trim(),
-          )
-        : CANONICAL_SPECIALISTS[idx]?.giant_labels || [];
+      const canonical = CANONICAL_BY_ID[id] || CANONICAL_SPECIALISTS[idx];
+      const remoteBoundTools =
+        Array.isArray(ag.bound_tools) && ag.bound_tools.length > 0
+          ? ag.bound_tools.map(String)
+          : canonical?.bound_tools || [];
       return {
         id,
-        short_name: SHORT_NAME_OVERRIDES[id] || cleanText(ag.short_name || ag.name || id),
-        name: cleanText(ag.display_name || ag.name || id),
-        role: cleanText(ag.role || ''),
-        category: String(ag.category || 'core'),
-        description: cleanText(ag.description || ''),
-        bound_tools: Array.isArray(ag.bound_tools) ? ag.bound_tools.map(String) : [],
-        giant_labels: giantLabels,
-        deliverable_types: Array.isArray(ag.deliverable_types)
-          ? ag.deliverable_types.map((d: unknown) => cleanText(d))
-          : [],
+        short_name: canonical?.short_name || SHORT_NAME_OVERRIDES[id] || cleanText(ag.short_name || id),
+        subtitle: canonical?.subtitle || '专职创作协同',
+        name: canonical?.name || cleanText(ag.display_name || ag.name || id),
+        role: canonical?.role || '专职内容创作智能体',
+        category: String(ag.category || canonical?.category || 'core'),
+        description: canonical?.description || localizeCreatorCopy(ag.description || ''),
+        bound_tools: remoteBoundTools,
+        giant_labels: canonical?.giant_labels || ['智能协同能力'],
+        deliverable_types:
+          canonical?.deliverable_types ||
+          (Array.isArray(ag.deliverable_types)
+            ? ag.deliverable_types.map((d: unknown) => localizeCreatorCopy(d))
+            : []),
       };
     });
   }, [rosterPayload]);
@@ -972,7 +1092,7 @@ export function AgentStudioPage() {
     if (raw.length > 0) {
       return raw.map((p: Record<string, any>) => ({
         id: String(p.id),
-        name: cleanText(p.name || p.id).replace(
+        name: localizeCreatorCopy(p.name || p.id).replace(
           /\u4e00\u6e90\u4e09\u7aef(?:\u7cbe\u54c1\u6218\u5f79|\u521b\u4f5c)?/g,
           '工作台与全案生成',
         ),
@@ -982,7 +1102,7 @@ export function AgentStudioPage() {
     return [
       {
         id: 'full_omnimedia',
-        name: '全矩阵协同生成 (6 大子智能体全员协作)',
+        name: '全矩阵协同生成 (6 位专职智能体全员协作)',
         sub_agents: CANONICAL_SPECIALISTS.map((s) => s.id),
       },
       {
@@ -992,7 +1112,7 @@ export function AgentStudioPage() {
       },
       {
         id: 'editorial_and_charts',
-        name: '深度图文 + 数据图表 + 小红书 3:4 套卡',
+        name: '深度图文 + 数据图表 + 小红书 3:4 图卡',
         sub_agents: ['signal_scout', 'viral_strategist', 'editorial_director', 'growth_publisher'],
       },
       {
@@ -1002,7 +1122,7 @@ export function AgentStudioPage() {
       },
       {
         id: 'matrix_growth_pack',
-        name: '热点速攻 + A/B 标题预测 + 五端合规排期',
+        name: '热点速攻 + 标题吸引力评分 + 五端合规排期',
         sub_agents: ['signal_scout', 'editorial_director', 'growth_publisher'],
       },
     ];
@@ -1038,32 +1158,32 @@ export function AgentStudioPage() {
         ? 'completed'
         : 'idle';
     const engineMode = String(
-      rosterPayload?.supervisor?.engine_mode || summary?.active_agent_engine || 'Supervisor',
+      rosterPayload?.supervisor?.engine_mode || summary?.active_agent_engine || '',
     );
 
     const supNode: SuperFlowNode = {
       id: 'omni_super_agent',
       type: 'supervisor',
-      position: { x: 24, y: 172 },
+      position: { x: 40, y: 176 },
       data: {
         agentId: 'omni_super_agent',
-        title: 'OmniSuperAgent 总控',
-        subtitle: 'Chief Media Supervisor',
-        engineBadge: engineMode.includes('live_llm') ? 'Live LLM' : 'Planner',
+        title: '创作总控智能体',
+        subtitle: '多智能体主编调度',
+        engineBadge: engineMode.includes('live_llm') ? '大模型在线' : '智能编排',
         toolCount: toolCountLabel,
-        connectorLabels: ['16 OSS Giants'],
+        connectorLabels: ['全流程主编调度', '终审签发'],
         state: supState,
         selected: selectedAgentId === 'omni_super_agent',
       },
     };
 
     const positions: Array<{ x: number; y: number }> = [
-      { x: 298, y: 48 },
-      { x: 298, y: 178 },
-      { x: 298, y: 308 },
-      { x: 572, y: 48 },
-      { x: 572, y: 178 },
-      { x: 572, y: 308 },
+      { x: 310, y: 48 },
+      { x: 310, y: 176 },
+      { x: 310, y: 304 },
+      { x: 580, y: 48 },
+      { x: 580, y: 176 },
+      { x: 580, y: 304 },
     ];
 
     const subNodes: SuperFlowNode[] = specialists.slice(0, 6).map((sp, idx) => {
@@ -1075,7 +1195,7 @@ export function AgentStudioPage() {
         nodeState = 'completed';
       }
       const pos =
-        positions[idx] || { x: 300 + (idx % 2) * 274, y: 48 + Math.floor(idx / 2) * 130 };
+        positions[idx] || { x: 310 + (idx % 2) * 270, y: 48 + Math.floor(idx / 2) * 128 };
       return {
         id: sp.id,
         type: 'specialist',
@@ -1083,7 +1203,7 @@ export function AgentStudioPage() {
         data: {
           agentId: sp.id,
           title: sp.short_name,
-          subtitle: sp.name,
+          subtitle: sp.subtitle,
           toolCount: sp.bound_tools.length,
           connectorLabels: sp.giant_labels,
           state: nodeState,
@@ -1110,7 +1230,7 @@ export function AgentStudioPage() {
 
   const flowEdges = useMemo<Edge[]>(() => {
     const edges: Edge[] = [];
-    // Smooth Animated Bezier Dispatch Edges from OmniSuperAgent to 6 Specialist Sub-Agents
+    // Smooth Animated Bezier Dispatch Edges from 创作总控智能体 to 6 Specialist Sub-Agents
     specialists.slice(0, 6).forEach((sp) => {
       const isCompleted = delegationByAgentId.has(sp.id);
       const isRunning = missionBusy && activeProfileAgentIds.has(sp.id);
@@ -1174,37 +1294,43 @@ export function AgentStudioPage() {
       return {
         id: 'omni_super_agent',
         dot: '#6366F1',
-        shortTitle: 'OmniSuperAgent 总控',
-        title: 'OmniSuperAgent 总控总编',
-        role: 'Chief Media Officer & Multi-Agent Supervisor',
-        description: cleanText(
-          rosterPayload?.supervisor?.description ||
-            '统一调度 6 大专职子智能体、67 项原子生产工具与 16 个旗舰开源引擎接入点，完成跨模态拆解、路由执行与终审签发。',
-        ),
+        badge: '总控调度',
+        shortTitle: '创作总控智能体',
+        title: '创作总控智能体',
+        role: '多智能体主编调度 · 全流程统筹与终审签发',
+        description:
+          '统一协调 6 位专职创作智能体与全站创作工具，按选题自动分配热点搜集、爆款拆解、公众号排版、短视频播客合成与多平台排期任务。',
         tools: specialists.flatMap((s) => s.bound_tools).slice(0, 14),
-        connectors: ['Dify', 'n8n', 'MCP', 'Stanford STORM', 'ComfyUI', 'pyJianYingDraft', 'Postiz'],
+        connectors: [
+          '多智能体任务拆解',
+          '公众号主题排版',
+          '短视频与双人播客',
+          '剪映草稿直出',
+          '五平台合规排期',
+        ],
       };
     }
     const found = specialists.find((s) => s.id === selectedAgentId) || specialists[0];
-    const accent = SPECIALIST_ACCENT_META[found.id] || { dot: '#10B981', tag: 'AGENT' };
+    const accent = SPECIALIST_ACCENT_META[found.id] || { dot: '#10B981', tag: '专职智能体' };
     return {
       id: found.id,
       dot: accent.dot,
+      badge: accent.tag,
       shortTitle: found.short_name,
-      title: `${found.short_name} · ${found.name}`,
+      title: found.name,
       role: found.role,
       description: found.description,
       tools: found.bound_tools,
       connectors: found.giant_labels,
     };
-  }, [rosterPayload, selectedAgentId, specialists]);
+  }, [selectedAgentId, specialists]);
 
-  /* ---------------- Handlers: Super Mission, ReAct Chat, Tool Invoke, Skill CRUD/Run ---------------- */
+  /* ---------------- Handlers: Super Mission, Chat, Tool Invoke, Skill CRUD/Run ---------------- */
 
   const handleRunSuperMission = async () => {
     const cleanPrompt = missionPrompt.trim();
     if (!cleanPrompt) {
-      toast.error('请填写总控战役指令');
+      toast.error('请填写需要交给智能体团队执行的创作需求');
       return;
     }
     setMissionBusy(true);
@@ -1216,12 +1342,12 @@ export function AgentStudioPage() {
       });
       setMissionResult(res);
       toast.success(
-        `总控战役已完成：协同 ${(res?.sub_agent_delegations || []).length} 个子智能体，产出 ${(res?.deliverables || []).length} 项资产`,
+        `智能体团队已完成交付：协同 ${(res?.sub_agent_delegations || []).length} 位专职智能体，产出 ${(res?.deliverables || []).length} 项作品资产`,
       );
       bumpSyncVersion();
       await Promise.all([loadWorkspaceData(), refreshOverview()]);
     } catch (err) {
-      toast.error(`总控战役执行失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`智能体协作执行失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setMissionBusy(false);
     }
@@ -1230,7 +1356,7 @@ export function AgentStudioPage() {
   const handleCreateSession = async () => {
     try {
       const created = await api.agent.createSession({
-        title: activeTopic ? `创作会话：${cleanText(activeTopic).slice(0, 20)}` : '新 ReAct 创作会话',
+        title: activeTopic ? `创作会话：${cleanText(activeTopic).slice(0, 20)}` : '新智能创作会话',
         mode: 'agent',
         skill_name: chatSkill === 'none' ? '' : chatSkill,
       });
@@ -1288,7 +1414,7 @@ export function AgentStudioPage() {
       bumpSyncVersion();
       await Promise.all([loadWorkspaceData(), refreshOverview()]);
     } catch (err) {
-      toast.error(`ReAct 执行失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`对话执行失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setChatBusy(false);
     }
@@ -1332,7 +1458,7 @@ export function AgentStudioPage() {
       if (res?.ok === false) {
         toast.error(`工具返回错误：${cleanText(res.error || '执行异常')}`);
       } else {
-        toast.success(`直调完成 (${res?.duration_ms ?? 0} ms)`);
+        toast.success(`工具调用完成 (${res?.duration_ms ?? 0} 毫秒)`);
         bumpSyncVersion();
       }
       void refreshOverview();
@@ -1351,7 +1477,7 @@ export function AgentStudioPage() {
       const res = await api.agent.mcpManifest();
       setManifestData(res);
     } catch (err) {
-      toast.error(`获取 Manifest 失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`获取工具协议清单失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setManifestBusy(false);
     }
@@ -1359,7 +1485,7 @@ export function AgentStudioPage() {
 
   const handleSaveCustomSkill = async () => {
     if (!newSkillName.trim() && !newSkillMd.trim()) {
-      toast.error('请填写技能标识 name 或完整 SKILL.md 内容');
+      toast.error('请填写技能标识或完整技能说明内容');
       return;
     }
     setSaveSkillBusy(true);
@@ -1376,7 +1502,7 @@ export function AgentStudioPage() {
         bound_tools: boundTools,
         skill_md: newSkillMd.trim(),
       });
-      toast.success('已保存自定义 SKILL.md 技能');
+      toast.success('已保存自定义创作技能');
       setCreateSkillOpen(false);
       setNewSkillName('');
       setNewSkillDisplay('');
@@ -1420,7 +1546,7 @@ export function AgentStudioPage() {
       });
       setSkillRunResult(res);
       toast.success(
-        `${skillRunMode === 'agent' ? 'Agent 智能模式' : '传统流水线模式'}执行完成`,
+        `${skillRunMode === 'agent' ? '智能体规划模式' : '固定流程模式'}执行完成`,
       );
       bumpSyncVersion();
       await Promise.all([loadWorkspaceData(), refreshOverview()]);
@@ -1448,7 +1574,8 @@ export function AgentStudioPage() {
     return allTools.filter((t) => {
       if (toolCategory !== 'all' && t.category !== toolCategory) return false;
       if (!q) return true;
-      const hay = `${t.name || ''} ${t.display_name || ''} ${t.description || ''} ${t.package_name || ''}`.toLowerCase();
+      const cnLabel = getToolChineseLabel(String(t.name || ''), allTools);
+      const hay = `${t.name || ''} ${cnLabel} ${t.display_name || ''} ${t.description || ''} ${t.package_name || ''}`.toLowerCase();
       return hay.includes(q);
     });
   }, [allTools, toolCategory, toolSearch]);
@@ -1464,14 +1591,14 @@ export function AgentStudioPage() {
     const raw = Array.isArray(rosterPayload?.mission_presets)
       ? rosterPayload.mission_presets
       : DEFAULT_MISSION_PRESETS;
-    return raw.map((p: unknown) => cleanText(p)).filter(Boolean);
+    return raw.map((p: unknown) => localizeCreatorCopy(p)).filter(Boolean);
   }, [rosterPayload]);
 
   const chatQuickPrompts = useMemo<string[]>(() => {
     const raw = Array.isArray(summary?.quick_prompts)
       ? summary.quick_prompts
       : DEFAULT_CHAT_PROMPTS;
-    return raw.map((p: unknown) => cleanText(p)).filter(Boolean);
+    return raw.map((p: unknown) => localizeCreatorCopy(p)).filter(Boolean);
   }, [summary]);
 
   const parityRows = useMemo(() => normalizeParityRows(parityPayload), [parityPayload]);
@@ -1616,10 +1743,9 @@ export function AgentStudioPage() {
                 whiteSpace: 'nowrap',
               }}
             >
-              智能体与本体中枢
+              AI 智能体协作中心
             </h1>
             <span
-              className="studio-mono"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1642,8 +1768,8 @@ export function AgentStudioPage() {
                 }}
               />
               {summary?.llm_configured
-                ? `大模型已连 · ${summary.llm_model || '在线'}`
-                : '本地引擎已就绪'}
+                ? `大模型已连接 · ${summary.llm_model || '在线'}`
+                : '智能引擎已就绪'}
             </span>
             <button
               type="button"
@@ -1702,7 +1828,7 @@ export function AgentStudioPage() {
             </Tabs.Trigger>
             <Tabs.Trigger
               value="skills"
-              aria-label="技能模板库 · Skill 技能库"
+              aria-label="技能模板库"
             >
               技能模板库
             </Tabs.Trigger>
@@ -1716,120 +1842,155 @@ export function AgentStudioPage() {
         </div>
 
         {/* ===================================================================== */}
-        {/* TAB 1: Dify Studio 1.0 Expansive Dot-Matrix Canvas (value="super")    */}
+        {/* TAB 1: Zero-Overlap Side-by-Side React Flow + 300px Docked Inspector  */}
         {/* ===================================================================== */}
         <Tabs.Content value="super" style={{ paddingTop: 14 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-            {/* Expansive 500px Dify Studio / Coze Studio Dot-Matrix Canvas */}
+            {/* Side-by-Side Flex Row: Canvas (flex: 1) + 300px Docked 智能体详情面板 (6px gap, zero overlap!) */}
             <div
-              className="agent-flow-surface"
               style={{
-                position: 'relative',
+                display: 'flex',
+                alignItems: 'stretch',
+                gap: 6,
                 width: '100%',
-                height: 500,
-                background: '#F8FAFC',
-                borderRadius: 14,
-                border: '1px solid rgba(15, 23, 42, 0.07)',
-                overflow: 'hidden',
+                minWidth: 0,
               }}
             >
-              {/* Floating Frosted-Glass Top-Left HUD Bar */}
+              {/* Left: React Flow Dot-Matrix Canvas */}
               <div
+                className="agent-flow-surface"
                 style={{
-                  position: 'absolute',
-                  top: 14,
-                  left: 14,
-                  zIndex: 10,
-                  background: 'rgba(255, 255, 255, 0.9)',
-                  backdropFilter: 'blur(12px)',
-                  WebkitBackdropFilter: 'blur(12px)',
-                  borderRadius: 10,
-                  padding: '6px 12px',
-                  boxShadow:
-                    '0 2px 10px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.06)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
+                  position: 'relative',
+                  flex: '1 1 0%',
+                  minWidth: 0,
+                  height: 500,
+                  background: '#F8FAFC',
+                  borderRadius: 14,
+                  border: '1px solid rgba(15, 23, 42, 0.07)',
+                  overflow: 'hidden',
                 }}
               >
-                <span
-                  style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: '50%',
-                    background: missionBusy ? '#6366F1' : '#10B981',
-                    boxShadow: missionBusy
-                      ? '0 0 0 3px rgba(99, 102, 241, 0.2)'
-                      : '0 0 0 3px rgba(16, 185, 129, 0.16)',
-                    flexShrink: 0,
-                  }}
-                />
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: '#09090B',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  多智能体总控 · 1 主控 + 6 专职子智能体 · {toolCountLabel} 项工具
-                </span>
-              </div>
-
-              {/* Re-open Inspector Pill when collapsed */}
-              {!inspectorOpen && (
-                <button
-                  type="button"
-                  onClick={() => setInspectorOpen(true)}
+                {/* Floating Frosted-Glass Top-Left HUD Bar */}
+                <div
                   style={{
                     position: 'absolute',
-                    top: 14,
-                    right: 14,
+                    top: 12,
+                    left: 12,
                     zIndex: 10,
-                    appearance: 'none',
-                    border: 'none',
                     background: 'rgba(255, 255, 255, 0.92)',
                     backdropFilter: 'blur(12px)',
                     WebkitBackdropFilter: 'blur(12px)',
                     borderRadius: 10,
-                    padding: '6px 11px',
+                    padding: '6px 12px',
                     boxShadow:
-                      '0 2px 10px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.07)',
-                    fontSize: 12,
-                    fontWeight: 550,
-                    color: '#09090B',
-                    cursor: 'pointer',
+                      '0 2px 10px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.06)',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
-                    whiteSpace: 'nowrap',
+                    gap: 8,
                   }}
                 >
-                  <PanelRightOpen size={13} color="#52525B" />
-                  <span>检视: {selectedInspectorMeta.shortTitle}</span>
-                </button>
-              )}
+                  <span
+                    style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      background: missionBusy ? '#6366F1' : '#10B981',
+                      boxShadow: missionBusy
+                        ? '0 0 0 3px rgba(99, 102, 241, 0.2)'
+                        : '0 0 0 3px rgba(16, 185, 129, 0.16)',
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: '#09090B',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    多智能体协作团队 · 1 位总控 + 6 位专职智能体 · {toolCountLabel} 项能力
+                  </span>
+                </div>
 
-              {/* Floating Right Slide-In Node Inspector inside Canvas */}
+                {/* Re-open Inspector Pill when collapsed */}
+                {!inspectorOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setInspectorOpen(true)}
+                    style={{
+                      position: 'absolute',
+                      top: 12,
+                      right: 12,
+                      zIndex: 10,
+                      appearance: 'none',
+                      border: 'none',
+                      background: 'rgba(255, 255, 255, 0.94)',
+                      backdropFilter: 'blur(12px)',
+                      WebkitBackdropFilter: 'blur(12px)',
+                      borderRadius: 10,
+                      padding: '6px 11px',
+                      boxShadow:
+                        '0 2px 10px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                      fontSize: 12,
+                      fontWeight: 550,
+                      color: '#09090B',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <PanelRightOpen size={13} color="#52525B" />
+                    <span>展开详情：{selectedInspectorMeta.shortTitle}</span>
+                  </button>
+                )}
+
+                <ReactFlow
+                  key={inspectorOpen ? 'flow-with-inspector' : 'flow-expanded'}
+                  nodes={flowNodes}
+                  edges={flowEdges}
+                  nodeTypes={SUPER_NODE_TYPES}
+                  onNodeClick={(_, node) => {
+                    setSelectedAgentId(node.id);
+                    setInspectorOpen(true);
+                  }}
+                  fitView
+                  fitViewOptions={{ padding: 0.16 }}
+                  proOptions={{ hideAttribution: true }}
+                >
+                  <Background gap={18} size={1.2} color="#CBD5E1" />
+                  <Controls
+                    showInteractive={false}
+                    position="bottom-left"
+                    style={{
+                      margin: 14,
+                      borderRadius: 10,
+                      overflow: 'hidden',
+                      border: '1px solid rgba(15, 23, 42, 0.08)',
+                      boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                    }}
+                  />
+                </ReactFlow>
+              </div>
+
+              {/* Right: Docked 300px 智能体详情面板 (Side-by-Side, Never Overlaps Nodes!) */}
               {inspectorOpen && (
-                <div
+                <aside
+                  aria-label="智能体详情面板"
                   style={{
-                    position: 'absolute',
-                    top: 14,
-                    right: 14,
-                    width: 290,
-                    maxHeight: 'calc(100% - 28px)',
-                    zIndex: 10,
-                    background: 'rgba(255, 255, 255, 0.93)',
-                    backdropFilter: 'blur(14px)',
-                    WebkitBackdropFilter: 'blur(14px)',
-                    borderRadius: 12,
-                    padding: '13px 14px',
-                    boxShadow:
-                      '0 10px 28px -6px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                    flex: '0 0 300px',
+                    width: 300,
+                    height: 500,
+                    background: '#FFFFFF',
+                    borderRadius: 14,
+                    border: '1px solid rgba(15, 23, 42, 0.07)',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                    padding: '14px 15px',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 10,
+                    gap: 11,
                     overflowY: 'auto',
                   }}
                 >
@@ -1846,8 +2007,8 @@ export function AgentStudioPage() {
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
-                        fontSize: 11,
-                        fontWeight: 600,
+                        fontSize: 11.5,
+                        fontWeight: 650,
                         color: '#52525B',
                         whiteSpace: 'nowrap',
                       }}
@@ -1860,20 +2021,27 @@ export function AgentStudioPage() {
                           background: selectedInspectorMeta.dot,
                         }}
                       />
-                      节点检视器
+                      智能体详情面板
                     </span>
 
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <span
-                        className="studio-mono"
-                        style={{ fontSize: 10.5, color: '#71717A', whiteSpace: 'nowrap' }}
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          padding: '1.5px 7px',
+                          borderRadius: 999,
+                          background: '#F4F4F5',
+                          color: '#3F3F46',
+                          whiteSpace: 'nowrap',
+                        }}
                       >
-                        {selectedAgentId}
+                        {selectedInspectorMeta.badge}
                       </span>
                       <button
                         type="button"
                         onClick={() => setInspectorOpen(false)}
-                        title="收起检视器"
+                        title="收起详情面板"
                         style={{
                           appearance: 'none',
                           border: 'none',
@@ -1899,18 +2067,17 @@ export function AgentStudioPage() {
                         fontSize: 14,
                         fontWeight: 650,
                         color: '#09090B',
-                        lineHeight: 1.3,
+                        lineHeight: 1.35,
                         wordBreak: 'keep-all',
                       }}
                     >
                       {selectedInspectorMeta.title}
                     </div>
                     <div
-                      className="studio-mono"
                       style={{
-                        fontSize: 10.5,
+                        fontSize: 11.5,
                         color: '#64748B',
-                        marginTop: 2,
+                        marginTop: 3,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -1924,17 +2091,17 @@ export function AgentStudioPage() {
                     style={{
                       fontSize: 12,
                       color: '#52525B',
-                      lineHeight: 1.5,
+                      lineHeight: 1.55,
                       wordBreak: 'keep-all',
                     }}
                   >
                     {selectedInspectorMeta.description}
                   </div>
 
-                  {/* OSS Engine Connectors */}
+                  {/* Core Specialty Capabilities */}
                   <div
                     style={{
-                      paddingTop: 9,
+                      paddingTop: 10,
                       borderTop: '1px solid rgba(15, 23, 42, 0.06)',
                     }}
                   >
@@ -1943,19 +2110,19 @@ export function AgentStudioPage() {
                         fontSize: 11,
                         fontWeight: 600,
                         color: '#64748B',
-                        marginBottom: 5,
+                        marginBottom: 6,
                       }}
                     >
-                      联动开源引擎
+                      核心负责环节
                     </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                       {selectedInspectorMeta.connectors.map((c) => (
                         <span
                           key={c}
                           style={{
-                            fontSize: 10.5,
+                            fontSize: 11,
                             fontWeight: 500,
-                            padding: '2px 7px',
+                            padding: '2.5px 8px',
                             borderRadius: 6,
                             background: '#F4F4F5',
                             color: '#3F3F46',
@@ -1968,29 +2135,35 @@ export function AgentStudioPage() {
                     </div>
                   </div>
 
-                  {/* Bound Atomic Tools */}
-                  <div>
+                  {/* Available Tool Capabilities (100% Friendly Chinese Tool Labels) */}
+                  <div
+                    style={{
+                      paddingTop: 10,
+                      borderTop: '1px solid rgba(15, 23, 42, 0.06)',
+                      flex: 1,
+                      minHeight: 0,
+                    }}
+                  >
                     <div
                       style={{
                         fontSize: 11,
                         fontWeight: 600,
                         color: '#64748B',
-                        marginBottom: 5,
+                        marginBottom: 6,
                       }}
                     >
-                      授权原子工具 ({selectedInspectorMeta.tools.length})
+                      可用工具能力 ({selectedInspectorMeta.tools.length})
                     </div>
                     <div
                       style={{
                         display: 'flex',
                         flexWrap: 'wrap',
-                        gap: 4,
-                        maxHeight: 148,
-                        overflowY: 'auto',
+                        gap: 5,
                       }}
                     >
                       {selectedInspectorMeta.tools.map((t) => {
                         const matched = allTools.find((item) => String(item.name) === t);
+                        const cnLabel = getToolChineseLabel(t, allTools);
                         return (
                           <button
                             key={t}
@@ -1999,76 +2172,52 @@ export function AgentStudioPage() {
                               if (matched) {
                                 openToolInvokeModal(matched);
                               } else {
-                                queueCopilotPrompt(`请调用工具 ${t} 执行当前选题任务`, true);
+                                queueCopilotPrompt(`请使用「${cnLabel}」完成当前选题任务`, true);
                               }
                             }}
-                            className="studio-mono"
-                            title="点击直调测试该工具"
+                            title={`点击调用「${cnLabel}」`}
                             style={{
                               appearance: 'none',
-                              border: '1px solid rgba(15, 23, 42, 0.07)',
+                              border: '1px solid rgba(15, 23, 42, 0.08)',
                               background: '#F8FAFC',
-                              borderRadius: 5,
-                              padding: '2px 6px',
-                              fontSize: 10.5,
+                              borderRadius: 7,
+                              padding: '3.5px 8px',
+                              fontSize: 11.5,
+                              fontWeight: 500,
                               color: '#09090B',
                               cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
                               whiteSpace: 'nowrap',
                             }}
                           >
-                            {t}
+                            <Wrench size={10.5} color="#64748B" />
+                            <span>{cnLabel}</span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
-                </div>
+                </aside>
               )}
-
-              <ReactFlow
-                nodes={flowNodes}
-                edges={flowEdges}
-                nodeTypes={SUPER_NODE_TYPES}
-                onNodeClick={(_, node) => {
-                  setSelectedAgentId(node.id);
-                  setInspectorOpen(true);
-                }}
-                fitView
-                fitViewOptions={{ padding: 0.15 }}
-                proOptions={{ hideAttribution: true }}
-              >
-                <Background gap={18} size={1.2} color="#CBD5E1" />
-                <Controls
-                  showInteractive={false}
-                  position="bottom-left"
-                  style={{
-                    margin: 14,
-                    borderRadius: 10,
-                    overflow: 'hidden',
-                    border: '1px solid rgba(15, 23, 42, 0.08)',
-                    boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
-                  }}
-                />
-              </ReactFlow>
             </div>
 
-            {/* Floating Frosted-Glass Bottom Command Launcher Bar */}
+            {/* Bottom Command Launcher Bar */}
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.94)',
-                backdropFilter: 'blur(12px)',
-                WebkitBackdropFilter: 'blur(12px)',
+                background: '#FFFFFF',
                 borderRadius: 14,
                 padding: '14px 16px',
                 boxShadow:
-                  '0 6px 24px -6px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.07)',
+                  '0 4px 20px -6px rgba(15, 23, 42, 0.06), 0 0 0 1px rgba(15, 23, 42, 0.07)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 11,
                 minWidth: 0,
               }}
             >
-              {/* Top Strip: Profile Selector + Horizontal Preset Pills + Auto-Hybrid Switch */}
+              {/* Top Strip: Profile Selector + Horizontal Preset Pills + 智能混合驱动 Switch */}
               <div
                 style={{
                   display: 'flex',
@@ -2147,7 +2296,7 @@ export function AgentStudioPage() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 6,
-                    fontSize: 11.5,
+                    fontSize: 12,
                     color: '#52525B',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
@@ -2159,15 +2308,15 @@ export function AgentStudioPage() {
                     checked={preferExternal}
                     onCheckedChange={setPreferExternal}
                   />
-                  <span>Auto-Hybrid 混合路由</span>
+                  <span>智能混合驱动</span>
                 </label>
               </div>
 
-              {/* Main Mission Input + #09090B 启动总控战役 Button */}
+              {/* Main Mission Input + #09090B 交给智能体团队执行 Button */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <input
                   type="text"
-                  placeholder="输入跨模态总控创作指令，OmniSuperAgent 将自动委派 6 大专职子智能体协同交付..."
+                  placeholder="输入创作选题或任务需求，创作总控智能体将自动协调 6 位专职智能体分工完成..."
                   value={missionPrompt}
                   onChange={(e) => setMissionPrompt(e.target.value)}
                   onKeyDown={(e) => {
@@ -2210,7 +2359,7 @@ export function AgentStudioPage() {
                   }}
                 >
                   <Play size={13.5} fill="currentColor" />
-                  <span>{missionBusy ? '总控协同执行中...' : '启动总控战役'}</span>
+                  <span>{missionBusy ? '智能体团队协作中...' : '交给智能体团队执行'}</span>
                 </button>
               </div>
             </div>
@@ -2243,10 +2392,9 @@ export function AgentStudioPage() {
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                         <CheckCircle2 size={16} color="#10B981" />
                         <span style={{ fontSize: 14.5, fontWeight: 650, color: '#09090B' }}>
-                          总编终审签发单
+                          总控主编终审签发单
                         </span>
                         <span
-                          className="studio-mono"
                           style={{
                             fontSize: 11,
                             fontWeight: 600,
@@ -2261,15 +2409,15 @@ export function AgentStudioPage() {
                           {missionResult.chief_editor_review.overall_score} 分
                         </span>
                       </div>
-                      <span className="studio-mono" style={{ fontSize: 11, color: '#71717A' }}>
-                        会话 {missionResult.session_id} · 总耗时 {missionResult.duration_ms} ms
+                      <span style={{ fontSize: 11, color: '#71717A' }}>
+                        会话 {missionResult.session_id} · 总耗时 {missionResult.duration_ms} 毫秒
                       </span>
                     </div>
 
                     <div style={{ fontSize: 13.5, fontWeight: 600, color: '#09090B' }}>
                       优选主标题：{cleanText(missionResult.chief_editor_review.winner_title)}
                       {missionResult.chief_editor_review.winner_ctr_score
-                        ? ` (CTR 预测 ${missionResult.chief_editor_review.winner_ctr_score} 分)`
+                        ? `（吸引力评分 ${missionResult.chief_editor_review.winner_ctr_score} 分）`
                         : ''}
                     </div>
                     <div style={{ fontSize: 12.5, color: '#52525B', lineHeight: 1.55 }}>
@@ -2297,7 +2445,7 @@ export function AgentStudioPage() {
                           marginBottom: 10,
                         }}
                       >
-                        已落库交付资产 ({missionResult.deliverables.length})
+                        已生成创作成果 ({missionResult.deliverables.length})
                       </div>
                       <DeliverableActions
                         deliverables={missionResult.deliverables}
@@ -2326,7 +2474,7 @@ export function AgentStudioPage() {
                           marginBottom: 10,
                         }}
                       >
-                        专职子智能体委派轨迹
+                        专职智能体分工协作记录
                       </div>
                       <div style={{ overflowX: 'auto' }}>
                         <table
@@ -2345,16 +2493,16 @@ export function AgentStudioPage() {
                               }}
                             >
                               <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
-                                #
+                                顺序
                               </th>
                               <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
-                                专职子智能体
+                                专职智能体
                               </th>
                               <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
-                                调用原子工具链
+                                调用工具能力
                               </th>
                               <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
-                                混合接入点路由
+                                执行方式
                               </th>
                               <th style={{ padding: '8px 10px', whiteSpace: 'nowrap', color: '#64748B' }}>
                                 耗时
@@ -2394,12 +2542,13 @@ export function AgentStudioPage() {
                                       cleanText(d.sub_agent_name)}
                                   </td>
                                   <td
-                                    className="studio-mono"
                                     style={{ padding: '9px 10px', color: '#3F3F46', minWidth: 200 }}
                                   >
-                                    {(Array.isArray(d.tools_called) ? d.tools_called : []).join(
-                                      ' -> ',
-                                    )}
+                                    {(Array.isArray(d.tools_called) ? d.tools_called : [])
+                                      .map((tName: unknown) =>
+                                        getToolChineseLabel(String(tName), allTools),
+                                      )
+                                      .join(' · ')}
                                   </td>
                                   <td style={{ padding: '9px 10px' }}>
                                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -2424,21 +2573,20 @@ export function AgentStudioPage() {
                                             whiteSpace: 'nowrap',
                                           }}
                                         >
-                                          {cleanText(r.name)} (
-                                          {r.routed_via === 'remote_endpoint' ? '远程' : '内置'})
+                                          {localizeCreatorCopy(r.name)} (
+                                          {r.routed_via === 'remote_endpoint' ? '外部连接' : '内置引擎'})
                                         </span>
                                       ))}
                                     </div>
                                   </td>
                                   <td
-                                    className="studio-mono"
                                     style={{
                                       padding: '9px 10px',
                                       color: '#64748B',
                                       whiteSpace: 'nowrap',
                                     }}
                                   >
-                                    {d.duration_ms} ms
+                                    {d.duration_ms} 毫秒
                                   </td>
                                   <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
                                     <span
@@ -2768,6 +2916,7 @@ export function AgentStudioPage() {
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                       {row.ai_tools.map((tName) => {
                         const matchedTool = allTools.find((t) => String(t.name) === tName);
+                        const cnToolLabel = getToolChineseLabel(tName, allTools);
                         return (
                           <button
                             key={tName}
@@ -2777,24 +2926,20 @@ export function AgentStudioPage() {
                                 openToolInvokeModal(matchedTool);
                               } else {
                                 queueCopilotPrompt(
-                                  `请调用工具 ${tName}：${row.sample_prompt}`,
+                                  `请调用「${cnToolLabel}」：${row.sample_prompt}`,
                                   true,
                                 );
                               }
                             }}
-                            title={
-                              matchedTool
-                                ? `${cleanText(matchedTool.display_name || tName)} (点击直调测试)`
-                                : `点击在右侧 AI 助手中调用 ${tName}`
-                            }
-                            className="studio-mono"
+                            title={`点击调用「${cnToolLabel}」`}
                             style={{
                               appearance: 'none',
                               border: '1px solid rgba(15, 23, 42, 0.07)',
                               background: '#F8FAFC',
                               borderRadius: 6,
-                              padding: '2.5px 7px',
-                              fontSize: 11,
+                              padding: '2.5px 8px',
+                              fontSize: 11.5,
+                              fontWeight: 500,
                               color: '#09090B',
                               cursor: 'pointer',
                               display: 'inline-flex',
@@ -2804,7 +2949,7 @@ export function AgentStudioPage() {
                             }}
                           >
                             <Wrench size={10} color="#64748B" />
-                            <span>{tName}</span>
+                            <span>{cnToolLabel}</span>
                           </button>
                         );
                       })}
@@ -3088,28 +3233,28 @@ export function AgentStudioPage() {
                         >
                           <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
                             <div
-                              className="studio-mono"
                               style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: 5,
-                                fontSize: 11.5,
+                                fontSize: 12.5,
                                 fontWeight: 600,
                                 color: '#09090B',
                               }}
                             >
                               <Wrench size={11} color="#64748B" />
-                              {String(tool.name)}
+                              {getToolChineseLabel(String(tool.name), allTools)}
                             </div>
                             <div
+                              className="studio-mono"
                               style={{
-                                fontSize: 12,
-                                color: '#52525B',
+                                fontSize: 11,
+                                color: '#94A3B8',
                                 marginTop: 2,
                                 whiteSpace: 'nowrap',
                               }}
                             >
-                              {cleanText(tool.display_name || tool.name)}
+                              {String(tool.name)}
                             </div>
                           </td>
 
@@ -3267,8 +3412,8 @@ export function AgentStudioPage() {
                 {[
                   { key: 'all', label: `全部技能 (${skills.length})` },
                   { key: 'creator_builtin', label: '内置创作技能' },
-                  { key: 'khazix_industry', label: 'khazix-skills 方法论' },
-                  { key: 'user_custom', label: '自定义 SKILL.md' },
+                  { key: 'khazix_industry', label: '爆款拆解方法论' },
+                  { key: 'user_custom', label: '自定义组合技能' },
                 ].map((item) => {
                   const active = skillSourceFilter === item.key;
                   return (
@@ -3319,7 +3464,7 @@ export function AgentStudioPage() {
                 }}
               >
                 <Plus size={13.5} />
-                <span>新建 SKILL.md 技能</span>
+                <span>新建组合技能</span>
               </button>
             </div>
 
@@ -3334,9 +3479,9 @@ export function AgentStudioPage() {
               {filteredSkills.map((sk) => {
                 const sourceLabel =
                   sk.source_type === 'khazix_industry'
-                    ? 'khazix-skills'
+                    ? '爆款拆解方法论'
                     : sk.source_type === 'user_custom'
-                      ? '自定义 SKILL.md'
+                      ? '自定义组合技能'
                       : '内置创作技能';
                 const boundTools = Array.isArray(sk.bound_tools) ? sk.bound_tools : [];
 
@@ -3373,12 +3518,6 @@ export function AgentStudioPage() {
                           }}
                         >
                           {cleanText(sk.display_name || sk.name)}
-                        </div>
-                        <div
-                          className="studio-mono"
-                          style={{ fontSize: 11, color: '#71717A', marginTop: 2 }}
-                        >
-                          {String(sk.name)}
                         </div>
                       </div>
 
@@ -3436,10 +3575,10 @@ export function AgentStudioPage() {
                       {boundTools.slice(0, 5).map((bt: string) => (
                         <span
                           key={bt}
-                          className="studio-mono"
+                          title={bt}
                           style={{
-                            fontSize: 10.5,
-                            padding: '2px 6px',
+                            fontSize: 11,
+                            padding: '2px 7px',
                             borderRadius: 5,
                             background: '#F8FAFC',
                             border: '1px solid rgba(15, 23, 42, 0.06)',
@@ -3447,7 +3586,7 @@ export function AgentStudioPage() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {bt}
+                          {getToolChineseLabel(bt, allTools)}
                         </span>
                       ))}
                       {boundTools.length > 5 && (
@@ -3632,7 +3771,7 @@ export function AgentStudioPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 <span style={{ fontSize: 11, fontWeight: 500, color: '#64748B' }}>
-                  最大 ReAct 步数
+                  最大自动执行步数
                 </span>
                 <Select.Root size="1" value={chatMaxSteps} onValueChange={setChatMaxSteps}>
                   <Select.Trigger />
@@ -3703,7 +3842,7 @@ export function AgentStudioPage() {
                             color: '#71717A',
                           }}
                         >
-                          <span>{sess.tool_call_count ?? 0} calls</span>
+                          <span>调用 {sess.tool_call_count ?? 0} 次</span>
                           <span>{fmtDate(sess.updated_at || sess.created_at)}</span>
                         </div>
                       </button>
@@ -3713,7 +3852,7 @@ export function AgentStudioPage() {
               </div>
             </div>
 
-            {/* Right: Conversational ReAct Stage */}
+            {/* Right: Conversational Execution Stage */}
             <div
               style={{
                 background: '#FFFFFF',
@@ -3738,7 +3877,7 @@ export function AgentStudioPage() {
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
                   <MessageSquare size={15} color="#09090B" />
                   <span style={{ fontSize: 14, fontWeight: 650, color: '#09090B' }}>
-                    ReAct 工具调用会话流
+                    智能体工具调用对话流
                   </span>
                 </div>
                 {activeSessionId && (
@@ -3797,7 +3936,7 @@ export function AgentStudioPage() {
                   {chatMessages.length === 0 ? (
                     <Box py="6" style={{ textAlign: 'center' }}>
                       <Text size="2" color="gray">
-                        输入创作需求，ReAct 引擎将自动规划并逐步调用原子工具，实时落库图文、图表、播客与排期资产。
+                        输入创作需求，智能体将自动拆解步骤并调用对应工具，实时落库图文、图表、播客与排期资产。
                       </Text>
                     </Box>
                   ) : (

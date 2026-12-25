@@ -114,10 +114,27 @@ export function Sidebar() {
 
         <nav className="sidebar-scroll" role="navigation">
           {STUDIO_GROUPS.map((grp) => {
+            const primaryDiscoveryKeys: StudioKey[] = [
+              'radar',
+              'aihot',
+              'replicator',
+              'harvester',
+            ];
             const visibleItems = STUDIO_REGISTRY.filter(
               (item) =>
-                item.group === grp.id && (navDensity === 'full' || item.compactCore),
-            );
+                item.group === grp.id &&
+                (navDensity === 'full' ||
+                  item.compactCore ||
+                  primaryDiscoveryKeys.includes(item.key)),
+            ).sort((a, b) => {
+              if (grp.id !== 'discovery') return 0;
+              const ia = primaryDiscoveryKeys.indexOf(a.key);
+              const ib = primaryDiscoveryKeys.indexOf(b.key);
+              if (ia !== -1 && ib !== -1) return ia - ib;
+              if (ia !== -1) return -1;
+              if (ib !== -1) return 1;
+              return 0;
+            });
             if (!visibleItems.length) return null;
 
             return (
@@ -127,6 +144,7 @@ export function Sidebar() {
                   const Icon = STUDIO_ICONS[item.key];
                   const isActive = activeStudio === item.key;
                   const count = getBadgeCount(item.key);
+                  const navLabel = item.key === 'replicator' ? '爆款复制' : item.label;
 
                   return (
                     <button
@@ -141,7 +159,7 @@ export function Sidebar() {
                         <span className="sidebar-nav-icon" aria-hidden="true">
                           <Icon size={15} strokeWidth={isActive ? 2 : 1.75} />
                         </span>
-                        <span className="sidebar-nav-label">{item.label}</span>
+                        <span className="sidebar-nav-label">{navLabel}</span>
                       </span>
                       {count !== null && count > 0 ? (
                         <span className="sidebar-nav-count">{count}</span>

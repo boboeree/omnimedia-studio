@@ -55,12 +55,13 @@ def list_items(
     min_score: int = 0,
     limit: int = 60,
     offset: int = 0,
+    ordering: str = "timeline",
 ) -> List[Dict[str, Any]]:
     clauses: List[str] = []
     params: List[Any] = []
     if selected_only:
         clauses.append("selected = 1")
-    if category and category != "all":
+    if category and category not in ("all", "firstParty"):
         clauses.append("category = ?")
         params.append(category)
     if prefilter_status and prefilter_status != "all":
@@ -71,14 +72,28 @@ def list_items(
         params.append(int(min_score))
     if query:
         like = f"%{query.strip()}%"
-        clauses.append("(original_title LIKE ? OR zh_title LIKE ? OR raw_summary LIKE ? OR answer_summary LIKE ?)")
-        params.extend([like, like, like, like])
+        clauses.append("(original_title LIKE ? OR zh_title LIKE ? OR raw_summary LIKE ? OR answer_summary LIKE ? OR recommend_reason LIKE ? OR source_name LIKE ?)")
+        params.extend([like, like, like, like, like, like])
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
-    sql = f"SELECT * FROM ai_items {where} ORDER BY selected DESC, final_score DESC, published_at DESC, id DESC LIMIT ? OFFSET ?"
+    if ordering == "score":
+        order_by = "selected DESC, final_score DESC, published_at DESC, id DESC"
+    else:
+        order_by = "published_at DESC, selected DESC, final_score DESC, id DESC"
+    sql = f"SELECT * FROM ai_items {where} ORDER BY {order_by} LIMIT ? OFFSET ?"
     params.extend([int(limit), int(offset)])
     with get_conn() as conn:
         rows = conn.execute(sql, tuple(params)).fetchall()
-    return rows_to_dicts(rows)
+    items = rows_to_dicts(rows)
+    if category == "firstParty":
+        from packages.aihot_engine.ingest.aihot_upstream_sync import is_first_party_source
+        items = [
+            it
+            for it in items
+            if is_first_party_source(str(it.get("source_name") or ""), str(it.get("tier") or ""), str(it.get("url") or ""))
+            or '"first_party": true' in str(it.get("dim_scores_json") or "").lower()
+            or "一手" in str(it.get("tags_json") or "")
+        ]
+    return items
 
 
 def get_item_detail(item_id: int) -> Optional[Dict[str, Any]]:

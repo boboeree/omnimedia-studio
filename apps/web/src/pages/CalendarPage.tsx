@@ -23,7 +23,6 @@ import {
   Button,
   Card,
   Checkbox,
-  Code,
   Dialog,
   DropdownMenu,
   Flex,
@@ -38,9 +37,11 @@ import {
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
   Calendar,
   Clock,
   GripVertical,
+  Image as ImageIcon,
   MoreHorizontal,
   Play,
   Plus,
@@ -50,34 +51,34 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, asList, fmtDate, normalizeArray } from '@/lib/api';
-import { stripEmojis } from '@/lib/runtime';
+import { safeUrl, stripEmojis } from '@/lib/runtime';
 import { useStudioStore } from '@/store/useStudioStore';
 
 export type KanbanStageKey = 'backlog' | 'drafting' | 'review' | 'scheduled' | 'published';
 
 const KANBAN_STAGES: Array<{ key: KanbanStageKey; label: string; dotColor: string }> = [
-  { key: 'backlog', label: '选题池', dotColor: '#A1A1AA' },
-  { key: 'drafting', label: '制作中', dotColor: '#52525B' },
-  { key: 'review', label: '待审校', dotColor: '#D97706' },
-  { key: 'scheduled', label: '已排期', dotColor: '#18181B' },
-  { key: 'published', label: '已发布', dotColor: '#16A34A' },
+  { key: 'backlog', label: '选题池', dotColor: '#94A3B8' },
+  { key: 'drafting', label: '制作中', dotColor: '#3B82F6' },
+  { key: 'review', label: '待审定稿', dotColor: '#F59E0B' },
+  { key: 'scheduled', label: '已排期', dotColor: '#6366F1' },
+  { key: 'published', label: '已发布', dotColor: '#10B981' },
 ];
 
 const STAGE_LABEL_MAP: Record<KanbanStageKey, string> = {
   backlog: '选题池',
   drafting: '制作中',
-  review: '待审校',
+  review: '待审定稿',
   scheduled: '已排期',
   published: '已发布',
 };
 
-const PLATFORM_LABELS: Record<string, string> = {
-  wechat_mp: '公众号',
-  wechat: '公众号',
-  xiaohongshu: '小红书',
-  douyin: '抖音',
-  bilibili: 'B站',
-  wechat_channels: '视频号',
+const PLATFORM_LABELS: Record<string, { label: string; dot: string }> = {
+  wechat_mp: { label: '公众号', dot: '#07C160' },
+  wechat: { label: '公众号', dot: '#07C160' },
+  xiaohongshu: { label: '小红书', dot: '#FF2442' },
+  douyin: { label: '抖音', dot: '#0F172A' },
+  bilibili: { label: 'B站', dot: '#00AEEC' },
+  wechat_channels: { label: '视频号', dot: '#FA9D3B' },
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
@@ -89,18 +90,120 @@ const PRIORITY_LABELS: Record<string, string> = {
 };
 
 const PIPELINE_PRESETS: Array<{ id: string; label: string }> = [
-  { id: 'daily_aihot_brief', label: 'AI 情报早报自动编译与排期' },
-  { id: 'flagship_trinity_auto', label: '一源三端热点对标全链路生成' },
-  { id: 'trend_radar_editorial', label: '全网热榜采集与公众号深文出稿' },
+  { id: 'daily_aihot_brief', label: '每日科技早报自动整理与排期' },
+  { id: 'flagship_trinity_auto', label: '热点选题一源三端全自动生成' },
+  { id: 'trend_radar_editorial', label: '全网热榜抓取与公众号深文出稿' },
   { id: 'podcast_jianying_daily', label: '双人播客合成与剪映草稿归档' },
 ];
 
-const CRON_PRESETS: Array<{ expr: string; label: string }> = [
-  { expr: '0 8 * * *', label: '每日 08:00' },
-  { expr: '0 8,20 * * *', label: '每日 08:00 / 20:00' },
+const PRESET_DISPLAY_MAP: Record<string, string> = {
+  daily_aihot_brief: '每日科技早报自动整理与排期',
+  daily_aihot_brief_pack: '每日科技早报图文与视频成片',
+  dual_host_podcast_pack: '全网热榜双人播客合成与排期',
+  flagship_trinity_auto: '热点选题一源三端全自动生成',
+  trend_radar_editorial: '全网热榜抓取与公众号深文出稿',
+  podcast_jianying_daily: '双人播客合成与剪映草稿归档',
+  hot_trend_full_pack: '全网热榜爆款图文视频全套生成',
+  trend_trinity_pack: '热榜追踪多平台同步出稿',
+  sync_subscriptions: '对标账号动态同步与选题提醒',
+  autopilot_daily: '每日定时批量创作流水线',
+};
+
+const SCHEDULE_PRESETS: Array<{ expr: string; label: string }> = [
+  { expr: '0 8 * * *', label: '每天 08:00' },
+  { expr: '0 8,20 * * *', label: '每天 08:00 与 20:00' },
   { expr: '0 9 * * 1-5', label: '工作日 09:00' },
+  { expr: '0 19 * * 1-5', label: '工作日 19:00' },
   { expr: '0 10 * * 1', label: '每周一 10:00' },
 ];
+
+function formatScheduleLabel(exprRaw: unknown): string {
+  const expr = String(exprRaw || '').trim();
+  const matched = SCHEDULE_PRESETS.find((p) => p.expr === expr);
+  if (matched) return matched.label;
+  const parts = expr.split(/\s+/);
+  if (parts.length === 5) {
+    const [min, hour, dom, mon, dow] = parts;
+    if (dom === '*' && mon === '*' && /^\d+$/.test(hour) && /^\d+$/.test(min)) {
+      const hh = hour.padStart(2, '0');
+      const mm = min.padStart(2, '0');
+      if (dow === '*') return `每天 ${hh}:${mm}`;
+      if (dow === '1-5') return `工作日 ${hh}:${mm}`;
+      if (dow === '1') return `每周一 ${hh}:${mm}`;
+    }
+  }
+  return expr || '定时执行';
+}
+
+function sanitizeCreatorText(raw: unknown): string {
+  return stripEmojis(raw)
+    .replace(/由?一键全自动流水线\s*Run\s*#(\d+)/gi, (_m, id) =>
+      String(raw || '').includes('由') ? `由批量流水线 #${id}` : `批量流水线 #${id}`,
+    )
+    .replace(/\bRun\s*#(\d+)/gi, '批量流水线 #$1')
+    .replace(/\bAIHOT\s*情报/gi, 'AI 科技早报')
+    .replace(/\bAIHOT\b/gi, 'AI 资讯')
+    .replace(/\bCron\s*自动化总线/gi, '定时自动创作')
+    .replace(/\bCron\b/gi, '定时')
+    .trim();
+}
+
+const MEDIA_IMAGE_PATH_RE =
+  /(?:https?:\/\/[^\s,，;；"')\]]+)?\/media\/[^\s,，;；"')\]]+\.(?:png|jpe?g|webp|svg)/gi;
+const ANY_MEDIA_PATH_RE = /(?:https?:\/\/[^\s,，;；"')\]]+)?\/media\/[^\s,，;；"')\]]+/gi;
+
+function parseCardMediaAndNotes(item: CalendarCardRecord): {
+  mediaUrls: string[];
+  cleanNote: string;
+} {
+  const foundUrls: string[] = [];
+
+  const directCandidates = [item.cover_url, item.chart_url, item.image_url, item.thumbnail_url];
+  for (const cand of directCandidates) {
+    if (typeof cand === 'string' && cand.trim()) {
+      const matches = cand.match(MEDIA_IMAGE_PATH_RE);
+      if (matches) {
+        foundUrls.push(...matches);
+      } else if (/\.(?:png|jpe?g|webp|svg)$/i.test(cand.trim())) {
+        foundUrls.push(cand.trim());
+      }
+    }
+  }
+
+  const rawNotes = String(item.notes || item.description || '');
+  const noteImgMatches = rawNotes.match(MEDIA_IMAGE_PATH_RE);
+  if (noteImgMatches) {
+    foundUrls.push(...noteImgMatches);
+  }
+
+  if (item.metadata) {
+    const metaStr =
+      typeof item.metadata === 'string' ? item.metadata : JSON.stringify(item.metadata);
+    const metaMatches = metaStr.match(MEDIA_IMAGE_PATH_RE);
+    if (metaMatches) {
+      foundUrls.push(...metaMatches);
+    }
+  }
+
+  const uniqueUrls = Array.from(new Set(foundUrls.map((u) => u.trim()).filter(Boolean)));
+
+  // Strip raw /media/... paths and redundant "已关联图表资产:" labels from note text
+  let cleaned = rawNotes
+    .replace(/已关联图表资产\s*[:：]?\s*/g, '')
+    .replace(MEDIA_IMAGE_PATH_RE, '')
+    .replace(ANY_MEDIA_PATH_RE, '');
+
+  cleaned = sanitizeCreatorText(cleaned)
+    .replace(/^[\s,，;；·|:-]+/, '')
+    .replace(/[\s,，;；·|:-]+$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  return {
+    mediaUrls: uniqueUrls,
+    cleanNote: cleaned,
+  };
+}
 
 function normalizeStage(raw: unknown): KanbanStageKey {
   const s = String(raw || '').trim().toLowerCase();
@@ -126,7 +229,7 @@ interface CalendarCardRecord {
   [key: string]: unknown;
 }
 
-/* ---------------- Linear-Style Kanban Card Body ---------------- */
+/* ---------------- Feishu / Linear Kanban Card Surface ---------------- */
 
 function KanbanCardSurface({
   item,
@@ -145,6 +248,8 @@ function KanbanCardSurface({
   onJumpVideo?: (videoId: number | string) => void;
   dragHandleProps?: Record<string, unknown>;
 }) {
+  const [thumbFailed, setThumbFailed] = useState(false);
+
   const currentStage = normalizeStage(item.stage);
   const platforms = normalizeArray<string>(item.target_platforms ?? item.platforms);
   const dateText = String(item.scheduled_for || item.scheduled_at || item.calendar_date || '');
@@ -152,23 +257,28 @@ function KanbanCardSurface({
   const articleId = Number(item.article_id || 0);
   const videoId = Number(item.video_project_id || 0);
 
+  const { mediaUrls, cleanNote } = useMemo(() => parseCardMediaAndNotes(item), [item]);
+  const primaryThumb = mediaUrls[0] || '';
+
   return (
     <div
       className="kanban-card"
       style={{
-        border: isOverlay ? '1.5px solid #18181B' : '1px solid #E4E4E7',
-        borderRadius: 7,
-        padding: '10px 11px',
+        border: isOverlay
+          ? '1.5px solid #09090B'
+          : '1px solid rgba(15, 23, 42, 0.07)',
+        borderRadius: 12,
+        padding: '11px 12px',
         background: '#FFFFFF',
         boxShadow: isOverlay
-          ? '0 10px 24px rgba(15, 23, 42, 0.14)'
-          : '0 1px 2px rgba(15, 23, 42, 0.03)',
+          ? '0 12px 28px rgba(15, 23, 42, 0.14)'
+          : '0 1px 2px rgba(15, 23, 42, 0.025)',
       }}
     >
       <Flex direction="column" gap="2">
-        {/* Top Meta Row: Grip + ID/Priority + Quick Stage Menu */}
+        {/* Top Meta Row: Grip + ID/Priority + Chart Badge + Quick Stage Menu */}
         <Flex justify="between" align="center" gap="1">
-          <Flex align="center" gap="1" {...(dragHandleProps || {})}>
+          <Flex align="center" gap="1" wrap="wrap" {...(dragHandleProps || {})}>
             <GripVertical size={13} color="#A1A1AA" />
             <Text size="1" color="gray" className="studio-mono">
               #{String(item.id)}
@@ -176,11 +286,31 @@ function KanbanCardSurface({
             {(prioKey === 'high' || prioKey === 'urgent') && (
               <Badge
                 size="1"
-                variant="surface"
-                color={prioKey === 'urgent' ? 'red' : 'gray'}
+                variant="soft"
+                color={prioKey === 'urgent' ? 'red' : 'amber'}
               >
                 {PRIORITY_LABELS[prioKey] || '高优'}
               </Badge>
+            )}
+            {mediaUrls.length > 0 && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3,
+                  padding: '1px 6px',
+                  borderRadius: 999,
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  background: '#ECFDF5',
+                  color: '#047857',
+                  border: '1px solid rgba(4, 120, 87, 0.14)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <ImageIcon size={10} />
+                <span>已附数据配图</span>
+              </span>
             )}
           </Flex>
 
@@ -189,14 +319,14 @@ function KanbanCardSurface({
               <DropdownMenu.Trigger>
                 <button
                   type="button"
-                  aria-label="卡片操作"
+                  aria-label="排期卡片操作"
                   onPointerDown={(e) => e.stopPropagation()}
                   style={{
                     appearance: 'none',
                     border: 'none',
                     background: 'transparent',
                     padding: '2px 4px',
-                    borderRadius: 4,
+                    borderRadius: 5,
                     color: '#71717A',
                     cursor: 'pointer',
                     display: 'inline-flex',
@@ -207,7 +337,7 @@ function KanbanCardSurface({
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Content size="1">
-                <DropdownMenu.Label>流转至阶段</DropdownMenu.Label>
+                <DropdownMenu.Label>移动至阶段</DropdownMenu.Label>
                 {KANBAN_STAGES.map((st) => (
                   <DropdownMenu.Item
                     key={st.key}
@@ -222,19 +352,19 @@ function KanbanCardSurface({
                 {articleId > 0 && onJumpArticle && (
                   <DropdownMenu.Item onSelect={() => onJumpArticle(articleId)}>
                     <ArrowUpRight size={12} />
-                    打开关联图文 #{articleId}
+                    查看关联文章 #{articleId}
                   </DropdownMenu.Item>
                 )}
                 {videoId > 0 && onJumpVideo && (
                   <DropdownMenu.Item onSelect={() => onJumpVideo(videoId)}>
                     <ArrowUpRight size={12} />
-                    打开关联视频 #{videoId}
+                    查看关联视频 #{videoId}
                   </DropdownMenu.Item>
                 )}
                 <DropdownMenu.Separator />
                 <DropdownMenu.Item color="red" onSelect={() => onDelete(item)}>
                   <Trash2 size={12} />
-                  删除排期卡片
+                  删除排期计划
                 </DropdownMenu.Item>
               </DropdownMenu.Content>
             </DropdownMenu.Root>
@@ -246,16 +376,54 @@ function KanbanCardSurface({
           size="2"
           weight="medium"
           style={{
-            color: '#18181B',
-            lineHeight: 1.45,
+            color: '#09090B',
+            lineHeight: 1.48,
             wordBreak: 'break-word',
           }}
         >
-          {stripEmojis(item.title)}
+          {sanitizeCreatorText(item.title)}
         </Text>
 
-        {/* Notes snippet if present */}
-        {item.notes && (
+        {/* Sleek 56px Rounded Cover / Chart Thumbnail Preview when /media/... image exists */}
+        {primaryThumb ? (
+          <div
+            style={{
+              height: 56,
+              width: '100%',
+              borderRadius: 8,
+              overflow: 'hidden',
+              border: '1px solid rgba(15, 23, 42, 0.07)',
+              background: 'linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%)',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {!thumbFailed ? (
+              <img
+                src={safeUrl(primaryThumb)}
+                alt="数据配图缩略图"
+                loading="lazy"
+                onError={() => setThumbFailed(true)}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  display: 'block',
+                }}
+              />
+            ) : (
+              <Flex align="center" gap="1" style={{ color: '#64748B', fontSize: 11.5 }}>
+                <BarChart3 size={14} />
+                <span>数据图表配图预览</span>
+              </Flex>
+            )}
+          </div>
+        ) : null}
+
+        {/* Clean Localized Notes Snippet (with raw /media/... paths stripped & Run #N localized) */}
+        {cleanNote ? (
           <Text
             size="1"
             color="gray"
@@ -264,36 +432,53 @@ function KanbanCardSurface({
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              lineHeight: 1.4,
+              lineHeight: 1.45,
             }}
           >
-            {stripEmojis(item.notes)}
+            {cleanNote}
           </Text>
-        )}
+        ) : null}
 
         {/* Platform Badges & Date */}
         <Flex justify="between" align="center" wrap="wrap" gap="1" mt="1">
           <Flex gap="1" wrap="wrap">
-            {platforms.slice(0, 3).map((p) => (
-              <span
-                key={p}
-                style={{
-                  fontSize: 10.5,
-                  padding: '1px 5px',
-                  borderRadius: 4,
-                  background: '#F4F4F5',
-                  color: '#52525B',
-                }}
-              >
-                {PLATFORM_LABELS[p] || stripEmojis(p)}
-              </span>
-            ))}
+            {platforms.slice(0, 3).map((p) => {
+              const meta = PLATFORM_LABELS[p];
+              return (
+                <span
+                  key={p}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    fontSize: 10.5,
+                    padding: '1.5px 6px',
+                    borderRadius: 5,
+                    background: '#F4F4F5',
+                    color: '#3F3F46',
+                    fontWeight: 500,
+                  }}
+                >
+                  {meta ? (
+                    <span
+                      style={{
+                        width: 5,
+                        height: 5,
+                        borderRadius: '50%',
+                        backgroundColor: meta.dot,
+                      }}
+                    />
+                  ) : null}
+                  <span>{meta ? meta.label : stripEmojis(p)}</span>
+                </span>
+              );
+            })}
             {platforms.length > 3 && (
               <span
                 style={{
                   fontSize: 10.5,
-                  padding: '1px 4px',
-                  borderRadius: 4,
+                  padding: '1.5px 5px',
+                  borderRadius: 5,
                   background: '#F4F4F5',
                   color: '#71717A',
                 }}
@@ -357,7 +542,7 @@ function SortableKanbanCard({
   );
 }
 
-/* ---------------- Droppable Linear Kanban Column ---------------- */
+/* ---------------- Droppable Feishu / Linear Kanban Column ---------------- */
 
 function DroppableKanbanColumn({
   stage,
@@ -391,9 +576,9 @@ function DroppableKanbanColumn({
       ref={setNodeRef}
       className="kanban-column"
       style={{
-        background: isOver ? '#F4F4F5' : '#F9F9FB',
-        border: isOver ? '1px solid #18181B' : '1px solid #E4E4E7',
-        borderRadius: 8,
+        background: isOver ? '#F1F5F9' : '#F8FAFC',
+        border: isOver ? '1px solid #09090B' : '1px solid rgba(15, 23, 42, 0.06)',
+        borderRadius: 13,
         padding: 10,
         minHeight: 400,
         transition: 'border-color 120ms ease, background-color 120ms ease',
@@ -404,14 +589,14 @@ function DroppableKanbanColumn({
         <Flex align="center" gap="2">
           <span
             style={{
-              width: 7,
-              height: 7,
+              width: 8,
+              height: 8,
               borderRadius: '50%',
               backgroundColor: stage.dotColor,
               flexShrink: 0,
             }}
           />
-          <Text size="2" weight="bold" style={{ color: '#18181B' }}>
+          <Text size="2" weight="bold" style={{ color: '#09090B' }}>
             {stage.label}
           </Text>
           <Badge size="1" variant="surface" color="gray" className="studio-mono">
@@ -421,7 +606,7 @@ function DroppableKanbanColumn({
 
         <button
           type="button"
-          title={`在「${stage.label}」新建卡片`}
+          title={`在「${stage.label}」新建排期计划`}
           onClick={() => onOpenCreateForStage(stage.key)}
           style={{
             appearance: 'none',
@@ -430,12 +615,12 @@ function DroppableKanbanColumn({
             color: '#71717A',
             cursor: 'pointer',
             padding: 3,
-            borderRadius: 4,
+            borderRadius: 5,
             display: 'inline-flex',
             alignItems: 'center',
           }}
         >
-          <Plus size={13} />
+          <Plus size={14} />
         </button>
       </Flex>
 
@@ -451,13 +636,13 @@ function DroppableKanbanColumn({
               style={{
                 flex: 1,
                 minHeight: 96,
-                border: '1px dashed #E4E4E7',
-                borderRadius: 6,
+                border: '1px dashed rgba(15, 23, 42, 0.12)',
+                borderRadius: 10,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 11.5,
-                color: '#A1A1AA',
+                color: '#94A3B8',
               }}
             >
               拖拽卡片至此列
@@ -510,7 +695,7 @@ export function CalendarPage() {
   const [cardNotes, setCardNotes] = useState<string>('');
   const [cardSaving, setCardSaving] = useState<boolean>(false);
 
-  // Create Cron Rule Dialog
+  // Create Scheduled Automation Rule Dialog
   const [createRuleOpen, setCreateRuleOpen] = useState<boolean>(false);
   const [ruleName, setRuleName] = useState<string>('');
   const [ruleCron, setRuleCron] = useState<string>('0 8 * * *');
@@ -561,10 +746,10 @@ export function CalendarPage() {
 
       try {
         await api.calendar.updateItem(item.id, { stage: targetStage });
-        toast.success(`已流转至「${STAGE_LABEL_MAP[targetStage]}」`);
+        toast.success(`已移至「${STAGE_LABEL_MAP[targetStage]}」`);
       } catch (err) {
         setItems(snapshot);
-        toast.error(`状态更新失败：${err instanceof Error ? err.message : String(err)}`);
+        toast.error(`进度更新失败：${err instanceof Error ? err.message : String(err)}`);
       }
     },
     [items],
@@ -612,7 +797,7 @@ export function CalendarPage() {
     setItems((prev) => prev.filter((i) => String(i.id) !== String(item.id)));
     try {
       await api.calendar.deleteItem(item.id);
-      toast.success('已删除排期卡片');
+      toast.success('已删除排期计划');
       void refreshOverview();
     } catch (err) {
       setItems(snapshot);
@@ -636,7 +821,7 @@ export function CalendarPage() {
 
   const handleCreateCard = async () => {
     if (!cardTitle.trim()) {
-      toast.error('请填写排期卡片标题');
+      toast.error('请填写排期计划标题');
       return;
     }
     setCardSaving(true);
@@ -649,13 +834,13 @@ export function CalendarPage() {
         target_platforms: cardPlatforms,
         notes: cardNotes.trim(),
       });
-      toast.success('已新建排期卡片');
+      toast.success('已新建排期计划');
       setCreateCardOpen(false);
       setCardTitle('');
       setCardNotes('');
       await Promise.all([loadAll(), refreshOverview()]);
     } catch (err) {
-      toast.error(`创建失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`新建失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setCardSaving(false);
     }
@@ -663,7 +848,7 @@ export function CalendarPage() {
 
   const handleCreateRule = async () => {
     if (!ruleName.trim() || !ruleCron.trim()) {
-      toast.error('请填写规则名称与 5 字段 Cron 表达式');
+      toast.error('请填写定时规则名称与执行时间');
       return;
     }
     setRuleSaving(true);
@@ -674,12 +859,12 @@ export function CalendarPage() {
         pipeline_preset: rulePreset,
         enabled: ruleEnabled,
       });
-      toast.success('已新增 Cron 定时规则');
+      toast.success('已新增定时自动创作规则');
       setCreateRuleOpen(false);
       setRuleName('');
       await loadAll();
     } catch (err) {
-      toast.error(`创建规则失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`保存定时规则失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setRuleSaving(false);
     }
@@ -693,7 +878,7 @@ export function CalendarPage() {
       await api.calendar.toggleRule(rule.id, checked);
       await loadAll();
     } catch (err) {
-      toast.error(`更新规则状态失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`更新规则开关失败：${err instanceof Error ? err.message : String(err)}`);
       await loadAll();
     }
   };
@@ -703,10 +888,10 @@ export function CalendarPage() {
     setTriggeringRuleId(rid);
     try {
       await api.calendar.triggerRule(rule.id);
-      toast.success(`已触发规则执行：${stripEmojis(rule.name)}`);
+      toast.success(`已触发立即执行：${sanitizeCreatorText(rule.name)}`);
       await Promise.all([loadAll(), refreshOverview()]);
     } catch (err) {
-      toast.error(`执行失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`触发执行失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setTriggeringRuleId('');
     }
@@ -715,7 +900,7 @@ export function CalendarPage() {
   const handleDeleteRule = async (rule: Record<string, any>) => {
     try {
       await api.calendar.deleteRule(rule.id);
-      toast.success('已删除定时规则');
+      toast.success('已删除定时创作规则');
       await loadAll();
     } catch (err) {
       toast.error(`删除规则失败：${err instanceof Error ? err.message : String(err)}`);
@@ -749,23 +934,23 @@ export function CalendarPage() {
   }, [filteredItems]);
 
   return (
-    <section id="view-calendar" className="studio-page" aria-label="排期日历">
+    <section id="view-calendar" className="studio-page" aria-label="发布日历">
       {/* Studio Header */}
       <div className="studio-header">
         <div className="studio-header-main">
           <h1 className="studio-title">
             <Calendar size={18} strokeWidth={1.75} />
-            <span>内容排期看板与 Cron 自动化总线</span>
+            <span>发布日历与定时排期</span>
           </h1>
           <p className="studio-subtitle">
-            支持跨列拖拽流转的五阶段内容生产看板（选题池 → 制作中 → 待审校 → 已排期 → 已发布）与定时流水线规则。
+            拖拽卡片管理从「选题池 → 制作中 → 待审定稿 → 已排期 → 已发布」的完整创作进度，支持自动化定时任务
           </p>
         </div>
 
         <Flex gap="2" align="center" wrap="wrap">
           <Button
             size="2"
-            variant="outline"
+            variant="surface"
             color="gray"
             type="button"
             onClick={() => void loadAll()}
@@ -777,24 +962,35 @@ export function CalendarPage() {
             size="2"
             type="button"
             onClick={() => openCreateModalForStage('backlog')}
-            style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+            style={{
+              backgroundColor: '#09090B',
+              color: '#FFFFFF',
+              cursor: 'pointer',
+              fontWeight: 550,
+            }}
           >
-            <Plus size={14} />
-            + 新建排期卡片
+            + 新建排期计划
           </Button>
         </Flex>
       </div>
 
       {/* Filter Bar */}
-      <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
+      <Card
+        size="2"
+        style={{
+          background: '#FFFFFF',
+          border: '1px solid rgba(15, 23, 42, 0.07)',
+          borderRadius: 14,
+        }}
+      >
         <Flex justify="between" align="center" wrap="wrap" gap="3">
           <Flex gap="2" align="center" wrap="wrap">
             <TextField.Root
               size="2"
-              placeholder="搜索排期标题或备注..."
+              placeholder="搜索排期选题或制作备注..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ minWidth: 230 }}
+              style={{ minWidth: 240 }}
             >
               <TextField.Slot>
                 <Search size={13} />
@@ -804,7 +1000,7 @@ export function CalendarPage() {
             <Select.Root value={platformFilter} onValueChange={setPlatformFilter}>
               <Select.Trigger />
               <Select.Content>
-                <Select.Item value="all">全部目标平台</Select.Item>
+                <Select.Item value="all">全部发布平台</Select.Item>
                 <Select.Item value="wechat_mp">微信公众号</Select.Item>
                 <Select.Item value="xiaohongshu">小红书</Select.Item>
                 <Select.Item value="douyin">抖音</Select.Item>
@@ -816,15 +1012,39 @@ export function CalendarPage() {
 
           <Flex gap="2" align="center" wrap="wrap">
             {KANBAN_STAGES.map((st) => (
-              <Badge key={st.key} variant="surface" color="gray" size="1">
-                {st.label} {itemsByStage[st.key].length}
-              </Badge>
+              <span
+                key={st.key}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  fontSize: 11.5,
+                  background: '#F8FAFC',
+                  border: '1px solid rgba(15, 23, 42, 0.06)',
+                  color: '#3F3F46',
+                  fontWeight: 500,
+                }}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: '50%',
+                    backgroundColor: st.dotColor,
+                  }}
+                />
+                <span>
+                  {st.label} {itemsByStage[st.key].length}
+                </span>
+              </span>
             ))}
           </Flex>
         </Flex>
       </Card>
 
-      {/* 5-Column @dnd-kit Linear Kanban Board */}
+      {/* 5-Column @dnd-kit Kanban Board */}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -857,13 +1077,30 @@ export function CalendarPage() {
         </DragOverlay>
       </DndContext>
 
-      {/* Cron Automation Rules Table */}
-      <Card size="2" style={{ border: '1px solid #E4E4E7' }}>
+      {/* Bottom Scheduled Automation Rules Section */}
+      <Card
+        size="2"
+        style={{
+          background: '#FFFFFF',
+          border: '1px solid rgba(15, 23, 42, 0.07)',
+          borderRadius: 14,
+        }}
+      >
         <Flex justify="between" align="center" wrap="wrap" gap="2" mb="3">
-          <Flex align="center" gap="2">
-            <Clock size={16} />
-            <Heading size="3">Cron 定时自动化规则 ({rules.length})</Heading>
-          </Flex>
+          <div>
+            <Flex align="center" gap="2">
+              <Clock size={16} color="#09090B" />
+              <Heading size="3" style={{ color: '#09090B' }}>
+                定时自动创作规则
+              </Heading>
+              <Badge size="1" variant="surface" color="gray">
+                {rules.length} 条
+              </Badge>
+            </Flex>
+            <Text size="1" color="gray" style={{ display: 'block', marginTop: 3 }}>
+              按设定时间自动抓取热榜、生成早报或提醒排期发布
+            </Text>
+          </div>
 
           <Button
             size="2"
@@ -872,7 +1109,6 @@ export function CalendarPage() {
             type="button"
             onClick={() => setCreateRuleOpen(true)}
           >
-            <Plus size={14} />
             + 新增定时规则
           </Button>
         </Flex>
@@ -881,11 +1117,11 @@ export function CalendarPage() {
           <Table.Header>
             <Table.Row>
               <Table.ColumnHeaderCell>规则名称</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>Cron 表达式</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>绑定流水线预设</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>下次触发</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>累计执行</Table.ColumnHeaderCell>
-              <Table.ColumnHeaderCell>启用</Table.ColumnHeaderCell>
+              <Table.ColumnHeaderCell>定时触发周期</Table.ColumnHeaderCell>
+              <Table.ColumnHeaderCell>自动创作任务</Table.ColumnHeaderCell>
+              <Table.ColumnHeaderCell>下次执行时间</Table.ColumnHeaderCell>
+              <Table.ColumnHeaderCell>累计运行</Table.ColumnHeaderCell>
+              <Table.ColumnHeaderCell>启用开关</Table.ColumnHeaderCell>
               <Table.ColumnHeaderCell>操作</Table.ColumnHeaderCell>
             </Table.Row>
           </Table.Header>
@@ -894,30 +1130,47 @@ export function CalendarPage() {
               <Table.Row>
                 <Table.Cell colSpan={7}>
                   <Text size="2" color="gray">
-                    暂无定时触发规则，点击右上角「+ 新增定时规则」配置周期性自动化流水线。
+                    暂无定时自动创作规则，点击右上角「+ 新增定时规则」即可设定每日自动抓取热榜或生成早报。
                   </Text>
                 </Table.Cell>
               </Table.Row>
             ) : (
               rules.map((rule) => {
                 const rid = String(rule.id);
-                const presetId = String(rule.pipeline_preset || rule.preset_id || 'daily_aihot_brief');
-                const presetMeta = PIPELINE_PRESETS.find((p) => p.id === presetId);
+                const presetId = String(
+                  rule.pipeline_preset || rule.preset_id || 'daily_aihot_brief',
+                );
+                const presetLabel =
+                  PRESET_DISPLAY_MAP[presetId] ||
+                  PIPELINE_PRESETS.find((p) => p.id === presetId)?.label ||
+                  sanitizeCreatorText(presetId);
+
                 return (
                   <Table.Row key={rid}>
                     <Table.Cell>
-                      <Text weight="medium" size="2">
-                        {stripEmojis(rule.name)}
+                      <Text weight="medium" size="2" style={{ color: '#09090B' }}>
+                        {sanitizeCreatorText(rule.name)}
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Code size="1" color="gray">
-                        {String(rule.cron_expr || '')}
-                      </Code>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '2px 8px',
+                          borderRadius: 6,
+                          fontSize: 12,
+                          background: '#F4F4F5',
+                          color: '#27272A',
+                          fontWeight: 500,
+                        }}
+                      >
+                        {formatScheduleLabel(rule.cron_expr)}
+                      </span>
                     </Table.Cell>
                     <Table.Cell>
                       <Badge variant="soft" color="gray" size="1">
-                        {presetMeta ? presetMeta.label : stripEmojis(presetId)}
+                        {presetLabel}
                       </Badge>
                     </Table.Cell>
                     <Table.Cell className="studio-mono">
@@ -928,7 +1181,7 @@ export function CalendarPage() {
                     <Table.Cell className="studio-mono">
                       <Text size="1" color="gray">
                         {rule.run_count ?? 0} 次
-                        {rule.last_run_at ? ` (${fmtDate(rule.last_run_at)})` : ''}
+                        {rule.last_run_at ? `（${fmtDate(rule.last_run_at)}）` : ''}
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
@@ -949,7 +1202,7 @@ export function CalendarPage() {
                           onClick={() => void handleTriggerRuleOnce(rule)}
                         >
                           <Play size={12} />
-                          {triggeringRuleId === rid ? '执行中...' : '立即执行一次'}
+                          {triggeringRuleId === rid ? '运行中...' : '立即运行一次'}
                         </Button>
                         <Button
                           size="1"
@@ -971,31 +1224,31 @@ export function CalendarPage() {
       </Card>
 
       {/* ======================================================================= */}
-      {/* DIALOG 1: + 新建排期卡片                                                 */}
+      {/* DIALOG 1: + 新建排期计划                                                 */}
       {/* ======================================================================= */}
       <Dialog.Root open={createCardOpen} onOpenChange={setCreateCardOpen}>
         <Dialog.Content maxWidth="520px">
-          <Dialog.Title>新建内容排期卡片</Dialog.Title>
+          <Dialog.Title>新建排期计划</Dialog.Title>
           <Dialog.Description size="2" color="gray">
-            登记选题计划、目标首发平台与计划发布时间，随时在看板五阶段间拖拽流转。
+            登记创作选题、拟发布平台与计划上线时间，随时在看板五阶段之间拖拽更新进度。
           </Dialog.Description>
 
           <Flex direction="column" gap="3" mt="3">
             <Flex direction="column" gap="1">
               <Text size="1" weight="medium" color="gray">
-                排期标题
+                作品或选题标题
               </Text>
               <TextField.Root
                 value={cardTitle}
                 onChange={(e) => setCardTitle(e.target.value)}
-                placeholder="输入选题或稿件标题..."
+                placeholder="输入拟创作的文章或视频标题..."
               />
             </Flex>
 
             <div className="studio-grid-3">
               <Flex direction="column" gap="1">
                 <Text size="1" weight="medium" color="gray">
-                  初始阶段
+                  当前进度阶段
                 </Text>
                 <Select.Root
                   value={cardStage}
@@ -1014,7 +1267,7 @@ export function CalendarPage() {
 
               <Flex direction="column" gap="1">
                 <Text size="1" weight="medium" color="gray">
-                  优先级
+                  优先程度
                 </Text>
                 <Select.Root value={cardPriority} onValueChange={setCardPriority}>
                   <Select.Trigger />
@@ -1029,7 +1282,7 @@ export function CalendarPage() {
 
               <Flex direction="column" gap="1">
                 <Text size="1" weight="medium" color="gray">
-                  计划发布日期
+                  计划发布时间
                 </Text>
                 <TextField.Root
                   type="datetime-local"
@@ -1041,7 +1294,7 @@ export function CalendarPage() {
 
             <Flex direction="column" gap="1">
               <Text size="1" weight="medium" color="gray">
-                目标分发平台
+                计划分发平台
               </Text>
               <Flex gap="3" wrap="wrap">
                 {[
@@ -1066,13 +1319,13 @@ export function CalendarPage() {
 
             <Flex direction="column" gap="1">
               <Text size="1" weight="medium" color="gray">
-                制作备注 (可选)
+                创作备注（选填）
               </Text>
               <TextArea
                 rows={3}
                 value={cardNotes}
                 onChange={(e) => setCardNotes(e.target.value)}
-                placeholder="补充选题切入角、关键数据锚点或审校要求..."
+                placeholder="记录核心切入点、参考素材或审稿提醒..."
               />
             </Flex>
 
@@ -1086,9 +1339,14 @@ export function CalendarPage() {
                 type="button"
                 disabled={cardSaving}
                 onClick={() => void handleCreateCard()}
-                style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                style={{
+                  backgroundColor: '#09090B',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
+                  fontWeight: 550,
+                }}
               >
-                {cardSaving ? '创建中...' : '创建排期卡片'}
+                {cardSaving ? '正在保存...' : '保存排期计划'}
               </Button>
             </Flex>
           </Flex>
@@ -1096,13 +1354,13 @@ export function CalendarPage() {
       </Dialog.Root>
 
       {/* ======================================================================= */}
-      {/* DIALOG 2: + 新增定时规则                                                 */}
+      {/* DIALOG 2: + 新增定时自动创作规则                                         */}
       {/* ======================================================================= */}
       <Dialog.Root open={createRuleOpen} onOpenChange={setCreateRuleOpen}>
         <Dialog.Content maxWidth="520px">
-          <Dialog.Title>新增 Cron 定时自动化规则</Dialog.Title>
+          <Dialog.Title>新增定时自动创作规则</Dialog.Title>
           <Dialog.Description size="2" color="gray">
-            使用标准 5 字段 Crontab 表达式（分 时 日 月 周）自动触发内容采集与生成流水线。
+            选择常见执行时段或自定义时间规则，到点自动抓取全网热榜、生成早报或进入排期日历。
           </Dialog.Description>
 
           <Flex direction="column" gap="3" mt="3">
@@ -1113,39 +1371,40 @@ export function CalendarPage() {
               <TextField.Root
                 value={ruleName}
                 onChange={(e) => setRuleName(e.target.value)}
-                placeholder="如：每日 08:00 AI 情报早报编译与日历锁档"
+                placeholder="例如：每天早上 8 点自动生成科技早报并排期"
               />
             </Flex>
 
             <Flex direction="column" gap="1">
               <Text size="1" weight="medium" color="gray">
-                Cron 表达式 (分 时 日 月 周)
+                执行时间规则（支持一键选择常用时段）
               </Text>
+              <Flex gap="1" wrap="wrap" mb="1">
+                {SCHEDULE_PRESETS.map((cp) => (
+                  <Button
+                    key={cp.expr}
+                    size="1"
+                    variant={ruleCron === cp.expr ? 'solid' : 'soft'}
+                    color="gray"
+                    highContrast={ruleCron === cp.expr}
+                    type="button"
+                    onClick={() => setRuleCron(cp.expr)}
+                  >
+                    {cp.label}
+                  </Button>
+                ))}
+              </Flex>
               <TextField.Root
                 className="studio-mono"
                 value={ruleCron}
                 onChange={(e) => setRuleCron(e.target.value)}
                 placeholder="0 8 * * *"
               />
-              <Flex gap="1" wrap="wrap" mt="1">
-                {CRON_PRESETS.map((cp) => (
-                  <Button
-                    key={cp.expr}
-                    size="1"
-                    variant="soft"
-                    color="gray"
-                    type="button"
-                    onClick={() => setRuleCron(cp.expr)}
-                  >
-                    {cp.label} ({cp.expr})
-                  </Button>
-                ))}
-              </Flex>
             </Flex>
 
             <Flex direction="column" gap="1">
               <Text size="1" weight="medium" color="gray">
-                绑定自动化流水线预设
+                选择自动创作任务类型
               </Text>
               <Select.Root value={rulePreset} onValueChange={setRulePreset}>
                 <Select.Trigger />
@@ -1160,7 +1419,7 @@ export function CalendarPage() {
             </Flex>
 
             <Flex justify="between" align="center">
-              <Text size="2">创建后立即启用后台调度</Text>
+              <Text size="2">保存后立即开启自动运行</Text>
               <Switch checked={ruleEnabled} onCheckedChange={setRuleEnabled} />
             </Flex>
 
@@ -1174,9 +1433,14 @@ export function CalendarPage() {
                 type="button"
                 disabled={ruleSaving}
                 onClick={() => void handleCreateRule()}
-                style={{ backgroundColor: '#18181B', color: '#FAFAFA', cursor: 'pointer' }}
+                style={{
+                  backgroundColor: '#09090B',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
+                  fontWeight: 550,
+                }}
               >
-                {ruleSaving ? '保存中...' : '保存定时规则'}
+                {ruleSaving ? '正在保存...' : '保存定时规则'}
               </Button>
             </Flex>
           </Flex>

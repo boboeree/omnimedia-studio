@@ -43,8 +43,16 @@ export const STUDIO_REGISTRY: StudioNavItemMeta[] = [
     label: 'AI 资讯',
     shortDesc: '前沿 AI 科技动态精选与日报周报',
     group: 'discovery',
-    compactCore: false,
+    compactCore: true,
     keywords: 'aihot AI 资讯 科技 动态 日报 周报 精选 榜单',
+  },
+  {
+    key: 'replicator',
+    label: '爆款复制',
+    shortDesc: '提取公众号、小红书、抖音、B站爆款基因，一键借骨换肉生成四平台高原创成品',
+    group: 'discovery',
+    compactCore: true,
+    keywords: 'replicator 爆款复制 爆款拆解 小红书 公众号 抖音 B站 借骨换肉 图卡 原创度',
   },
   {
     key: 'harvester',
@@ -61,14 +69,6 @@ export const STUDIO_REGISTRY: StudioNavItemMeta[] = [
     group: 'discovery',
     compactCore: false,
     keywords: 'extractor 视频去水印 字幕提取 音频分离 素材清理',
-  },
-  {
-    key: 'replicator',
-    label: '爆款拆解',
-    shortDesc: '对标爆款视频分镜、文案结构拆解与选题档案',
-    group: 'discovery',
-    compactCore: false,
-    keywords: 'replicator 爆款拆解 分镜 文案结构 选题档案 原创度',
   },
   {
     key: 'editorial',

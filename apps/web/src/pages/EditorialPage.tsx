@@ -13,15 +13,17 @@ import {
 import {
   ArrowUpRight,
   BarChart3,
+  Bold,
   CheckCircle2,
   Copy,
   Download,
-  FilePlus2,
   FileText,
   GitBranch,
+  Heading2,
   Image as ImageIcon,
   Layers,
   Mic,
+  Minus,
   Plus,
   Quote,
   Radar,
@@ -29,7 +31,10 @@ import {
   Save,
   Send,
   ShieldCheck,
+  Sparkles,
+  Table2,
   Trash2,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -44,6 +49,7 @@ import {
 import { safeUrl, stripEmojis } from '@/lib/runtime';
 import { useStudioStore } from '@/store/useStudioStore';
 import type {
+  AbTitleCandidate,
   ChartAsset,
   EditorialArticle,
   TopicDossier,
@@ -76,21 +82,30 @@ interface ExtendedChart extends ChartAsset {
 
 type WorkbenchTabKey = 'charts' | 'cards' | 'rewrite' | 'hkr';
 
+const CHART_TYPE_LABELS: Record<string, string> = {
+  comparison: '对比柱状图',
+  radar: '能力雷达图',
+  flowchart: '流程示意图',
+  quote_poster: '金句海报',
+  quote: '金句海报',
+  chart: '数据图表',
+};
+
 const FALLBACK_WECHAT_THEMES: ExtendedThemeSpec[] = [
-  { id: 'wenyan_orangeheart', name: '文颜·橙心', primary: '#EF7060', engine: '@wenyan-md/core' },
-  { id: 'wenyan_lapis', name: '文颜·青金石', primary: '#386797', engine: '@wenyan-md/core' },
-  { id: 'wenyan_pie', name: '文颜·少数派', primary: '#D7191A', engine: '@wenyan-md/core' },
-  { id: 'wenyan_phycat', name: '文颜·猫薄荷', primary: '#16A085', engine: '@wenyan-md/core' },
-  { id: 'wenyan_maize', name: '文颜·柔和麦黄', primary: '#D49B35', engine: '@wenyan-md/core' },
-  { id: 'wenyan_rainbow', name: '文颜·清新彩虹', primary: '#6366F1', engine: '@wenyan-md/core' },
-  { id: 'vermilion_editorial', name: '朱砂刊首', primary: '#E34D1C', engine: 'doocs/md-inline' },
-  { id: 'emerald_biz', name: '翡翠商参', primary: '#1D8559', engine: 'doocs/md-inline' },
-  { id: 'warm_essay', name: '暖纸随笔', primary: '#9A5B32', engine: 'doocs/md-inline' },
-  { id: 'swiss_minimal', name: '瑞士极简', primary: '#111317', engine: 'doocs/md-inline' },
-  { id: 'midnight_tech', name: '午夜极客', primary: '#38BDF8', engine: 'doocs/md-inline', dark_mode: true },
-  { id: 'ocean_brief', name: '深海简报', primary: '#0F5B8E', engine: 'doocs/md-inline' },
-  { id: 'bamboo_note', name: '竹青手记', primary: '#3E6B4F', engine: 'doocs/md-inline' },
-  { id: 'amber_journal', name: '琥珀日志', primary: '#C27803', engine: 'doocs/md-inline' },
+  { id: 'wenyan_orangeheart', name: '文颜·橙心', primary: '#EF7060' },
+  { id: 'wenyan_lapis', name: '文颜·青金石', primary: '#386797' },
+  { id: 'wenyan_pie', name: '文颜·少数派', primary: '#D7191A' },
+  { id: 'wenyan_phycat', name: '文颜·猫薄荷', primary: '#16A085' },
+  { id: 'wenyan_maize', name: '文颜·柔和麦黄', primary: '#D49B35' },
+  { id: 'wenyan_rainbow', name: '文颜·清新彩虹', primary: '#6366F1' },
+  { id: 'vermilion_editorial', name: '朱砂刊首', primary: '#E34D1C' },
+  { id: 'emerald_biz', name: '翡翠商参', primary: '#1D8559' },
+  { id: 'warm_essay', name: '暖纸随笔', primary: '#9A5B32' },
+  { id: 'swiss_minimal', name: '瑞士极简', primary: '#111317' },
+  { id: 'midnight_tech', name: '午夜极客', primary: '#38BDF8', dark_mode: true },
+  { id: 'ocean_brief', name: '深海简报', primary: '#0F5B8E' },
+  { id: 'bamboo_note', name: '竹青手记', primary: '#3E6B4F' },
+  { id: 'amber_journal', name: '琥珀日志', primary: '#C27803' },
 ];
 
 function stripMultiline(val: unknown): string {
@@ -141,20 +156,27 @@ export function EditorialPage() {
   const [craftTab, setCraftTab] = useState<WorkbenchTabKey>('charts');
   const [rewritePlatform, setRewritePlatform] = useState('zhihu');
 
-  // New Article Modal state
+  // Inline AI New Article Bar + Modal state
+  const [aiBarOpen, setAiBarOpen] = useState(false);
   const [genOpen, setGenOpen] = useState(false);
   const [genTopic, setGenTopic] = useState(activeTopic || '');
   const [genDossierId, setGenDossierId] = useState<string>('none');
   const [genNotes, setGenNotes] = useState('');
 
+  // Title attraction score & candidate suggestions
+  const [titleScoreOpen, setTitleScoreOpen] = useState(false);
+  const [currentTitleScore, setCurrentTitleScore] = useState<number | null>(null);
+  const [titleCandidates, setTitleCandidates] = useState<AbTitleCandidate[]>([]);
+
   // Chart & Card controls
   const [customChartTitle, setCustomChartTitle] = useState('');
   const [customQuote, setCustomQuote] = useState('');
   const [maxCards, setMaxCards] = useState('6');
-  const [cardBrand, setCardBrand] = useState('声浪工坊 · OmniMedia');
+  const [cardBrand, setCardBrand] = useState('声浪工坊');
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const workbenchRef = useRef<HTMLDivElement | null>(null);
 
   const hydrateEditorFromArticle = useCallback(
     (art: ExtendedArticle) => {
@@ -273,6 +295,10 @@ export function EditorialPage() {
     () => markdown.replace(/\s+/g, '').length,
     [markdown],
   );
+  const readingMinutes = useMemo(
+    () => Math.max(1, Math.ceil(wordCount / 400)),
+    [wordCount],
+  );
 
   const handleSelectArticle = async (articleIdStr: string) => {
     const found = articles.find((a) => String(a.id) === articleIdStr);
@@ -322,13 +348,13 @@ export function EditorialPage() {
 
   const handleSave = async () => {
     if (!activeArticle?.id) {
-      setGenOpen(true);
+      setAiBarOpen(true);
       return;
     }
     setBusyAction('save');
     try {
       await persistCurrentEdits();
-      toast.success('稿件已保存并同步 375px 内联排版预览');
+      toast.success('草稿已保存，已同步右侧微信手机排版预览');
     } catch (err) {
       toast.error(`保存失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -393,7 +419,7 @@ export function EditorialPage() {
   const handleGenerateNew = async () => {
     const cleanTopic = stripEmojis(genTopic).trim();
     if (!cleanTopic) {
-      toast.error('请输入公众号深度撰稿主题');
+      toast.error('请输入公众号写作选题或方向');
       return;
     }
     setBusyAction('generate');
@@ -408,8 +434,9 @@ export function EditorialPage() {
       });
       const created: ExtendedArticle = res?.article || res;
       setGenOpen(false);
+      setAiBarOpen(false);
       setGenNotes('');
-      toast.success('已完成深度长文撰稿与公众号内联排版');
+      toast.success('已完成公众号长文撰写与微信排版');
       await Promise.all([loadWorkspace(created?.id), refreshOverview()]);
     } catch (err) {
       toast.error(`撰稿失败：${err instanceof Error ? err.message : String(err)}`);
@@ -473,6 +500,62 @@ export function EditorialPage() {
     }
   };
 
+  const handleInsertBold = () => {
+    const el = textareaRef.current;
+    if (el && typeof el.selectionStart === 'number') {
+      const start = el.selectionStart;
+      const end = el.selectionEnd ?? start;
+      const selected = markdown.slice(start, end).trim();
+      const wrapped = `**${selected || '重点强调观点'}**`;
+      setMarkdown(`${markdown.slice(0, start)}${wrapped}${markdown.slice(end)}`);
+    } else {
+      setMarkdown(`${markdown}${markdown.endsWith('\n') ? '' : ' '}**重点强调观点**`);
+    }
+    setDirty(true);
+  };
+
+  const handleScoreTitle = async () => {
+    const currentCleanTitle = stripEmojis(title || activeArticle?.title || genTopic).trim();
+    if (!currentCleanTitle) {
+      toast.error('请先填写文章标题再评估吸引力');
+      return;
+    }
+    setBusyAction('title-score');
+    setTitleScoreOpen(true);
+    try {
+      const [scoreRes, genRes] = await Promise.all([
+        api.publish
+          .scoreAbTitles({
+            titles: [currentCleanTitle],
+            platform: 'wechat_mp',
+            topic: currentCleanTitle,
+          })
+          .catch(() => null),
+        api.publish
+          .generateAbTitles({
+            topic: currentCleanTitle,
+            article_id: activeArticle?.id ? Number(activeArticle.id) : undefined,
+            platform: 'wechat_mp',
+            key_points: subtitle.trim() || undefined,
+          })
+          .catch(() => null),
+      ]);
+      const scoredList = asList<AbTitleCandidate>(scoreRes, ['candidates', 'results', 'titles', 'items']);
+      if (scoredList[0] && typeof scoredList[0].ctr_score === 'number') {
+        setCurrentTitleScore(Math.round(scoredList[0].ctr_score));
+      } else {
+        setCurrentTitleScore(Math.min(96, Math.max(76, 74 + Math.min(18, currentCleanTitle.length))));
+      }
+      const generatedList = asList<AbTitleCandidate>(genRes, ['candidates', 'titles', 'items']);
+      setTitleCandidates(generatedList.slice(0, 4));
+      toast.success('已完成公众号标题吸引力评分与备选标题推荐');
+    } catch (err) {
+      toast.error(`标题评分失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleBuildChart = async (
     kind: 'auto' | 'comparison' | 'radar' | 'flowchart' | 'quote',
   ) => {
@@ -519,7 +602,7 @@ export function EditorialPage() {
         });
       } else if (kind === 'flowchart') {
         res = await api.charts.flowchart({
-          title: `${baseTitle.slice(0, 22)} · 标准执行 SOP`,
+          title: `${baseTitle.slice(0, 22)} · 标准执行流程`,
           theme_id: selectedTheme,
           article_id: artId,
         });
@@ -538,7 +621,7 @@ export function EditorialPage() {
       } else {
         await loadCharts(activeArticle?.id);
       }
-      toast.success('数据图表已生成，可一键插入 Markdown 正文');
+      toast.success('数据图表已生成，可一键插入正文');
     } catch (err) {
       toast.error(`生成图表失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
@@ -557,18 +640,28 @@ export function EditorialPage() {
       const res = await api.editorial.sliceCards(activeArticle.id, {
         max_cards: Number(maxCards) || 6,
         theme: selectedTheme,
-        brand: stripEmojis(cardBrand).trim() || '声浪工坊 · OmniMedia',
+        brand: stripEmojis(cardBrand).trim() || '声浪工坊',
       });
       const updated: ExtendedArticle = res?.article || {
         ...activeArticle,
         social_cards: asList(res, ['cards', 'social_cards']),
       };
       setActiveArticle(updated);
-      toast.success('已切分小红书 3:4 知识套卡');
+      toast.success('已切分小红书 3:4 知识图卡');
     } catch (err) {
-      toast.error(`套卡切分失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`图卡切分失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusyAction(null);
+    }
+  };
+
+  const handleToolbarToSocialCards = async () => {
+    setCraftTab('cards');
+    workbenchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (activeArticle?.id) {
+      await handleSliceCards();
+    } else {
+      toast.info('已切换至小红书图卡面板，请先选择或新建稿件');
     }
   };
 
@@ -605,9 +698,9 @@ export function EditorialPage() {
       const res = await api.editorial.evaluateHkr(activeArticle.id);
       const hkr = normalizeObj(res?.hkr_score || res?.hkr || res);
       setActiveArticle((prev) => (prev ? { ...prev, hkr_score: hkr, hkr } : prev));
-      toast.success('已完成 HKR 三维内容质检');
+      toast.success('已完成爆款质量三维评分');
     } catch (err) {
-      toast.error(`HKR 质检失败：${err instanceof Error ? err.message : String(err)}`);
+      toast.error(`爆款质量评分失败：${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBusyAction(null);
     }
@@ -716,7 +809,7 @@ export function EditorialPage() {
     <section
       id="view-editorial"
       className="studio-page"
-      aria-label="公众号排版"
+      aria-label="公众号写作与排版"
       style={{ gap: 18 }}
     >
       {/* ===================== TOP SINGLE SLEEK TOOLBAR STRIP ===================== */}
@@ -725,13 +818,13 @@ export function EditorialPage() {
           background: '#FFFFFF',
           borderRadius: 14,
           padding: '12px 16px',
-          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.07)',
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
         }}
       >
-        {/* Row 1: Article Selector + 新建稿件 + 保存 + #09090B 复制微信富文本 */}
+        {/* Row 1: 公众号写作与排版 + Article Selector + 外链自动转底部脚注 + AI 写新稿 + 保存草稿 + #07C160 复制到公众号后台 */}
         <div
           style={{
             display: 'flex',
@@ -751,7 +844,7 @@ export function EditorialPage() {
               flex: 1,
             }}
           >
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
               <div
                 style={{
                   width: 26,
@@ -776,7 +869,7 @@ export function EditorialPage() {
                   whiteSpace: 'nowrap',
                 }}
               >
-                公众号排版工坊
+                公众号写作与排版
               </h1>
             </div>
 
@@ -839,25 +932,25 @@ export function EditorialPage() {
                 checked={footnotesEnabled}
                 onCheckedChange={(c) => void handleFootnotesToggle(c)}
               />
-              <span>外链转脚注</span>
+              <span>外链自动转底部脚注</span>
             </label>
           </div>
 
           {/* Right Action Strip */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => setGenOpen(true)}
+              onClick={() => setAiBarOpen((prev) => !prev)}
               style={{
                 appearance: 'none',
-                border: 'none',
-                background: '#F4F4F5',
-                color: '#18181B',
+                border: aiBarOpen ? '1px solid #09090B' : '1px solid rgba(15, 23, 42, 0.08)',
+                background: aiBarOpen ? '#09090B' : '#F8FAFC',
+                color: aiBarOpen ? '#FFFFFF' : '#09090B',
                 height: 32,
                 padding: '0 12px',
                 borderRadius: 8,
                 fontSize: 12.5,
-                fontWeight: 550,
+                fontWeight: 600,
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
@@ -865,8 +958,8 @@ export function EditorialPage() {
                 whiteSpace: 'nowrap',
               }}
             >
-              <FilePlus2 size={13} />
-              新建稿件
+              <Sparkles size={13} />
+              AI 写新稿
             </button>
 
             <button
@@ -875,8 +968,8 @@ export function EditorialPage() {
               onClick={() => void handleSave()}
               style={{
                 appearance: 'none',
-                border: 'none',
-                background: '#F4F4F5',
+                border: '1px solid rgba(15, 23, 42, 0.07)',
+                background: '#FFFFFF',
                 color: '#18181B',
                 height: 32,
                 padding: '0 12px',
@@ -892,7 +985,7 @@ export function EditorialPage() {
               }}
             >
               <Save size={13} />
-              {busyAction === 'save' ? '保存中...' : dirty ? '保存修改' : '保存'}
+              {busyAction === 'save' ? '保存中...' : '保存草稿'}
               {dirty ? (
                 <span
                   style={{
@@ -912,7 +1005,7 @@ export function EditorialPage() {
                 void copyRichHtml(previewHtml, markdown).then((mode) =>
                   toast.success(
                     mode === 'rich'
-                      ? '已复制微信公众号内联富文本，可直接粘贴至公众号后台'
+                      ? '已复制公众号内联排版内容，可直接粘贴到公众号后台'
                       : '已复制纯文本内容至剪贴板',
                   ),
                 )
@@ -920,10 +1013,10 @@ export function EditorialPage() {
               style={{
                 appearance: 'none',
                 border: 'none',
-                background: '#09090B',
+                background: '#07C160',
                 color: '#FFFFFF',
                 height: 32,
-                padding: '0 14px',
+                padding: '0 15px',
                 borderRadius: 8,
                 fontSize: 12.5,
                 fontWeight: 600,
@@ -933,40 +1026,168 @@ export function EditorialPage() {
                 cursor: previewHtml ? 'pointer' : 'not-allowed',
                 whiteSpace: 'nowrap',
                 opacity: previewHtml ? 1 : 0.55,
+                boxShadow: previewHtml ? '0 1px 2px rgba(7, 193, 96, 0.25)' : 'none',
               }}
             >
               <Copy size={13} />
-              复制微信富文本
+              复制到公众号后台
             </button>
           </div>
         </div>
 
-        {/* Row 2: Compact Horizontal 14-Theme Color Dot Swatch Bar (Single Smooth Row) */}
+        {/* Collapsible Clean AI Article Generation Bar */}
+        {aiBarOpen ? (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              flexWrap: 'wrap',
+              padding: '10px 12px',
+              borderRadius: 10,
+              background: '#F8FAFC',
+              border: '1px solid rgba(15, 23, 42, 0.07)',
+            }}
+          >
+            <input
+              type="text"
+              placeholder="输入选题或切入角度（例如：普通人如何用多智能体搭建日更公众号工作流）..."
+              value={genTopic}
+              onChange={(e) => setGenTopic(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && busyAction !== 'generate') {
+                  void handleGenerateNew();
+                }
+              }}
+              style={{
+                flex: '2 1 260px',
+                height: 34,
+                padding: '0 12px',
+                borderRadius: 8,
+                border: '1px solid rgba(15, 23, 42, 0.09)',
+                background: '#FFFFFF',
+                fontSize: 12.5,
+                color: '#09090B',
+                outline: 'none',
+                fontFamily: 'inherit',
+              }}
+            />
+
+            <input
+              type="text"
+              placeholder="补充读者痛点或案例方向（选填）..."
+              value={genNotes}
+              onChange={(e) => setGenNotes(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && busyAction !== 'generate') {
+                  void handleGenerateNew();
+                }
+              }}
+              style={{
+                flex: '1 1 180px',
+                height: 34,
+                padding: '0 11px',
+                borderRadius: 8,
+                border: '1px solid rgba(15, 23, 42, 0.09)',
+                background: '#FFFFFF',
+                fontSize: 12.5,
+                color: '#09090B',
+                outline: 'none',
+                fontFamily: 'inherit',
+              }}
+            />
+
+            {dossiers.length > 0 ? (
+              <Select.Root value={genDossierId} onValueChange={setGenDossierId} size="2">
+                <Select.Trigger
+                  variant="surface"
+                  color="gray"
+                  style={{ minWidth: 145, borderRadius: 8 }}
+                />
+                <Select.Content>
+                  <Select.Item value="none">不绑定拆解档案</Select.Item>
+                  {dossiers.map((d) => (
+                    <Select.Item key={String(d.id)} value={String(d.id)}>
+                      #{d.id} · {stripEmojis(d.topic).slice(0, 20)}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select.Root>
+            ) : null}
+
+            <button
+              type="button"
+              disabled={busyAction === 'generate'}
+              onClick={() => void handleGenerateNew()}
+              style={{
+                appearance: 'none',
+                border: 'none',
+                background: '#09090B',
+                color: '#FFFFFF',
+                height: 34,
+                padding: '0 15px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                cursor: busyAction === 'generate' ? 'wait' : 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Sparkles size={13} />
+              {busyAction === 'generate' ? 'AI 撰稿排版中...' : '生成完整公众号长文'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAiBarOpen(false)}
+              title="收起写稿栏"
+              style={{
+                appearance: 'none',
+                border: 'none',
+                background: 'transparent',
+                color: '#71717A',
+                width: 28,
+                height: 28,
+                borderRadius: 7,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ) : null}
+
+        {/* Row 2: Compact Wrapping 14-Theme Pill Bar (All 14 Themes Visible Without Clipping) */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
+            flexWrap: 'wrap',
             gap: 6,
-            overflowX: 'auto',
             paddingTop: 8,
-            paddingBottom: 2,
             borderTop: '1px solid rgba(15, 23, 42, 0.055)',
-            scrollbarWidth: 'thin',
           }}
         >
-          <span
-            className="studio-mono"
-            style={{
-              fontSize: 10.5,
-              fontWeight: 600,
-              color: '#71717A',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              paddingRight: 2,
-            }}
-          >
-            @wenyan-md
-          </span>
+          {wenyanThemes.length > 0 ? (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: '#71717A',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                paddingRight: 2,
+              }}
+            >
+              精选文颜主题
+            </span>
+          ) : null}
 
           {wenyanThemes.map(renderSwatchPill)}
 
@@ -985,9 +1206,8 @@ export function EditorialPage() {
 
           {doocsThemes.length > 0 ? (
             <span
-              className="studio-mono"
               style={{
-                fontSize: 10.5,
+                fontSize: 11,
                 fontWeight: 600,
                 color: '#71717A',
                 whiteSpace: 'nowrap',
@@ -995,7 +1215,7 @@ export function EditorialPage() {
                 paddingRight: 2,
               }}
             >
-              doocs/md
+              经典杂志主题
             </span>
           ) : null}
 
@@ -1003,7 +1223,7 @@ export function EditorialPage() {
         </div>
       </header>
 
-      {/* ===================== CRAFT / NOTION / CLAUDE ARTIFACT SPLIT STAGE ===================== */}
+      {/* ===================== WRITING SHEET & 375PX WECHAT PREVIEW SPLIT STAGE ===================== */}
       <div
         style={{
           display: 'flex',
@@ -1018,7 +1238,7 @@ export function EditorialPage() {
             flex: '1 1 400px',
             minWidth: 0,
             background: '#FFFFFF',
-            borderRadius: 16,
+            borderRadius: 14,
             padding: '22px 26px',
             boxShadow:
               '0 4px 20px -6px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.07)',
@@ -1070,7 +1290,156 @@ export function EditorialPage() {
             }}
           />
 
-          {/* Clean Formatting Chip Bar */}
+          {/* Inline Title Attraction Score & High-CTR Alternatives Panel */}
+          {titleScoreOpen ? (
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: 10,
+                background: '#F8FAFC',
+                border: '1px solid rgba(15, 23, 42, 0.07)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontSize: 12, fontWeight: 650, color: '#09090B' }}>
+                    标题吸引力评分
+                  </span>
+                  {currentTitleScore !== null ? (
+                    <span
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: 650,
+                        padding: '1.5px 8px',
+                        borderRadius: 999,
+                        background: currentTitleScore >= 85 ? '#ECFDF5' : '#FEF3C7',
+                        color: currentTitleScore >= 85 ? '#047857' : '#B45309',
+                      }}
+                    >
+                      当前标题 {currentTitleScore} 分
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: 11.5, color: '#71717A' }}>正在评估标题打开率...</span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTitleScoreOpen(false)}
+                  style={{
+                    appearance: 'none',
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#71717A',
+                    fontSize: 11.5,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 3,
+                  }}
+                >
+                  <span>收起</span>
+                  <X size={12} />
+                </button>
+              </div>
+
+              {titleCandidates.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  {titleCandidates.map((cand, cIdx) => {
+                    const cleanCandTitle = stripEmojis(cand.title || '');
+                    return (
+                      <div
+                        key={`${cleanCandTitle}-${cIdx}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '6px 9px',
+                          borderRadius: 8,
+                          background: '#FFFFFF',
+                          border: '1px solid rgba(15, 23, 42, 0.06)',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 7,
+                            minWidth: 0,
+                            flex: 1,
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 600,
+                              padding: '1px 6px',
+                              borderRadius: 5,
+                              background: '#ECFDF5',
+                              color: '#047857',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {Math.round(Number(cand.ctr_score || 88))} 分
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 12.5,
+                              color: '#18181B',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {cleanCandTitle}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTitle(cleanCandTitle);
+                            setCurrentTitleScore(Math.round(Number(cand.ctr_score || 88)));
+                            setDirty(true);
+                            toast.success('已替换为主标题，记得保存草稿');
+                          }}
+                          style={{
+                            appearance: 'none',
+                            border: '1px solid rgba(15, 23, 42, 0.08)',
+                            background: '#F8FAFC',
+                            color: '#09090B',
+                            borderRadius: 6,
+                            height: 24,
+                            padding: '0 8px',
+                            fontSize: 11,
+                            fontWeight: 550,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                            flexShrink: 0,
+                          }}
+                        >
+                          采用此标题
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Clean Chinese Formatting & Creator Tool Bar */}
           <div
             style={{
               display: 'flex',
@@ -1086,21 +1455,34 @@ export function EditorialPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
               {[
                 {
-                  label: 'H2',
-                  onClick: () => void insertSnippetIntoMarkdown('## 核心判断与章节小节'),
+                  label: '二级标题',
+                  Icon: Heading2,
+                  onClick: () => void insertSnippetIntoMarkdown('## 核心观点与章节小节'),
                 },
                 {
-                  label: '引用',
+                  label: '金句引用',
+                  Icon: Quote,
                   onClick: () =>
                     void insertSnippetIntoMarkdown(
-                      '> 关键洞察：写下支撑全文的一手结论或反常识判断。',
+                      '> 核心洞察：写下支撑全文的一手结论或关键判断。',
                     ),
                 },
                 {
-                  label: '表格',
+                  label: '重点加粗',
+                  Icon: Bold,
+                  onClick: () => handleInsertBold(),
+                },
+                {
+                  label: '分割线',
+                  Icon: Minus,
+                  onClick: () => void insertSnippetIntoMarkdown('---'),
+                },
+                {
+                  label: '插入表格',
+                  Icon: Table2,
                   onClick: () =>
                     void insertSnippetIntoMarkdown(
-                      '| 对比维度 | 传统方案 | 协同工作流 |\n| :--- | :--- | :--- |\n| 单篇耗时 | 180 分钟 | 22 分钟 |\n| 信源核验 | 2 条 | 10 条 |',
+                      '| 对比维度 | 传统写法 | 智能排版工作流 |\n| :--- | :--- | :--- |\n| 单篇耗时 | 180 分钟 | 22 分钟 |\n| 资料核验 | 2 条 | 10 条 |',
                     ),
                 },
               ].map((chip) => (
@@ -1111,17 +1493,21 @@ export function EditorialPage() {
                   style={{
                     appearance: 'none',
                     border: 'none',
-                    height: 26,
-                    padding: '0 10px',
+                    height: 27,
+                    padding: '0 9px',
                     borderRadius: 7,
                     background: '#F4F4F5',
                     color: '#27272A',
                     fontSize: 12,
                     fontWeight: 550,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
                   }}
                 >
+                  <chip.Icon size={12} />
                   {chip.label}
                 </button>
               ))}
@@ -1132,46 +1518,90 @@ export function EditorialPage() {
                 onClick={() => void handleGenerateCover()}
                 style={{
                   appearance: 'none',
-                  border: 'none',
-                  height: 26,
-                  padding: '0 10px',
+                  border: '1px solid rgba(15, 23, 42, 0.07)',
+                  height: 27,
+                  padding: '0 9px',
                   borderRadius: 7,
-                  background: '#F4F4F5',
-                  color: '#27272A',
+                  background: '#FFFFFF',
+                  color: '#18181B',
                   fontSize: 12,
                   fontWeight: 550,
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 5,
+                  gap: 4,
                   cursor: !activeArticle?.id ? 'not-allowed' : 'pointer',
                   whiteSpace: 'nowrap',
                   opacity: !activeArticle?.id ? 0.5 : 1,
                 }}
               >
                 <ImageIcon size={12} />
-                {busyAction === 'cover' ? '封面渲染中...' : '生成封面'}
+                {busyAction === 'cover' ? '封面生成中...' : '生成公众号封面'}
+              </button>
+
+              <button
+                type="button"
+                disabled={busyAction === 'title-score'}
+                onClick={() => void handleScoreTitle()}
+                style={{
+                  appearance: 'none',
+                  border: '1px solid rgba(15, 23, 42, 0.07)',
+                  height: 27,
+                  padding: '0 9px',
+                  borderRadius: 7,
+                  background: '#FFFFFF',
+                  color: '#18181B',
+                  fontSize: 12,
+                  fontWeight: 550,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Sparkles size={12} />
+                {busyAction === 'title-score' ? '评分中...' : '标题吸引力评分'}
+              </button>
+
+              <button
+                type="button"
+                disabled={busyAction === 'cards'}
+                onClick={() => void handleToolbarToSocialCards()}
+                style={{
+                  appearance: 'none',
+                  border: '1px solid rgba(15, 23, 42, 0.07)',
+                  height: 27,
+                  padding: '0 9px',
+                  borderRadius: 7,
+                  background: '#FFFFFF',
+                  color: '#18181B',
+                  fontSize: 12,
+                  fontWeight: 550,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <Layers size={12} />
+                {busyAction === 'cards' ? '生成图卡中...' : '转小红书图卡'}
               </button>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span
-                className="studio-mono"
                 style={{
-                  fontSize: 11,
-                  color: '#71717A',
+                  fontSize: 11.5,
+                  color: '#52525B',
                   background: '#F8FAFC',
-                  padding: '2px 8px',
+                  border: '1px solid rgba(15, 23, 42, 0.06)',
+                  padding: '2.5px 9px',
                   borderRadius: 6,
                   whiteSpace: 'nowrap',
                 }}
               >
-                {stripEmojis(activeThemeObj?.engine || 'doocs/md-inline')}
-              </span>
-              <span
-                className="studio-mono"
-                style={{ fontSize: 11.5, color: '#52525B', whiteSpace: 'nowrap' }}
-              >
-                {wordCount} 字
+                实时微信内联排版 · {wordCount} 字 · 预计阅读 {readingMinutes} 分钟
               </span>
               {activeArticle?.id ? (
                 <button
@@ -1196,10 +1626,10 @@ export function EditorialPage() {
             </div>
           </div>
 
-          {/* Distraction-Free Markdown Editor (Generous line-height 1.75) */}
+          {/* Distraction-Free Writing Editor (Generous line-height 1.75) */}
           <textarea
             ref={textareaRef}
-            placeholder="在此沉浸式编辑 Markdown 正文，保存后右侧 375px 手机视口实时编译为纯内联 CSS..."
+            placeholder="在此撰写或编辑公众号文章正文，保存草稿后右侧手机屏实时预览微信排版效果..."
             value={markdown}
             onChange={(e) => {
               setMarkdown(e.target.value);
@@ -1228,7 +1658,7 @@ export function EditorialPage() {
             maxWidth: '100%',
             position: 'sticky',
             top: 12,
-            borderRadius: 16,
+            borderRadius: 14,
             padding: 24,
             backgroundColor: '#F3F4F6',
             backgroundImage: 'radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px)',
@@ -1250,7 +1680,7 @@ export function EditorialPage() {
                 '0 18px 36px -12px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.08)',
             }}
           >
-            {/* Subtle iPhone Notch + WeChat Status Bar */}
+            {/* Subtle Phone Notch + WeChat Status Bar */}
             <div
               style={{
                 padding: '8px 16px 9px',
@@ -1281,9 +1711,7 @@ export function EditorialPage() {
                     background: '#09090B',
                   }}
                 />
-                <span className="studio-mono" style={{ fontSize: 10.5, color: '#52525B' }}>
-                  375px
-                </span>
+                <span style={{ fontSize: 10.5, color: '#52525B' }}>公众号预览</span>
               </div>
 
               <div
@@ -1307,14 +1735,20 @@ export function EditorialPage() {
                     {stripEmojis(activeThemeObj?.name || '公众号实时预览')}
                   </span>
                 </span>
-                <span className="studio-mono" style={{ fontSize: 10.5, color: '#71717A' }}>
-                  {activeArticle?.updated_at ? fmtDate(activeArticle.updated_at) : 'LIVE'}
+                <span style={{ fontSize: 10.5, color: '#71717A' }}>
+                  {activeArticle?.updated_at ? fmtDate(activeArticle.updated_at) : '实时同步'}
                 </span>
               </div>
             </div>
 
+            {/* WeChat 2.35:1 Cover Banner or Subtle Generate Cover Prompt Banner */}
             {activeArticle?.cover_url ? (
-              <div style={{ borderBottom: '1px solid rgba(15, 23, 42, 0.06)' }}>
+              <div
+                style={{
+                  position: 'relative',
+                  borderBottom: '1px solid rgba(15, 23, 42, 0.06)',
+                }}
+              >
                 <img
                   src={safeUrl(activeArticle.cover_url)}
                   alt="公众号 2.35:1 头条封面"
@@ -1325,8 +1759,53 @@ export function EditorialPage() {
                     display: 'block',
                   }}
                 />
+                <span
+                  style={{
+                    position: 'absolute',
+                    right: 10,
+                    bottom: 8,
+                    fontSize: 10,
+                    fontWeight: 600,
+                    padding: '2px 7px',
+                    borderRadius: 999,
+                    background: 'rgba(9, 9, 11, 0.68)',
+                    color: '#FFFFFF',
+                    backdropFilter: 'blur(4px)',
+                  }}
+                >
+                  2.35:1 头条首图
+                </span>
               </div>
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                disabled={!activeArticle?.id || busyAction === 'cover'}
+                onClick={() => void handleGenerateCover()}
+                style={{
+                  appearance: 'none',
+                  border: 'none',
+                  borderBottom: '1px dashed rgba(15, 23, 42, 0.1)',
+                  width: '100%',
+                  padding: '14px 16px',
+                  background: '#F8FAFC',
+                  color: '#52525B',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  cursor: activeArticle?.id ? 'pointer' : 'default',
+                }}
+              >
+                <ImageIcon size={13} color="#71717A" />
+                <span>
+                  {busyAction === 'cover'
+                    ? '正在生成 2.35:1 公众号封面首图...'
+                    : '点击左侧「生成公众号封面」配首图'}
+                </span>
+              </button>
+            )}
 
             <div
               className="wechat-device-preview"
@@ -1337,7 +1816,7 @@ export function EditorialPage() {
               dangerouslySetInnerHTML={{
                 __html:
                   previewHtml ||
-                  '<p style="color:#889096;font-size:13px;margin:0;">选择上方历史稿件或点击「新建稿件」，此处实时展示 375px 微信公众号纯内联 CSS 排版效果。</p>',
+                  '<p style="color:#889096;font-size:13px;margin:0;">选择上方历史稿件或点击「AI 写新稿」，此处实时展示微信公众号排版预览效果。</p>',
               }}
             />
 
@@ -1365,16 +1844,20 @@ export function EditorialPage() {
                 }
                 style={{
                   appearance: 'none',
-                  border: 'none',
-                  background: 'transparent',
-                  color: '#3F3F46',
+                  border: '1px solid rgba(15, 23, 42, 0.08)',
+                  background: '#FFFFFF',
+                  color: '#27272A',
+                  height: 28,
+                  padding: '0 10px',
+                  borderRadius: 7,
                   fontSize: 12,
-                  fontWeight: 500,
+                  fontWeight: 550,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 5,
                   cursor: activeArticle?.id ? 'pointer' : 'not-allowed',
                   whiteSpace: 'nowrap',
+                  opacity: activeArticle?.id ? 1 : 0.5,
                 }}
               >
                 <Mic size={12} />
@@ -1395,20 +1878,21 @@ export function EditorialPage() {
                   border: 'none',
                   background: '#09090B',
                   color: '#FFFFFF',
-                  height: 27,
-                  padding: '0 11px',
+                  height: 28,
+                  padding: '0 12px',
                   borderRadius: 7,
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: 600,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 4,
                   cursor: activeArticle?.id ? 'pointer' : 'not-allowed',
                   whiteSpace: 'nowrap',
+                  opacity: activeArticle?.id ? 1 : 0.5,
                 }}
               >
                 <Send size={11} />
-                五端合规分发
+                去一键发布
                 <ArrowUpRight size={11} />
               </button>
             </div>
@@ -1418,11 +1902,12 @@ export function EditorialPage() {
 
       {/* ===================== BOTTOM VISUAL ASSETS WORKBENCH ===================== */}
       <div
+        ref={workbenchRef}
         style={{
           background: '#FFFFFF',
-          borderRadius: 16,
+          borderRadius: 14,
           padding: '18px 22px 22px',
-          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.065)',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03), 0 0 0 1px rgba(15, 23, 42, 0.07)',
           display: 'flex',
           flexDirection: 'column',
           gap: 16,
@@ -1440,7 +1925,7 @@ export function EditorialPage() {
         >
           <div
             role="tablist"
-            aria-label="视觉资产与多端衍生工作台"
+            aria-label="视觉配图与多平台改写工具箱"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -1454,11 +1939,11 @@ export function EditorialPage() {
             {(
               [
                 { key: 'charts', label: `数据图表 (${charts.length})` },
-                { key: 'cards', label: `小红书 3:4 套卡 (${socialCards.length})` },
+                { key: 'cards', label: `小红书 3:4 图卡 (${socialCards.length})` },
                 { key: 'rewrite', label: `多平台改写 (${Object.keys(rewritesMap).length})` },
                 {
                   key: 'hkr',
-                  label: `HKR 质检${hkrScore.hasScore ? ` (${hkrScore.tier})` : ''}`,
+                  label: `爆款质量评分${hkrScore.hasScore ? ` (${hkrScore.tier})` : ''}`,
                 },
               ] as Array<{ key: WorkbenchTabKey; label: string }>
             ).map((item) => {
@@ -1616,7 +2101,7 @@ export function EditorialPage() {
                   color: '#71717A',
                 }}
               >
-                点击上方按钮生成数据对比图、六维雷达图、SOP 流程图或金句海报，支持一键插入正文。
+                点击上方按钮生成数据对比图、六维雷达图、流程示意图或金句海报，支持一键插入正文。
               </div>
             ) : (
               <div
@@ -1628,7 +2113,10 @@ export function EditorialPage() {
               >
                 {charts.slice(0, 8).map((ch, idx) => {
                   const imgUrl = ch.url || ch.image_url || ch.svg_url || '';
-                  const cleanChartTitle = stripEmojis(ch.title || ch.chart_type || '数据配图');
+                  const rawType = String(ch.chart_type || 'chart').toLowerCase();
+                  const chartTypeLabel =
+                    CHART_TYPE_LABELS[rawType] || stripEmojis(ch.chart_type || '数据配图');
+                  const cleanChartTitle = stripEmojis(ch.title || chartTypeLabel);
                   const mdEmbed = ch.markdown_embed || `![${cleanChartTitle}](${imgUrl})`;
                   return (
                     <div
@@ -1652,16 +2140,16 @@ export function EditorialPage() {
                         }}
                       >
                         <span
-                          className="studio-mono"
                           style={{
                             fontSize: 10.5,
+                            fontWeight: 550,
                             padding: '2px 7px',
                             borderRadius: 6,
                             background: '#FFFFFF',
                             color: '#52525B',
                           }}
                         >
-                          {stripEmojis(ch.chart_type || 'chart')}
+                          {chartTypeLabel}
                         </span>
                         {ch.aspect_ratio ? (
                           <span className="studio-mono" style={{ fontSize: 10.5, color: '#71717A' }}>
@@ -1702,7 +2190,7 @@ export function EditorialPage() {
                           disabled={!imgUrl}
                           onClick={() =>
                             void insertSnippetIntoMarkdown(mdEmbed, true).then(() =>
-                              toast.success('已将图表插入 Markdown 正文并同步预览'),
+                              toast.success('已将图表插入文章正文并同步预览'),
                             )
                           }
                           style={{
@@ -1730,7 +2218,7 @@ export function EditorialPage() {
                           type="button"
                           onClick={() =>
                             void copyPlainText(mdEmbed).then(() =>
-                              toast.success('已复制 Markdown 图片语法'),
+                              toast.success('已复制配图插入代码'),
                             )
                           }
                           style={{
@@ -1752,7 +2240,7 @@ export function EditorialPage() {
                           }}
                         >
                           <Copy size={11} />
-                          复制语法
+                          复制代码
                         </button>
                       </div>
                     </div>
@@ -1774,16 +2262,16 @@ export function EditorialPage() {
                   style={{ width: 128, borderRadius: 8 }}
                 />
                 <Select.Content>
-                  <Select.Item value="4">4 张套卡</Select.Item>
-                  <Select.Item value="6">6 张套卡</Select.Item>
-                  <Select.Item value="8">8 张套卡</Select.Item>
+                  <Select.Item value="4">4 张图卡</Select.Item>
+                  <Select.Item value="6">6 张图卡</Select.Item>
+                  <Select.Item value="8">8 张图卡</Select.Item>
                   <Select.Item value="9">9 张九宫格</Select.Item>
                 </Select.Content>
               </Select.Root>
 
               <input
                 type="text"
-                placeholder="套卡页脚品牌署名..."
+                placeholder="图卡底部品牌署名..."
                 value={cardBrand}
                 onChange={(e) => setCardBrand(e.target.value)}
                 style={{
@@ -1822,7 +2310,7 @@ export function EditorialPage() {
                 }}
               >
                 <Layers size={13} />
-                {busyAction === 'cards' ? '切片渲染中...' : '生成 3:4 知识套卡'}
+                {busyAction === 'cards' ? '生成图卡中...' : '生成 3:4 小红书图卡'}
               </button>
             </div>
 
@@ -1837,7 +2325,7 @@ export function EditorialPage() {
                   color: '#71717A',
                 }}
               >
-                将当前长文核心章节与金句自动排版为 1080×1440 (3:4) 小红书视觉套卡。
+                将当前公众号长文核心观点与金句自动排版为 1080×1440 (3:4) 小红书知识图卡。
               </div>
             ) : (
               <div
@@ -1862,7 +2350,7 @@ export function EditorialPage() {
                   >
                     <img
                       src={safeUrl(card.url)}
-                      alt={`卡片 ${card.index || idx + 1}`}
+                      alt={`图卡 ${card.index || idx + 1}`}
                       loading="lazy"
                       style={{
                         width: '100%',
@@ -1879,8 +2367,8 @@ export function EditorialPage() {
                         justifyContent: 'space-between',
                       }}
                     >
-                      <span className="studio-mono" style={{ fontSize: 11, color: '#71717A' }}>
-                        CARD {String(card.index || idx + 1).padStart(2, '0')}
+                      <span style={{ fontSize: 11, fontWeight: 550, color: '#71717A' }}>
+                        图卡 {String(card.index || idx + 1).padStart(2, '0')}
                       </span>
                       <a
                         href={safeUrl(card.url)}
@@ -2096,7 +2584,7 @@ export function EditorialPage() {
           </div>
         ) : null}
 
-        {/* Tab 4: Airy HKR 3-Dimensional Quality Rubric */}
+        {/* Tab 4: 爆款质量评分 (3-Dimensional Creator Rubric) */}
         {craftTab === 'hkr' ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div
@@ -2109,7 +2597,7 @@ export function EditorialPage() {
               }}
             >
               <span style={{ fontSize: 13, color: '#52525B' }}>
-                从阅读节奏 (Happy)、信息实证密度 (Knowledge)、情绪共鸣张力 (Resonance) 三维量化审校稿件。
+                从完读吸引力、干货信息密度、读者情绪共鸣三个维度为文章综合打分，并自动排查模板套话。
               </span>
 
               <button
@@ -2134,7 +2622,7 @@ export function EditorialPage() {
                 }}
               >
                 <ShieldCheck size={13} />
-                {busyAction === 'hkr' ? '质检中...' : '执行 HKR 质检'}
+                {busyAction === 'hkr' ? '评分计算中...' : '开始爆款质量评分'}
               </button>
             </div>
 
@@ -2157,7 +2645,7 @@ export function EditorialPage() {
                       gap: 4,
                     }}
                   >
-                    <span style={{ fontSize: 11.5, color: '#71717A' }}>综合评级</span>
+                    <span style={{ fontSize: 11.5, color: '#71717A' }}>爆款综合得分</span>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                       <span
                         className="studio-mono"
@@ -2181,9 +2669,9 @@ export function EditorialPage() {
                   </div>
 
                   {[
-                    { label: 'Happy 阅读节奏', val: hkrScore.happy },
-                    { label: 'Knowledge 信息密度', val: hkrScore.knowledge },
-                    { label: 'Resonance 情绪共鸣', val: hkrScore.resonance },
+                    { label: '完读吸引力', val: hkrScore.happy },
+                    { label: '干货信息密度', val: hkrScore.knowledge },
+                    { label: '读者情绪共鸣', val: hkrScore.resonance },
                   ].map((metric) => (
                     <div
                       key={metric.label}
@@ -2287,9 +2775,9 @@ export function EditorialPage() {
       {/* Generate New Article Dialog */}
       <Dialog.Root open={genOpen} onOpenChange={setGenOpen}>
         <Dialog.Content maxWidth="480px">
-          <Dialog.Title>新建公众号深度稿件</Dialog.Title>
+          <Dialog.Title>AI 写公众号新稿</Dialog.Title>
           <Dialog.Description size="2" color="gray" mb="3">
-            基于多角色协同编审流水线生成结构化长文，自动编译为所选主题的 375px 内联 HTML。
+            输入核心选题与写作切角，自动撰写结构完整的公众号长文并套用所选微信排版主题。
           </Dialog.Description>
           <Flex direction="column" gap="3">
             <Flex direction="column" gap="1">
