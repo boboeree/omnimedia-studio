@@ -24,123 +24,123 @@ export interface StudioNavItemMeta {
 export const STUDIO_REGISTRY: StudioNavItemMeta[] = [
   {
     key: 'trinity',
-    label: '一源三端创作',
-    shortDesc: '对标热点立项，同步生成公众号深文、抖音 9:16 短视频与 B站 16:9 长视频',
+    label: '工作台',
+    shortDesc: '今日热点速览、快捷新建创作、最近草稿箱与待发布进度',
     group: 'creation',
     compactCore: true,
-    keywords: 'trinity 一源三端 创作 公众号 抖音 B站 对标 立项',
-  },
-  {
-    key: 'omnicut',
-    label: '时间轴剪辑',
-    shortDesc: 'OmniCut 五轨关键帧非线性剪辑台、转场调色与剪映草稿直出',
-    group: 'creation',
-    compactCore: true,
-    keywords: 'omnicut nle 剪辑 时间轴 关键帧 剪映 多轨',
-  },
-  {
-    key: 'autopilot',
-    label: '批量工作流',
-    shortDesc: '五阶段全链路流水线自动生成图文、成片、播客与多端发布包',
-    group: 'creation',
-    compactCore: false,
-    keywords: 'autopilot 批量 工作流 自动 流水线',
-  },
-  {
-    key: 'agent',
-    label: 'Agent 编排',
-    shortDesc: '多智能体 DAG 节点画布、ReAct 工具调用对话、Tool 与 Skill 注册表',
-    group: 'creation',
-    compactCore: true,
-    keywords: 'agent reactflow dify 智能体 编排 工具 skill mcp',
-  },
-  {
-    key: 'calendar',
-    label: '排期日历',
-    shortDesc: '五阶段拖拽内容排期看板与 Cron 定时触发规则',
-    group: 'creation',
-    compactCore: true,
-    keywords: 'calendar kanban cron 排期 日历 看板 定时',
+    keywords: 'workbench trinity 工作台 首页 概览 草稿箱 热点 快捷新建',
   },
   {
     key: 'radar',
-    label: '热点与订阅',
-    shortDesc: '16 平台实时热榜、创作者 RSS 订阅池与纯净正文抽取',
+    label: '全网热榜',
+    shortDesc: '抖音/B站/知乎/小红书实时热搜与对标账号订阅',
     group: 'discovery',
     compactCore: true,
-    keywords: 'radar rss 热榜 热点 订阅 纯净阅读 抓取',
+    keywords: 'radar rss 全网热榜 热点 热搜 订阅 抖音 B站 知乎 小红书',
   },
   {
     key: 'aihot',
-    label: 'AI 情报流',
-    shortDesc: '双维度评分精选流、热点聚类、日周月刊编译与评测榜单',
+    label: 'AI 资讯',
+    shortDesc: '前沿 AI 科技动态精选与日报周报',
     group: 'discovery',
     compactCore: false,
-    keywords: 'aihot 情报 日报 周报 聚类 selectbench 榜单',
+    keywords: 'aihot AI 资讯 科技 动态 日报 周报 精选 榜单',
   },
   {
     key: 'harvester',
-    label: '视频素材库',
-    shortDesc: '多平台无水印视频解析下载、B-Roll 检索与智能镜头切片',
+    label: '视频下载',
+    shortDesc: '全平台视频链接解析下载与免版权空镜库',
+    group: 'discovery',
+    compactCore: true,
+    keywords: 'harvester ytdlp broll 视频下载 链接解析 免版权 空镜 素材',
+  },
+  {
+    key: 'extractor',
+    label: '视频去水印',
+    shortDesc: '视频去水印、字幕提取与音频分离',
     group: 'discovery',
     compactCore: false,
-    keywords: 'harvester ytdlp broll 视频下载 素材 镜头切片',
+    keywords: 'extractor 视频去水印 字幕提取 音频分离 素材清理',
   },
   {
     key: 'replicator',
     label: '爆款拆解',
-    shortDesc: '选题档案库、爆款视频分镜/长文结构拆解、改写克隆与原创度审计',
+    shortDesc: '对标爆款视频分镜、文案结构拆解与选题档案',
     group: 'discovery',
     compactCore: false,
-    keywords: 'replicator 爆款 拆解 档案 原创度 克隆',
-  },
-  {
-    key: 'extractor',
-    label: '去水印精修',
-    shortDesc: '素材提取、B站热门直选、FFmpeg 去水印精修与 dHash 去重校验',
-    group: 'discovery',
-    compactCore: false,
-    keywords: 'extractor 去水印 去重 dhash bilibili 素材精修',
+    keywords: 'replicator 爆款拆解 分镜 文案结构 选题档案 原创度',
   },
   {
     key: 'editorial',
-    label: '公众号排版',
-    shortDesc: '375px 公众号实时预览、多套内联主题、数据图表与小红书 3:4 卡片切片',
+    label: '公众号写作',
+    shortDesc: 'AI 辅助写稿、14 套微信排版主题与配图卡片',
     group: 'craft',
-    compactCore: false,
-    keywords: 'editorial 公众号 排版 375px 主题 图表 小红书卡片 hkr',
+    compactCore: true,
+    keywords: 'editorial 公众号写作 微信排版 写文章 主题 配图 小红书卡片',
+  },
+  {
+    key: 'omnicut',
+    label: '视频剪辑',
+    shortDesc: '多轨时间轴视频剪辑、字幕配音与剪映草稿导出',
+    group: 'craft',
+    compactCore: true,
+    keywords: 'omnicut nle 视频剪辑 时间轴 字幕 配音 剪映 多轨',
   },
   {
     key: 'video',
-    label: '视频与播客',
-    shortDesc: 'AI 视频制片、数字人画中画 PiP、阿泽×知夏双人播客与剪映工程导出',
+    label: '一键成片',
+    shortDesc: '输入文案自动配音生成抖音短视频、B站长视频与播客',
     group: 'craft',
     compactCore: false,
-    keywords: 'video podcast 播客 视频 数字人 pip 阿泽 知夏 剪映',
+    keywords: 'video podcast 一键成片 做视频 短视频 长视频 播客 自动配音',
   },
   {
     key: 'publisher',
-    label: '多端分发',
-    shortDesc: '五平台规范校验、敏感词合规修复、标题 A/B 点击率评分与发布包导出',
+    label: '一键发布',
+    shortDesc: '公众号/抖音/视频号/B站/小红书格式检查与一键发布',
+    group: 'distribution',
+    compactCore: true,
+    keywords: 'publisher 一键发布 格式检查 合规 标题 五平台 分发',
+  },
+  {
+    key: 'calendar',
+    label: '发布日历',
+    shortDesc: '内容发布排期看板与定时自动任务',
     group: 'distribution',
     compactCore: false,
-    keywords: 'publisher 合规 分发 发布 标题 ab ctr 五平台 cookie',
+    keywords: 'calendar kanban cron 发布日历 排期 看板 定时任务',
+  },
+  {
+    key: 'agent',
+    label: 'AI 智能体',
+    shortDesc: '多智能体协作、业务数据模型与全站工具库',
+    group: 'distribution',
+    compactCore: true,
+    keywords: 'agent AI 智能体 协作 业务模型 工具库 技能 mcp',
+  },
+  {
+    key: 'autopilot',
+    label: '批量生成',
+    shortDesc: '全自动批量图文与视频流水线',
+    group: 'distribution',
+    compactCore: false,
+    keywords: 'autopilot 批量生成 自动 流水线 图文 视频',
   },
   {
     key: 'connectors',
-    label: '开源接入点',
-    shortDesc: '16 个旗舰开源引擎连接器（Dify / n8n / ComfyUI / CosyVoice / Postiz）',
+    label: '插件中心',
+    shortDesc: '连接 Dify、ComfyUI、CosyVoice 等 16 款外部工具',
     group: 'distribution',
     compactCore: false,
-    keywords: 'connectors dify n8n comfyui cosyvoice postiz 开源 接入点',
+    keywords: 'connectors 插件中心 dify n8n comfyui cosyvoice postiz 外部工具',
   },
   {
     key: 'settings',
-    label: '系统设置',
-    shortDesc: 'LLM 模型路由配置、创作者人设经历库、架构监控与桌面端运行环境',
+    label: '设置',
+    shortDesc: '大模型 API、账号人设与桌面端配置',
     group: 'distribution',
     compactCore: true,
-    keywords: 'settings 设置 模型 人设 架构 桌面端 electron',
+    keywords: 'settings 设置 大模型 API 账号人设 桌面端 配置',
   },
 ];
 
@@ -148,10 +148,10 @@ export const STUDIO_GROUPS: Array<{
   id: StudioNavItemMeta['group'];
   label: string;
 }> = [
-  { id: 'creation', label: '创作与编排' },
-  { id: 'discovery', label: '发现与素材' },
-  { id: 'craft', label: '精修工坊' },
-  { id: 'distribution', label: '分发与系统' },
+  { id: 'creation', label: '开始' },
+  { id: 'discovery', label: '找选题与素材' },
+  { id: 'craft', label: '写文章与剪视频' },
+  { id: 'distribution', label: '发布与工具' },
 ];
 
 export const STUDIO_LABELS: Record<StudioKey, string> = STUDIO_REGISTRY.reduce(
@@ -172,24 +172,27 @@ export function isStudioKey(val: unknown): val is StudioKey {
   return typeof val === 'string' && VALID_STUDIOS.has(val);
 }
 
-function readInitialStudio(): StudioKey {
-  if (typeof window === 'undefined') return 'trinity';
-  const raw = (window.location.hash || '').replace(/^#/, '').trim();
-  return isStudioKey(raw) ? raw : 'trinity';
+export function resolveStudioHash(rawHash: string): StudioKey | null {
+  const clean = (rawHash || '').replace(/^#/, '').trim().toLowerCase();
+  if (!clean) return null;
+  if (clean === 'workbench') return 'trinity';
+  return isStudioKey(clean) ? clean : null;
 }
 
-function readInitialDensity(initialStudio: StudioKey): NavDensity {
-  if (!COMPACT_STUDIO_KEYS.has(initialStudio)) return 'full';
-  if (typeof window === 'undefined') return 'compact';
+function readInitialStudio(): StudioKey {
+  if (typeof window === 'undefined') return 'trinity';
+  return resolveStudioHash(window.location.hash || '') || 'trinity';
+}
+
+function readInitialDensity(_initialStudio: StudioKey): NavDensity {
+  if (typeof window === 'undefined') return 'full';
   try {
-    const saved = window.localStorage.getItem('omnimedia_nav_density');
+    const saved = window.localStorage.getItem('omnimedia_nav_density_v6');
     if (saved === 'full' || saved === 'compact') return saved;
-    const legacy = window.localStorage.getItem('omnimedia_nav_mode');
-    if (legacy === 'pro') return 'full';
   } catch {
     // ignore storage errors
   }
-  return 'compact';
+  return 'full';
 }
 
 const DEFAULT_OVERVIEW: OverviewStats = {
@@ -346,8 +349,16 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       mobileSidebarOpen: false,
     });
 
-    if (typeof window !== 'undefined' && window.location.hash !== `#${view}`) {
-      window.history.replaceState(null, '', `#${view}`);
+    if (typeof window !== 'undefined') {
+      const currentRaw = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
+      const targetHash = view === 'trinity' ? '#workbench' : `#${view}`;
+      const alreadyMatching =
+        view === 'trinity'
+          ? currentRaw === 'workbench' || currentRaw === 'trinity'
+          : currentRaw === view;
+      if (!alreadyMatching) {
+        window.history.replaceState(null, '', targetHash);
+      }
     }
   },
 
@@ -355,6 +366,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     set({ navDensity: density });
     if (typeof window !== 'undefined') {
       try {
+        window.localStorage.setItem('omnimedia_nav_density_v6', density);
         window.localStorage.setItem('omnimedia_nav_density', density);
         window.localStorage.setItem('omnimedia_nav_mode', density === 'full' ? 'pro' : 'lite');
       } catch {

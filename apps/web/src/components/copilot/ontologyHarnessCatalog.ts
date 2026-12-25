@@ -196,8 +196,8 @@ export const CANONICAL_ONTOLOGY_DOMAINS: OntologyDomainSpec[] = [
   },
   {
     domain_key: 'campaign_research_domain',
-    name: '反同质化调研与战役立项域',
-    description: '承载 STORM 证据选题档案、对标爆款结构拆解单与一源三端旗舰创作战役。',
+    name: '选题调研与全案创作域',
+    description: '承载 STORM 证据选题档案、对标爆款结构拆解单与跨平台全案创作任务。',
     entity_keys: ['TopicDossier', 'ViralDisassembly', 'TrinityCampaign'],
   },
   {
@@ -522,17 +522,17 @@ export const CANONICAL_ONTOLOGY_ENTITIES: OntologyEntitySpec[] = [
   },
   {
     entity_key: 'TrinityCampaign',
-    display_name: '一源三端战役 (TrinityCampaign)',
+    display_name: '全案创作任务 (TrinityCampaign)',
     domain_key: 'campaign_research_domain',
     table_name: 'trinity_campaigns',
     primary_key: 'id',
     id_param_aliases: ['campaign_id', 'id'],
     studio_view: 'trinity',
-    description: '第一性主航道战役实体：同源证据包驱动公众号深文、抖音 9:16 短视频与 B站 16:9 长视频。',
+    description: '跨平台全案创作实体：同源调研证据驱动公众号文章、抖音 9:16 短视频与 B站 16:9 长视频。',
     fields: [
-      { name: 'id', field_type: 'integer', label: '战役 ID', required: true },
-      { name: 'topic', field_type: 'string', label: '战役主题', required: true },
-      { name: 'counter_angle', field_type: 'string', label: '破局切角' },
+      { name: 'id', field_type: 'integer', label: '任务 ID', required: true },
+      { name: 'topic', field_type: 'string', label: '创作主题', required: true },
+      { name: 'counter_angle', field_type: 'string', label: '切入视角' },
       { name: 'wechat_json', field_type: 'json', label: '公众号交付包', is_json: true },
       { name: 'douyin_json', field_type: 'json', label: '抖音 9:16 交付包', is_json: true },
       { name: 'bilibili_json', field_type: 'json', label: 'B站 16:9 交付包', is_json: true },
@@ -708,13 +708,13 @@ export const CANONICAL_ONTOLOGY_ENTITIES: OntologyEntitySpec[] = [
   },
   {
     entity_key: 'EcosystemConnector',
-    display_name: '开源引擎接入点 (EcosystemConnector)',
+    display_name: '外部插件工具 (EcosystemConnector)',
     domain_key: 'distribution_ecosystem_domain',
     table_name: 'ecosystem_connectors',
     primary_key: 'connector_id',
     id_param_aliases: ['connector_id', 'id'],
     studio_view: 'connectors',
-    description: 'Dify、n8n、MCP、ComfyUI、CosyVoice、pyJianYingDraft、Postiz 等 16 大旗舰混合连接器。',
+    description: 'Dify、n8n、MCP、ComfyUI、CosyVoice、pyJianYingDraft、Postiz 等 16 款外部工具插件。',
     fields: [
       { name: 'connector_id', field_type: 'string', label: '连接器标识', required: true },
       { name: 'name', field_type: 'string', label: '引擎名称', required: true },
@@ -734,6 +734,13 @@ export const CANONICAL_ONTOLOGY_ENTITIES: OntologyEntitySpec[] = [
     ],
   },
 ];
+
+function cleanOntologyLabel(raw: unknown): string {
+  return stripEmojis(raw).replace(
+    /\u4e00\u6e90\u4e09\u7aef(?:\u65d7\u8230\u521b\u4f5c\u6218\u5f79|\u521b\u4f5c|\u6218\u5f79)?/g,
+    '全案创作任务',
+  );
+}
 
 /**
  * Resolves the currently open studio's primary live @EntityKey:InstanceID reference
@@ -759,14 +766,7 @@ export function getAutoPageEntityRef(state: {
 
   switch (activeStudio) {
     case 'trinity':
-      if (activeCampaignId !== null && activeCampaignId !== undefined) {
-        return {
-          ref: `@TrinityCampaign:${activeCampaignId}`,
-          label: `一源三端战役 #${activeCampaignId}`,
-          studio: 'trinity',
-        };
-      }
-      break;
+      return null;
     case 'editorial':
       if (activeArticleId !== null && activeArticleId !== undefined) {
         return {
@@ -780,7 +780,7 @@ export function getAutoPageEntityRef(state: {
       if (activeNleProjectId !== null && activeNleProjectId !== undefined) {
         return {
           ref: `@OmniCutTimeline:${activeNleProjectId}`,
-          label: `OmniCut 时间轴 #${activeNleProjectId}`,
+          label: `视频剪辑草稿 #${activeNleProjectId}`,
           studio: 'omnicut',
         };
       }
@@ -866,7 +866,7 @@ export function normalizeOntologyOverview(raw: unknown): {
       ? rec.fields.map((f: any) => ({
           name: String(f.name || ''),
           field_type: String(f.field_type || f.type || 'string'),
-          label: stripEmojis(f.label || f.description || f.name || ''),
+          label: cleanOntologyLabel(f.label || f.description || f.name || ''),
           required: Boolean(f.required),
           is_json: Boolean(f.is_json),
         }))
@@ -882,13 +882,13 @@ export function normalizeOntologyOverview(raw: unknown): {
           target_entity: String(r.target_entity || ''),
           relation_type: String(r.relation_type || '1:N'),
           via_field: String(r.via_field || ''),
-          label: stripEmojis(r.label || r.via_field || ''),
+          label: cleanOntologyLabel(r.label || r.via_field || ''),
         }))
       : base?.relations;
 
     entityMap.set(key, {
       entity_key: key,
-      display_name: stripEmojis(rec.display_name || rec.label || base?.display_name || key),
+      display_name: cleanOntologyLabel(rec.display_name || rec.label || base?.display_name || key),
       domain_key: String(rec.domain_key || base?.domain_key || 'campaign_research_domain'),
       table_name: String(rec.table_name || base?.table_name || ''),
       primary_key: String(rec.primary_key || base?.primary_key || 'id'),
@@ -896,7 +896,7 @@ export function normalizeOntologyOverview(raw: unknown): {
         ? rec.id_param_aliases.map(String)
         : base?.id_param_aliases,
       studio_view: String(rec.studio_view || base?.studio_view || 'agent'),
-      description: stripEmojis(rec.description || base?.description || ''),
+      description: cleanOntologyLabel(rec.description || base?.description || ''),
       instance_count: Number(rec.instance_count ?? rec.row_count ?? rec.count ?? base?.instance_count ?? 0),
       fields,
       state_machine:
@@ -928,8 +928,8 @@ export function normalizeOntologyOverview(raw: unknown): {
         : base?.entity_keys || [];
     domainMap.set(dKey, {
       domain_key: dKey,
-      name: stripEmojis(rec.name || rec.display_name || rec.label || base?.name || dKey),
-      description: stripEmojis(rec.description || base?.description || ''),
+      name: cleanOntologyLabel(rec.name || rec.display_name || rec.label || base?.name || dKey),
+      description: cleanOntologyLabel(rec.description || base?.description || ''),
       entity_keys: eKeys.filter(Boolean),
       entity_count: Number(rec.entity_count ?? eKeys.length),
       instance_count: Number(rec.instance_count ?? 0),

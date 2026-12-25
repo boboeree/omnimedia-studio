@@ -286,13 +286,13 @@ const SPECIALIST_ICONS: Record<string, LucideIcon> = {
 };
 
 const SPECIALIST_ACCENT_META: Record<string, { dot: string; tag: string }> = {
-  omni_super_agent: { dot: '#6366F1', tag: 'COORDINATOR' },
-  signal_scout: { dot: '#0EA5E9', tag: 'SIGNAL' },
-  footage_harvester: { dot: '#8B5CF6', tag: 'HARVEST' },
-  viral_strategist: { dot: '#F59E0B', tag: 'RESEARCH' },
-  editorial_director: { dot: '#10B981', tag: 'EDITORIAL' },
-  av_nle_producer: { dot: '#F43F5E', tag: 'AV · NLE' },
-  growth_publisher: { dot: '#14B8A6', tag: 'MATRIX' },
+  omni_super_agent: { dot: '#6366F1', tag: '总控调度' },
+  signal_scout: { dot: '#0EA5E9', tag: '热点搜集' },
+  footage_harvester: { dot: '#8B5CF6', tag: '视频素材' },
+  viral_strategist: { dot: '#F59E0B', tag: '爆款拆解' },
+  editorial_director: { dot: '#10B981', tag: '图文排版' },
+  av_nle_producer: { dot: '#F43F5E', tag: '视频播客' },
+  growth_publisher: { dot: '#14B8A6', tag: '排期发布' },
 };
 
 type NodeRunState = 'idle' | 'running' | 'completed';
@@ -346,14 +346,12 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
         }}
       >
         <span
-          className="studio-mono"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 5,
-            fontSize: 10,
+            fontSize: 10.5,
             fontWeight: 600,
-            letterSpacing: '0.04em',
             color: '#6366F1',
           }}
         >
@@ -366,10 +364,9 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
               boxShadow: isRunning ? '0 0 0 3px rgba(99, 102, 241, 0.22)' : 'none',
             }}
           />
-          COORDINATOR
+          总控调度
         </span>
         <span
-          className="studio-mono"
           style={{
             fontSize: 10,
             fontWeight: 600,
@@ -380,7 +377,13 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
             whiteSpace: 'nowrap',
           }}
         >
-          {isRunning ? '调度中' : isCompleted ? '已签发' : data.engineBadge || 'Ready'}
+          {isRunning
+            ? '调度中'
+            : isCompleted
+              ? '已完成'
+              : data.engineBadge && data.engineBadge !== 'Ready'
+                ? data.engineBadge
+                : '已就绪'}
         </span>
       </div>
 
@@ -432,7 +435,6 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
 
       {/* Bottom Tool Count Pill Strip */}
       <div
-        className="studio-mono"
         style={{
           marginTop: 10,
           paddingTop: 7,
@@ -444,7 +446,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
           color: '#64748B',
         }}
       >
-        <span>1+6 DAG</span>
+        <span>1+6 协同编排</span>
         <span
           style={{
             padding: '1.5px 6px',
@@ -455,7 +457,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
             fontWeight: 550,
           }}
         >
-          {data.toolCount} Tools
+          {data.toolCount} 项工具
         </span>
       </div>
 
@@ -475,7 +477,7 @@ function SupervisorFlowNode({ data }: NodeProps<SuperFlowNode>) {
 
 function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
   const IconComp = SPECIALIST_ICONS[data.agentId] || Cpu;
-  const accent = SPECIALIST_ACCENT_META[data.agentId] || { dot: '#10B981', tag: 'AGENT' };
+  const accent = SPECIALIST_ACCENT_META[data.agentId] || { dot: '#10B981', tag: '专职智能体' };
   const isRunning = data.state === 'running';
   const isCompleted = data.state === 'completed';
 
@@ -520,14 +522,12 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
         }}
       >
         <span
-          className="studio-mono"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 5,
-            fontSize: 9.5,
+            fontSize: 10,
             fontWeight: 600,
-            letterSpacing: '0.04em',
             color: '#64748B',
           }}
         >
@@ -544,7 +544,6 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
         </span>
 
         <span
-          className="studio-mono"
           style={{
             fontSize: 10,
             fontWeight: 550,
@@ -556,7 +555,7 @@ function SpecialistFlowNode({ data }: NodeProps<SuperFlowNode>) {
             whiteSpace: 'nowrap',
           }}
         >
-          {data.toolCount} tools
+          {data.toolCount} 项工具
         </span>
       </div>
 
@@ -973,29 +972,32 @@ export function AgentStudioPage() {
     if (raw.length > 0) {
       return raw.map((p: Record<string, any>) => ({
         id: String(p.id),
-        name: cleanText(p.name || p.id),
+        name: cleanText(p.name || p.id).replace(
+          /\u4e00\u6e90\u4e09\u7aef(?:\u7cbe\u54c1\u6218\u5f79|\u521b\u4f5c)?/g,
+          '工作台与全案生成',
+        ),
         sub_agents: Array.isArray(p.sub_agents) ? p.sub_agents.map(String) : [],
       }));
     }
     return [
       {
         id: 'full_omnimedia',
-        name: '全矩阵旗舰战役 (6 大子智能体全员协同)',
+        name: '全矩阵协同生成 (6 大子智能体全员协作)',
         sub_agents: CANONICAL_SPECIALISTS.map((s) => s.id),
       },
       {
         id: 'flagship_trinity',
-        name: '一源三端精品战役 (立项 + 公众号 + 抖音 + B站)',
+        name: '工作台与全案生成 (公众号 + 抖音短视频 + B站长视频)',
         sub_agents: ['viral_strategist', 'editorial_director', 'av_nle_producer', 'growth_publisher'],
       },
       {
         id: 'editorial_and_charts',
-        name: '深度图文 + 数据图表 + 小红书 3:4 套卡战役',
+        name: '深度图文 + 数据图表 + 小红书 3:4 套卡',
         sub_agents: ['signal_scout', 'viral_strategist', 'editorial_director', 'growth_publisher'],
       },
       {
         id: 'podcast_and_jianying',
-        name: '双人播客 + 空镜素材 + 剪映多轨草稿战役',
+        name: '双人播客 + 空镜素材 + 剪映多轨草稿',
         sub_agents: ['footage_harvester', 'viral_strategist', 'av_nle_producer', 'growth_publisher'],
       },
       {
@@ -1640,13 +1642,13 @@ export function AgentStudioPage() {
                 }}
               />
               {summary?.llm_configured
-                ? `Live · ${summary.llm_model || 'LLM'}`
-                : 'Planner Online'}
+                ? `大模型已连 · ${summary.llm_model || '在线'}`
+                : '本地引擎已就绪'}
             </span>
             <button
               type="button"
               onClick={() => void loadWorkspaceData()}
-              title="刷新智能体与工具注册表"
+              title="刷新智能体与工具列表"
               style={{
                 appearance: 'none',
                 border: '1px solid rgba(15, 23, 42, 0.08)',
@@ -1670,21 +1672,21 @@ export function AgentStudioPage() {
           <Tabs.List size="2" className="dify-pill-tabs">
             <Tabs.Trigger
               value="super"
-              aria-label="编排画布 (1+6) · 总控编排 Super Agent 1+6 拓扑"
+              aria-label="多智能体协作 (1+6) · 总控编排拓扑"
             >
-              编排画布 (1+6)
+              多智能体协作
             </Tabs.Trigger>
             <Tabs.Trigger
               value="ontology"
-              aria-label="业务域与实体本体 · 6 域 16 实体"
+              aria-label="业务数据模型 · 6 域 16 实体"
             >
-              业务域与实体本体
+              业务数据模型
             </Tabs.Trigger>
             <Tabs.Trigger
               value="harness"
-              aria-label="通用 Agent Harness 底座"
+              aria-label="模型路由引擎"
             >
-              通用 Agent Harness
+              模型路由引擎
             </Tabs.Trigger>
             <Tabs.Trigger
               value="parity"
@@ -1694,21 +1696,21 @@ export function AgentStudioPage() {
             </Tabs.Trigger>
             <Tabs.Trigger
               value="tools"
-              aria-label={`原子工具 (${toolCountLabel}) · 原子工具注册表`}
+              aria-label={`全部工具 (${toolCountLabel}) · 工具库`}
             >
-              原子工具 ({toolCountLabel})
+              全部工具 ({toolCountLabel})
             </Tabs.Trigger>
             <Tabs.Trigger
               value="skills"
-              aria-label="技能库 (SKILL) · Skill 技能库 SKILL.md"
+              aria-label="技能模板库 · Skill 技能库"
             >
-              技能库 (SKILL)
+              技能模板库
             </Tabs.Trigger>
             <Tabs.Trigger
               value="chat"
-              aria-label="会话日志 · 对话执行 ReAct Chat"
+              aria-label="会话记录 · 对话执行"
             >
-              会话日志
+              会话记录
             </Tabs.Trigger>
           </Tabs.List>
         </div>
@@ -1770,7 +1772,7 @@ export function AgentStudioPage() {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  OmniSuperAgent · 1 总控 + 6 专职子智能体 · {toolCountLabel} Tools
+                  多智能体总控 · 1 主控 + 6 专职子智能体 · {toolCountLabel} 项工具
                 </span>
               </div>
 
@@ -2509,11 +2511,11 @@ export function AgentStudioPage() {
                   }}
                 >
                   {[
-                    { key: 'all', label: `全部工坊 (${parityRows.length})` },
-                    { key: '创作与编排', label: '创作与编排' },
-                    { key: '发现与素材', label: '发现与素材' },
-                    { key: '精修工坊', label: '精修工坊' },
-                    { key: '分发与系统', label: '分发与系统' },
+                    { key: 'all', label: `全部模块 (${parityRows.length})` },
+                    { key: '开始', label: '开始' },
+                    { key: '找选题与素材', label: '找选题与素材' },
+                    { key: '写文章与剪视频', label: '写文章与剪视频' },
+                    { key: '发布与工具', label: '发布与工具' },
                   ].map((g) => {
                     const active = parityGroupFilter === g.key;
                     return (
@@ -2555,7 +2557,7 @@ export function AgentStudioPage() {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  {parityTotalStudios}/15 工坊 · {parityCoveragePct}% 1:1 已对齐
+                  {parityTotalStudios}/15 模块 · {parityCoveragePct}% 1:1 已对齐
                 </span>
               </div>
 
@@ -2568,7 +2570,7 @@ export function AgentStudioPage() {
                   />
                   <input
                     type="text"
-                    placeholder="检索工坊、人工操作或原子工具..."
+                    placeholder="搜索模块、人工操作或工具名称..."
                     value={paritySearch}
                     onChange={(e) => setParitySearch(e.target.value)}
                     style={{
@@ -2622,6 +2624,8 @@ export function AgentStudioPage() {
             >
               {filteredParityRows.map((row) => {
                 const RowIcon = STUDIO_ICONS[row.studio_key] || Bot;
+                const displayStudioLabel =
+                  row.studio_key === 'trinity' ? '工作台与全案生成' : row.studio_label;
                 return (
                   <div
                     key={row.studio_key}
@@ -2686,7 +2690,7 @@ export function AgentStudioPage() {
                               letterSpacing: '-0.01em',
                             }}
                           >
-                            {row.studio_label}
+                            {displayStudioLabel}
                           </span>
                           <span
                             style={{
@@ -3833,7 +3837,7 @@ export function AgentStudioPage() {
                                   color: '#52525B',
                                 }}
                               >
-                                OmniAgent · ReAct
+                                AI 助手 · 智能执行
                               </span>
                               {msg.created_at && (
                                 <span

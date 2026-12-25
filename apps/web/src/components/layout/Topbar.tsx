@@ -13,11 +13,11 @@ import { api } from '@/lib/api';
 import { STUDIO_LABELS, useStudioStore } from '@/store/useStudioStore';
 
 const HARNESS_PILL_LABELS: Record<string, string> = {
-  auto: 'Auto Harness',
-  claude_agent_sdk: 'Claude Harness',
-  deepseek_harness: 'DeepSeek dsh',
-  universal_openai_mcp: 'MCP Harness',
-  local_deterministic: 'Local Harness',
+  auto: '智能路由',
+  claude_agent_sdk: 'Claude 引擎',
+  deepseek_harness: 'DeepSeek 引擎',
+  universal_openai_mcp: '通用大模型',
+  local_deterministic: '本地引擎',
 };
 
 export function Topbar() {
@@ -41,7 +41,7 @@ export function Topbar() {
   const [savingDossier, setSavingDossier] = useState(false);
 
   const StudioIcon = STUDIO_ICONS[activeStudio];
-  const harnessLabel = HARNESS_PILL_LABELS[harnessDriver] || 'Auto Harness';
+  const harnessLabel = HARNESS_PILL_LABELS[harnessDriver] || '智能路由';
 
   const handleOpenTopicDialog = () => {
     setDraftTopicInput(activeTopic || '');
@@ -196,7 +196,7 @@ export function Topbar() {
         <Dialog.Content maxWidth="440px">
           <Dialog.Title size="3">全局创作选题与档案绑定</Dialog.Title>
           <Dialog.Description size="2" color="gray" mb="3">
-            设定或切换顶部全局创作选题，支持一键沉淀为选题档案或直接送入一源三端工作台立项。
+            设定或切换当前创作选题，支持一键保存为选题档案，或返回工作台开始写公众号与做视频。
           </Dialog.Description>
           <TextField.Root
             placeholder="例如：DeepSeek 推理模型对内容工作流的重构"
@@ -217,7 +217,7 @@ export function Topbar() {
               type="button"
               onClick={handleSendToTrinity}
             >
-              送入一源三端立项
+              返回工作台创作
               <ArrowRight size={13} strokeWidth={1.75} />
             </Button>
             <Flex gap="2" align="center">

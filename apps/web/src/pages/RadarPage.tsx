@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Select, Switch, Text } from '@radix-ui/themes';
 import {
-  ArrowRight,
   BookOpen,
+  Clapperboard,
   Copy,
   ExternalLink,
   FileText,
@@ -314,7 +314,7 @@ export function RadarPage() {
     <section
       id="view-radar"
       className="studio-page"
-      aria-label="热点与订阅"
+      aria-label="全网热榜"
       style={{ gap: 16 }}
     >
       {/* ===================== LINEAR / RAYCAST SINGLE-ROW HEADER ===================== */}
@@ -354,7 +354,7 @@ export function RadarPage() {
               whiteSpace: 'nowrap',
             }}
           >
-            热点雷达与创作者订阅
+            全网热榜与对标订阅
           </h1>
 
           <span
@@ -368,7 +368,7 @@ export function RadarPage() {
               whiteSpace: 'nowrap',
             }}
           >
-            {platformPills.length || 12} 平台 · {displayedTrends.length} 实时信号
+            {platformPills.length || 12} 平台 · {displayedTrends.length} 条实时热搜
           </span>
         </div>
 
@@ -376,7 +376,7 @@ export function RadarPage() {
           {/* Sleek 2-Stage Segmented Track */}
           <div
             role="tablist"
-            aria-label="热点与订阅视图切换"
+            aria-label="全网热榜视图切换"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -388,8 +388,8 @@ export function RadarPage() {
           >
             {(
               [
-                { key: 'trends', label: `实时信号流 (${displayedTrends.length})` },
-                { key: 'subscriptions', label: `订阅池与纯净阅读 (${subs.length})` },
+                { key: 'trends', label: `实时热搜榜 (${displayedTrends.length})` },
+                { key: 'subscriptions', label: `账号订阅与正文提取 (${subs.length})` },
               ] as Array<{ key: RadarTabKey; label: string }>
             ).map((item) => {
               const active = tab === item.key;
@@ -572,7 +572,7 @@ export function RadarPage() {
                   color: '#71717A',
                 }}
               >
-                暂无匹配的热榜信号，点击右上角「刷新实时热榜」拉取全网最新榜单。
+                暂无匹配的热榜内容，点击右上角「刷新实时热榜」拉取全网最新榜单。
               </div>
             ) : (
               displayedTrends.map((t, idx) => {
@@ -637,7 +637,35 @@ export function RadarPage() {
                           flexShrink: 0,
                         }}
                       >
-                        {stripEmojis(t.platform_label || t.platform)}
+                        {(() => {
+                          const rawPlat = stripEmojis(t.platform_label || t.platform || '').trim();
+                          const key = rawPlat.toLowerCase();
+                          const zhMap: Record<string, string> = {
+                            douyin: '抖音',
+                            bilibili: 'B站',
+                            weibo: '微博',
+                            zhihu: '知乎',
+                            toutiao: '今日头条',
+                            baidu: '百度',
+                            wechat: '公众号',
+                            wechat_mp: '公众号',
+                            xiaohongshu: '小红书',
+                            xhs: '小红书',
+                            kr36: '36氪',
+                            '36kr': '36氪',
+                            sspai: '少数派',
+                            ithome: 'IT之家',
+                            juejin: '掘金',
+                            v2ex: 'V2EX',
+                            github: 'GitHub',
+                            github_trending: 'GitHub 热榜',
+                            huggingface_papers: 'HF 论文',
+                            hackernews: 'HackerNews',
+                            producthunt: 'ProductHunt',
+                            arxiv: 'arXiv 论文',
+                          };
+                          return zhMap[key] || platforms.find((p) => p.key === t.platform)?.name || rawPlat;
+                        })()}
                       </span>
 
                       <div
@@ -667,7 +695,7 @@ export function RadarPage() {
                             href={safeUrl(t.url)}
                             target="_blank"
                             rel="noreferrer"
-                            title="打开原信源网页"
+                            title="打开原网页"
                             style={{
                               color: '#A1A1AA',
                               display: 'inline-flex',
@@ -680,12 +708,12 @@ export function RadarPage() {
                       </div>
                     </div>
 
-                    {/* Right: Heat Metric + Clean Action Pills */}
+                    {/* Right: Heat Metric + Direct Creator Action Pills (设为选题 / 写文章 / 做视频) */}
                     <div
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 10,
+                        gap: 7,
                         flexShrink: 0,
                       }}
                     >
@@ -699,6 +727,7 @@ export function RadarPage() {
                           color: '#71717A',
                           whiteSpace: 'nowrap',
                           fontVariantNumeric: 'tabular-nums',
+                          marginRight: 3,
                         }}
                       >
                         <Flame size={11} color={rankNum <= 5 ? '#09090B' : '#A1A1AA'} />
@@ -708,7 +737,7 @@ export function RadarPage() {
                       {t.url ? (
                         <button
                           type="button"
-                          title="纯净阅读器解析正文"
+                          title="提取网页纯净正文"
                           onClick={() => {
                             setTab('subscriptions');
                             void handleExtractReader(t.url);
@@ -747,10 +776,10 @@ export function RadarPage() {
                           appearance: 'none',
                           border: 'none',
                           height: 27,
-                          padding: '0 10px',
+                          padding: '0 9px',
                           borderRadius: 7,
                           background: isCurrentTopic ? '#ECFDF5' : '#F4F4F5',
-                          color: isCurrentTopic ? '#065F46' : '#27272A',
+                          color: isCurrentTopic ? '#065F46' : '#52525B',
                           fontSize: 12,
                           fontWeight: 550,
                           display: 'inline-flex',
@@ -774,7 +803,44 @@ export function RadarPage() {
                             title: cleanTitle,
                             platform: t.platform,
                           });
-                          navigateTo('trinity', {
+                          navigateTo('editorial', {
+                            topic: cleanTitle,
+                            trend_id: t.id,
+                            benchmark_url: t.url,
+                          });
+                        }}
+                        style={{
+                          appearance: 'none',
+                          border: '1px solid rgba(15, 23, 42, 0.09)',
+                          height: 27,
+                          padding: '0 10px',
+                          borderRadius: 7,
+                          background: '#FFFFFF',
+                          color: '#09090B',
+                          fontSize: 12,
+                          fontWeight: 550,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        <FileText size={11.5} />
+                        <span>写文章</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTopic(cleanTitle, {
+                            source: 'trend',
+                            id: t.id,
+                            url: t.url,
+                            title: cleanTitle,
+                            platform: t.platform,
+                          });
+                          navigateTo('video', {
                             topic: cleanTitle,
                             trend_id: t.id,
                             benchmark_url: t.url,
@@ -784,7 +850,7 @@ export function RadarPage() {
                           appearance: 'none',
                           border: 'none',
                           height: 27,
-                          padding: '0 11px',
+                          padding: '0 10px',
                           borderRadius: 7,
                           background: isHovered ? '#09090B' : '#18181B',
                           color: '#FFFFFF',
@@ -795,11 +861,10 @@ export function RadarPage() {
                           gap: 4,
                           cursor: 'pointer',
                           whiteSpace: 'nowrap',
-                          opacity: isHovered ? 1 : 0.9,
                         }}
                       >
-                        <span>一源三端立项</span>
-                        <ArrowRight size={11} />
+                        <Clapperboard size={11.5} />
+                        <span>做视频</span>
                       </button>
                     </div>
                   </div>
@@ -842,7 +907,7 @@ export function RadarPage() {
               }}
             >
               <span style={{ fontSize: 15, fontWeight: 650, color: '#09090B' }}>
-                创作者订阅池 (WeWe-RSS / RSSHub)
+                对标账号与专栏订阅
               </span>
               <button
                 type="button"
@@ -921,7 +986,7 @@ export function RadarPage() {
               >
                 <input
                   type="text"
-                  placeholder="订阅名称（如：机器之心 / Karpathy）"
+                  placeholder="订阅名称（如：机器之心 / 少数派）"
                   value={subName}
                   onChange={(e) => setSubName(e.target.value)}
                   style={{
@@ -940,9 +1005,9 @@ export function RadarPage() {
                 <Select.Root value={subType} onValueChange={setSubType} size="1">
                   <Select.Trigger style={{ height: 32, borderRadius: 8 }} />
                   <Select.Content>
-                    <Select.Item value="custom_rss">标准 RSS / RSSHub</Select.Item>
-                    <Select.Item value="wechat_mp_watchlist">WeWe-RSS 公众号</Select.Item>
-                    <Select.Item value="github_releases">GitHub Releases</Select.Item>
+                    <Select.Item value="custom_rss">网站 RSS 订阅</Select.Item>
+                    <Select.Item value="wechat_mp_watchlist">微信公众号</Select.Item>
+                    <Select.Item value="github_releases">GitHub 项目更新</Select.Item>
                     <Select.Item value="arxiv_category">arXiv 论文分类</Select.Item>
                     <Select.Item value="bilibili_up">B站 UP主投稿</Select.Item>
                   </Select.Content>
@@ -952,7 +1017,7 @@ export function RadarPage() {
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   type="text"
-                  placeholder="输入 RSS Feed URL、公众号地址、owner/repo 或 arXiv 分类..."
+                  placeholder="输入订阅链接、公众号地址或 UP主 ID..."
                   value={subTarget}
                   onChange={(e) => setSubTarget(e.target.value)}
                   style={{
@@ -1032,7 +1097,7 @@ export function RadarPage() {
                               whiteSpace: 'nowrap',
                             }}
                           >
-                            {stripEmojis(s.sub_type || s.platform || 'rss')}
+                            {stripEmojis(s.sub_type || s.platform || '订阅')}
                           </span>
                           <span className="studio-mono" style={{ fontSize: 11, color: '#71717A' }}>
                             {s.items_count ?? s.item_count ?? previews.length} 篇
@@ -1131,7 +1196,7 @@ export function RadarPage() {
             </div>
           </div>
 
-          {/* Right Column: Readwise-Grade Crawl4AI Clean Markdown Reader */}
+          {/* Right Column: Readwise-Grade Clean Markdown Reader */}
           <div
             style={{
               background: '#FFFFFF',
@@ -1146,10 +1211,9 @@ export function RadarPage() {
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span style={{ fontSize: 15, fontWeight: 650, color: '#09090B' }}>
-                Crawl4AI 纯净正文阅读器
+                网页正文提取器
               </span>
               <span
-                className="studio-mono"
                 style={{
                   fontSize: 11,
                   padding: '2px 8px',
@@ -1158,7 +1222,7 @@ export function RadarPage() {
                   color: '#52525B',
                 }}
               >
-                Clean Markdown
+                去广告纯净版
               </span>
             </div>
 
@@ -1336,14 +1400,51 @@ export function RadarPage() {
                       type="button"
                       onClick={() => {
                         const cleanT = stripEmojis(
-                          readerResult.title || '基于参考文章深度重构',
+                          readerResult.title || '基于参考文章深度改写',
                         );
                         setActiveTopic(cleanT, {
                           source: 'subscription',
                           url: readerResult.url || readerUrl,
                           title: cleanT,
                         });
-                        navigateTo('trinity', {
+                        navigateTo('editorial', {
+                          topic: cleanT,
+                          benchmark_url: readerResult.url || readerUrl,
+                        });
+                      }}
+                      style={{
+                        appearance: 'none',
+                        border: '1px solid rgba(15, 23, 42, 0.09)',
+                        background: '#FFFFFF',
+                        color: '#09090B',
+                        height: 28,
+                        padding: '0 10px',
+                        borderRadius: 7,
+                        fontSize: 12,
+                        fontWeight: 550,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <FileText size={11.5} />
+                      写文章
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cleanT = stripEmojis(
+                          readerResult.title || '基于参考文章制作短视频',
+                        );
+                        setActiveTopic(cleanT, {
+                          source: 'subscription',
+                          url: readerResult.url || readerUrl,
+                          title: cleanT,
+                        });
+                        navigateTo('video', {
                           topic: cleanT,
                           benchmark_url: readerResult.url || readerUrl,
                         });
@@ -1365,8 +1466,8 @@ export function RadarPage() {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      一源三端立项
-                      <ArrowRight size={11} />
+                      <Clapperboard size={11.5} />
+                      做视频
                     </button>
                   </div>
                 </div>

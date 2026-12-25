@@ -1,9 +1,25 @@
 import { stripEmojis } from '@/lib/runtime';
-import { isStudioKey, STUDIO_LABELS, useStudioStore } from '@/store/useStudioStore';
+import {
+  isStudioKey,
+  STUDIO_GROUPS,
+  STUDIO_LABELS,
+  STUDIO_REGISTRY,
+  useStudioStore,
+} from '@/store/useStudioStore';
 import type { AgentUiContext, ParityStudioRow, StudioKey } from '@/types/models';
+
+const STUDIO_GROUP_LABEL_BY_KEY: Record<StudioKey, string> = STUDIO_REGISTRY.reduce(
+  (acc, item) => {
+    const grp = STUDIO_GROUPS.find((g) => g.id === item.group);
+    acc[item.key] = grp?.label || '发布与工具';
+    return acc;
+  },
+  {} as Record<StudioKey, string>,
+);
 
 const LEGACY_STUDIO_VIEW_MAP: Record<string, StudioKey> = {
   trinity: 'trinity',
+  workbench: 'trinity',
   flagship_trinity: 'trinity',
   omnicut: 'omnicut',
   nle: 'omnicut',
@@ -159,10 +175,10 @@ export const TOOL_TO_STUDIO_MAP: Record<string, StudioKey> = {
  */
 export const COPILOT_STUDIO_CHIPS: Record<StudioKey, string[]> = {
   trinity: [
-    '拆解当前选题爆款基因并立项',
-    '把公众号长文切为文颜·青金石主题',
-    '生成精良抖音 9:16 短视频',
-    '生成 B站 16:9 分章节深度长视频',
+    '帮我看看今天有哪些值得写的热点选题',
+    '围绕当前选题写一篇公众号深度文章并套用文颜·青金石主题',
+    '围绕当前选题生成一条 9:16 抖音短视频脚本与成片',
+    '查看最近创作草稿并安排本周发布排期',
   ],
   omnicut: [
     '用 PySceneDetect 智能切分当前时间轴',
@@ -188,9 +204,9 @@ export const COPILOT_STUDIO_CHIPS: Record<StudioKey, string[]> = {
     '查看并触发定时自动化规则',
   ],
   connectors: [
-    '并发探活全部 16 个开源接入点',
-    '导出 n8n 与 Dify 集成蓝图',
-    '查看 16 个开源引擎混合路由状态',
+    '并发探活全部 16 个外部插件连接状态',
+    '导出 n8n 与 Dify 集成配置',
+    '查看 16 款外部工具混合路由状态',
   ],
   publisher: [
     '生成 4 组爆款标题并预测 CTR',
@@ -199,13 +215,13 @@ export const COPILOT_STUDIO_CHIPS: Record<StudioKey, string[]> = {
   ],
   radar: [
     '刷新抓取全网 16 平台实时热榜',
-    '查看并管理创作者 RSS 订阅源',
+    '查看并管理对标账号 RSS 订阅源',
     '同步全部订阅源并提取纯净正文',
   ],
   aihot: [
-    '筛选高分 AI 情报信号并查看热度聚类',
-    '编译今日 AIHOT 精选情报日报',
-    '查看 AIHOT 评分提示词模板库',
+    '筛选高分 AI 资讯动态并查看热点聚类',
+    '编译今日 AI 科技动态精选日报',
+    '查看 AI 资讯评分提示词模板库',
   ],
   replicator: [
     '构建当前选题的横纵证据档案',
@@ -214,8 +230,8 @@ export const COPILOT_STUDIO_CHIPS: Record<StudioKey, string[]> = {
   ],
   extractor: [
     '探测 B站热门视频并无水印下载入库',
-    '对当前视频素材执行 FFmpeg 去水印与 dHash 去重',
-    '对当前素材执行智能高光分镜切片',
+    '对当前视频素材执行去水印与去重处理',
+    '提取当前视频字幕与分离音频',
   ],
   video: [
     '制作一期阿泽×知夏双人对话播客',
@@ -223,35 +239,35 @@ export const COPILOT_STUDIO_CHIPS: Record<StudioKey, string[]> = {
     '导出剪映专业版四轨可编辑草稿 .zip',
   ],
   autopilot: [
-    '围绕当前选题执行 STORM 三视角深度调研',
-    '一键执行五阶段全链路 Autopilot 自动生产流水线',
-    '围绕当前选题产出图文图表并自动排入日历',
+    '围绕当前选题执行多视角深度调研',
+    '一键执行批量图文与视频自动生成流水线',
+    '围绕当前选题产出图文图表并自动排入发布日历',
   ],
   agent: [
-    '列出当前全部 64 个原子工具并检查运行状态',
+    '列出当前全部原子工具并检查运行状态',
     '围绕当前选题生成对比柱状图、A/B 标题并排入日历',
-    '并发探活全部 16 个开源接入点并导出 MCP 蓝图',
+    '检测全部 16 款插件连接并导出 MCP 配置',
   ],
   settings: [
-    '查看当前创作者人设、品牌语态与系统配置',
-    '查看全部 27 个 AIHOT 评分与编译提示词',
-    '并发探活全部 16 个开源引擎连接器健康度',
+    '查看当前账号人设、品牌语态与系统配置',
+    '查看全部评分与写作提示词模板',
+    '检测全部 16 款外部工具连接健康度',
   ],
 };
 
 /**
- * Canonical 15-Studio x 64-Tool Human <-> AI 1:1 Parity Matrix Fallback
+ * Canonical 15-Studio x 67-Tool Human <-> AI 1:1 Parity Matrix Fallback
  */
 export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
   {
     studio_key: 'trinity',
-    studio_label: STUDIO_LABELS.trinity,
-    group_label: '创作与编排',
+    studio_label: '工作台与全案生成',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.trinity,
     manual_operations: [
-      '热点对标立项与反同质化切角选择',
-      '公众号四章深文生成与 5 套文颜内联主题切换',
-      '抖音 9:16 安全区短视频与 8 镜脚本合成',
-      'B站 16:9 分章节长视频与 .bcc 字幕工程生成',
+      '今日热点速览、一句话快捷创作与最近草稿箱直达',
+      '公众号深度文章生成与文颜/微信排版主题切换',
+      '抖音 9:16 短视频与 8 镜脚本合成',
+      'B站 16:9 分章节长视频与字幕工程生成',
     ],
     ai_tools: [
       'create_trinity_benchmark_campaign',
@@ -265,80 +281,12 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
     sample_prompt: '把公众号长文切为文颜·青金石主题',
   },
   {
-    studio_key: 'omnicut',
-    studio_label: STUDIO_LABELS.omnicut,
-    group_label: '创作与编排',
-    manual_operations: [
-      '五轨时间轴检视与剪映/三端工程导入',
-      'PySceneDetect 智能镜头切分',
-      'AE 关键帧缓动曲线、转场与青橙调色',
-      'MLT C++ / FFmpeg / MoviePy 渲染 MP4 与 6 格式 (.fcpxml/.otio) 交换导出',
-    ],
-    ai_tools: [
-      'inspect_omnicut_timeline',
-      'import_to_omnicut_nle',
-      'import_jianying_draft_to_omnicut',
-      'auto_cut_omnicut_scenedetect',
-      'ai_edit_omnicut_timeline',
-      'render_omnicut_nle_master',
-      'export_omnicut_interchange_format',
-    ],
-    coverage_pct: 100,
-    sample_prompt: '用 PySceneDetect 智能切分当前时间轴',
-  },
-  {
-    studio_key: 'autopilot',
-    studio_label: STUDIO_LABELS.autopilot,
-    group_label: '创作与编排',
-    manual_operations: [
-      'Stanford STORM 多视角交叉质询调研',
-      '五阶段全链路图文/播客/视频/剪映/发布包批处理',
-    ],
-    ai_tools: ['run_storm_topic_research', 'run_full_autopilot_dag'],
-    coverage_pct: 100,
-    sample_prompt: '围绕当前选题执行 STORM 三视角深度调研',
-  },
-  {
-    studio_key: 'agent',
-    studio_label: STUDIO_LABELS.agent,
-    group_label: '创作与编排',
-    manual_operations: [
-      '1+6 分层多智能体 DAG 战役调度',
-      'ReAct 上下文感知多步工具编排与 SKILL.md 双模运行',
-      'OpenAI Function-Calling / MCP 标准清单导出',
-    ],
-    ai_tools: [
-      'run_full_autopilot_dag',
-      'run_flagship_trinity_campaign',
-      'export_ecosystem_blueprints',
-    ],
-    coverage_pct: 100,
-    sample_prompt: '围绕当前选题生成对比柱状图、A/B 标题并排入日历',
-  },
-  {
-    studio_key: 'calendar',
-    studio_label: STUDIO_LABELS.calendar,
-    group_label: '创作与编排',
-    manual_operations: [
-      '新建多平台排期看板卡片',
-      '五阶段看板拖拽流转 (选题池 -> 已排期 -> 已发布) 与删除',
-      'Cron 定时自动化规则新建、启停与手动触发',
-    ],
-    ai_tools: [
-      'schedule_content_calendar',
-      'move_calendar_card_stage',
-      'manage_cron_automation_rule',
-    ],
-    coverage_pct: 100,
-    sample_prompt: '新建明日 20:00 的多端排期卡片',
-  },
-  {
     studio_key: 'radar',
     studio_label: STUDIO_LABELS.radar,
-    group_label: '发现与素材',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.radar,
     manual_operations: [
-      '16 平台实时热榜刷新与关键词检索',
-      '创作者 RSS / GitHub / UP主订阅增删启停与全量同步',
+      '16 平台实时热搜刷新、关键词检索与一键写文章/做视频',
+      '对标账号 RSS / GitHub / UP主订阅增删启停与同步',
       'Crawl4AI / Jina 网页纯净正文提取',
     ],
     ai_tools: [
@@ -354,11 +302,11 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
   {
     studio_key: 'aihot',
     studio_label: STUDIO_LABELS.aihot,
-    group_label: '发现与素材',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.aihot,
     manual_operations: [
-      'AI 情报双维度评分筛选与热点聚类',
-      'AIHOT 日报 / 周报 / 月刊自动编译',
-      '27 套评分与编译 Prompt 模板检视与调优',
+      '前沿 AI 科技动态双维度评分筛选与热点聚合',
+      'AI 资讯日报 / 周报 / 月刊自动编译',
+      '27 套评分与编译提示词模板检视与调优',
     ],
     ai_tools: [
       'rank_aihot_signals',
@@ -366,16 +314,16 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
       'manage_studio_settings_and_prompts',
     ],
     coverage_pct: 100,
-    sample_prompt: '筛选高分 AI 情报信号并查看热度聚类',
+    sample_prompt: '筛选高分 AI 资讯动态并查看热点聚类',
   },
   {
     studio_key: 'harvester',
     studio_label: STUDIO_LABELS.harvester,
-    group_label: '发现与素材',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.harvester,
     manual_operations: [
       '跨平台视频链接画质探测、单条与多链接批量无水印下载',
-      '免版权 B-Roll 视觉空镜检索与标准化入库',
-      '智能高光镜头切分、MP3 音频与字幕提取、素材库标签管理',
+      '免版权 B-Roll 空镜检索与标准化入库',
+      '智能高光镜头切分、音频与字幕提取、素材标签管理',
     ],
     ai_tools: [
       'probe_video_url',
@@ -391,13 +339,25 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
     sample_prompt: '检索 AI 数据中心免版权 B-Roll 空镜',
   },
   {
+    studio_key: 'extractor',
+    studio_label: STUDIO_LABELS.extractor,
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.extractor,
+    manual_operations: [
+      'B站热门视频直选与无水印提取',
+      'FFmpeg 视频去水印、字幕提取、音频分离与 dHash 去重',
+    ],
+    ai_tools: ['dewatermark_media_asset', 'probe_video_url', 'harvest_video_ytdlp'],
+    coverage_pct: 100,
+    sample_prompt: '对当前视频素材执行去水印与去重处理',
+  },
+  {
     studio_key: 'replicator',
     studio_label: STUDIO_LABELS.replicator,
-    group_label: '发现与素材',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.replicator,
     manual_operations: [
       '选题证据档案库建立',
-      '爆款长文钩子/结构拆解与短视频分镜拆解',
-      '四套人设反同质化改写克隆与 5-gram/dHash 原创度审计',
+      '对标爆款文章结构拆解与短视频分镜拆解',
+      '四套人设改写与原创度检查',
     ],
     ai_tools: [
       'build_evidence_dossier',
@@ -410,26 +370,14 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
     sample_prompt: '拆解对标爆款长文钩子与叙事结构',
   },
   {
-    studio_key: 'extractor',
-    studio_label: STUDIO_LABELS.extractor,
-    group_label: '发现与素材',
-    manual_operations: [
-      'B站热门视频直选与无水印提取',
-      'FFmpeg 去水印精修、镜像微变速与 dHash 汉明距离去重',
-    ],
-    ai_tools: ['dewatermark_media_asset', 'probe_video_url', 'harvest_video_ytdlp'],
-    coverage_pct: 100,
-    sample_prompt: '对当前视频素材执行 FFmpeg 去水印与 dHash 去重',
-  },
-  {
     studio_key: 'editorial',
     studio_label: STUDIO_LABELS.editorial,
-    group_label: '精修工坊',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.editorial,
     manual_operations: [
-      '文章库检视、深度主稿撰写与 HKR 三维评分',
-      '14 套文颜 (@wenyan-md) / doocs 内联 CSS 主题实时切换与改稿',
+      'AI 辅助写公众号深度文章与 HKR 质量评分',
+      '14 套文颜 (@wenyan-md) / 微信排版主题实时切换与复制富文本',
       '对比柱状图、六维雷达图、SOP 流程图、金句海报生成',
-      '小红书 3:4 套卡切片与五平台原生语态改写',
+      '小红书 3:4 配图套卡生成与多平台文案改写',
     ],
     ai_tools: [
       'list_and_inspect_articles',
@@ -448,13 +396,35 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
     sample_prompt: '切换当前文章为文颜·橙心主题',
   },
   {
+    studio_key: 'omnicut',
+    studio_label: STUDIO_LABELS.omnicut,
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.omnicut,
+    manual_operations: [
+      '多轨时间轴视频剪辑与剪映草稿导入',
+      'PySceneDetect 智能切镜与字幕配音编辑',
+      '关键帧动效曲线、转场与电影感滤镜调色',
+      '导出 MP4 成片与剪映/Premiere/达芬奇 6 种工程格式',
+    ],
+    ai_tools: [
+      'inspect_omnicut_timeline',
+      'import_to_omnicut_nle',
+      'import_jianying_draft_to_omnicut',
+      'auto_cut_omnicut_scenedetect',
+      'ai_edit_omnicut_timeline',
+      'render_omnicut_nle_master',
+      'export_omnicut_interchange_format',
+    ],
+    coverage_pct: 100,
+    sample_prompt: '用 PySceneDetect 智能切分当前时间轴',
+  },
+  {
     studio_key: 'video',
     studio_label: STUDIO_LABELS.video,
-    group_label: '精修工坊',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.video,
     manual_operations: [
-      '神经网络 TTS 配音、多轨短视频合成与三比例封面生成',
-      '阿泽×知夏双人对话播客脚本与演播室成片渲染',
-      '数字人口播画中画 (PiP) 叠加与剪映专业版多轨草稿导出',
+      '输入文案自动配音、短视频一键成片与多比例封面生成',
+      '阿泽×知夏双人对话播客脚本与成片渲染',
+      '数字人口播画中画叠加与剪映草稿导出',
     ],
     ai_tools: [
       'synthesize_neural_tts',
@@ -470,11 +440,11 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
   {
     studio_key: 'publisher',
     studio_label: STUDIO_LABELS.publisher,
-    group_label: '分发与系统',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.publisher,
     manual_operations: [
-      '四原型爆款标题生成与五维 CTR 点击率评分预测',
-      '五平台字数、短标题标点与广告法敏感词合规校验',
-      '五端发布资源包 (.zip) 打包与平台发布任务派发',
+      '4 组爆款标题生成与点击率评分预测',
+      '公众号/抖音/视频号/B站/小红书格式与敏感词检查',
+      '五平台发布资源包打包与一键发布任务派发',
     ],
     ai_tools: [
       'generate_ab_ctr_titles',
@@ -486,13 +456,59 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
     sample_prompt: '生成 4 组爆款标题并预测 CTR',
   },
   {
+    studio_key: 'calendar',
+    studio_label: STUDIO_LABELS.calendar,
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.calendar,
+    manual_operations: [
+      '新建多平台内容发布排期卡片',
+      '五阶段排期看板流转 (待制作 -> 待审核 -> 待发布 -> 已发布)',
+      '定时自动任务规则新建、启停与手动触发',
+    ],
+    ai_tools: [
+      'schedule_content_calendar',
+      'move_calendar_card_stage',
+      'manage_cron_automation_rule',
+    ],
+    coverage_pct: 100,
+    sample_prompt: '新建明日 20:00 的多端排期卡片',
+  },
+  {
+    studio_key: 'agent',
+    studio_label: STUDIO_LABELS.agent,
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.agent,
+    manual_operations: [
+      '1+6 多智能体协作任务调度',
+      '上下文感知工具调用与技能库 (SKILL.md) 运行',
+      '业务数据模型检视与 MCP 标准工具清单导出',
+    ],
+    ai_tools: [
+      'run_full_autopilot_dag',
+      'run_flagship_trinity_campaign',
+      'export_ecosystem_blueprints',
+    ],
+    coverage_pct: 100,
+    sample_prompt: '围绕当前选题生成对比柱状图、A/B 标题并排入日历',
+  },
+  {
+    studio_key: 'autopilot',
+    studio_label: STUDIO_LABELS.autopilot,
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.autopilot,
+    manual_operations: [
+      'STORM 多视角深度选题调研',
+      '全自动批量生成图文、播客、视频与发布包流水线',
+    ],
+    ai_tools: ['run_storm_topic_research', 'run_full_autopilot_dag'],
+    coverage_pct: 100,
+    sample_prompt: '围绕当前选题执行多视角深度调研',
+  },
+  {
     studio_key: 'connectors',
     studio_label: STUDIO_LABELS.connectors,
-    group_label: '分发与系统',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.connectors,
     manual_operations: [
-      '16 个旗舰开源引擎状态检视与端点配置',
-      '单节点探活、16 节点并发探活与混合路由调用测试',
-      'n8n 工作流、Dify Schema、MCP 配置与 Docker 蓝图导出',
+      '连接 Dify、ComfyUI、CosyVoice 等 16 款外部工具与地址配置',
+      '单插件与全量插件连接测试',
+      '导出 n8n、Dify、MCP 与 Docker 集成配置',
     ],
     ai_tools: [
       'list_ecosystem_connectors',
@@ -501,19 +517,19 @@ export const CANONICAL_PARITY_MATRIX: ParityStudioRow[] = [
       'export_ecosystem_blueprints',
     ],
     coverage_pct: 100,
-    sample_prompt: '并发探活全部 16 个开源接入点',
+    sample_prompt: '并发探活全部 16 个外部插件连接状态',
   },
   {
     studio_key: 'settings',
     studio_label: STUDIO_LABELS.settings,
-    group_label: '分发与系统',
+    group_label: STUDIO_GROUP_LABEL_BY_KEY.settings,
     manual_operations: [
-      '创作者人设、品牌语态、默认配音与排版主题读取与更新',
-      '全站 Prompt 提示词资产检视与在线修订',
+      '大模型 API、账号人设、默认配音与微信主题配置',
+      '全站提示词模板检视与在线编辑',
     ],
     ai_tools: ['manage_studio_settings_and_prompts'],
     coverage_pct: 100,
-    sample_prompt: '查看当前创作者人设、品牌语态与系统配置',
+    sample_prompt: '查看当前账号人设、品牌语态与系统配置',
   },
 ];
 
@@ -529,6 +545,13 @@ export function buildLiveUiContext(): AgentUiContext {
     asset_id: st.activeAssetId ?? undefined,
     dossier_id: st.activeDossierId ?? undefined,
   };
+}
+
+function sanitizeLegacyJargon(text: string): string {
+  return text.replace(
+    /\u4e00\u6e90\u4e09\u7aef(?:\u521b\u4f5c|\u65d7\u8230\u5de5\u574a|\u6218\u5f79)?/g,
+    '工作台与全案生成',
+  );
 }
 
 export function normalizeParityRows(rawPayload: unknown): ParityStudioRow[] {
@@ -570,18 +593,23 @@ export function normalizeParityRows(rawPayload: unknown): ParityStudioRow[] {
       rec.ui_operations ||
       rec.manual_actions ||
       rec.operations;
-    const manualOps: string[] = Array.isArray(rawOps)
-      ? rawOps
-          .map((op) => {
-            if (typeof op === 'string') return stripEmojis(op);
-            if (op && typeof op === 'object') {
-              const o = op as Record<string, unknown>;
-              return stripEmojis(o.label || o.manual_action || o.operation || o.name || '');
-            }
-            return '';
-          })
-          .filter(Boolean)
-      : fallback.manual_operations;
+    const manualOps: string[] =
+      key === 'trinity'
+        ? fallback.manual_operations
+        : Array.isArray(rawOps)
+          ? rawOps
+              .map((op) => {
+                if (typeof op === 'string') return sanitizeLegacyJargon(stripEmojis(op));
+                if (op && typeof op === 'object') {
+                  const o = op as Record<string, unknown>;
+                  return sanitizeLegacyJargon(
+                    stripEmojis(o.label || o.manual_action || o.operation || o.name || ''),
+                  );
+                }
+                return '';
+              })
+              .filter(Boolean)
+          : fallback.manual_operations;
 
     const rawTools =
       rec.ai_tools || rec.tools || rec.mapped_tools || rec.tool_names;
@@ -597,20 +625,26 @@ export function normalizeParityRows(rawPayload: unknown): ParityStudioRow[] {
           .filter(Boolean)
       : fallback.ai_tools;
 
-    const prompt = stripEmojis(
-      rec.sample_prompt ||
-        rec.example_prompt ||
-        rec.try_prompt ||
-        rec.quick_prompt ||
-        fallback.sample_prompt,
+    const prompt = sanitizeLegacyJargon(
+      stripEmojis(
+        rec.sample_prompt ||
+          rec.example_prompt ||
+          rec.try_prompt ||
+          rec.quick_prompt ||
+          fallback.sample_prompt,
+      ),
     );
 
     byKey.set(key, {
       studio_key: key,
       studio_label:
-        STUDIO_LABELS[key] ||
-        stripEmojis(rec.studio_label || rec.label || rec.name || fallback.studio_label),
-      group_label: stripEmojis(rec.group_label || rec.group || fallback.group_label),
+        key === 'trinity'
+          ? '工作台与全案生成'
+          : STUDIO_LABELS[key] ||
+            sanitizeLegacyJargon(
+              stripEmojis(rec.studio_label || rec.label || rec.name || fallback.studio_label),
+            ),
+      group_label: STUDIO_GROUP_LABEL_BY_KEY[key] || fallback.group_label,
       manual_operations: manualOps.length > 0 ? manualOps : fallback.manual_operations,
       ai_tools: aiTools.length > 0 ? aiTools : fallback.ai_tools,
       coverage_pct: Number(rec.coverage_pct ?? 100),

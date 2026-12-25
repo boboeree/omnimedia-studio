@@ -138,11 +138,11 @@ function cleanMultilineText(val: unknown): string {
 }
 
 const COMPACT_DRIVER_LABELS: Record<string, string> = {
-  auto: 'Auto',
-  claude_agent_sdk: 'Claude SDK',
-  deepseek_harness: 'DeepSeek dsh',
-  universal_openai_mcp: 'OpenAI+MCP',
-  local_deterministic: 'Local',
+  auto: '智能路由',
+  claude_agent_sdk: 'Claude',
+  deepseek_harness: 'DeepSeek',
+  universal_openai_mcp: '通用模型',
+  local_deterministic: '本地引擎',
 };
 
 const COMPACT_PERMISSION_LABELS: Record<string, string> = {
@@ -155,12 +155,12 @@ const EXTRA_FOURTH_STUDIO_CHIP: Partial<Record<StudioKey, string>> = {
   calendar: '将当前完稿资产自动排入本周黄金档日历',
   connectors: '生成标准 MCP 与 Claude SDK 进程内桥接配置',
   publisher: '一键派发五端合规发布作业单并同步日历状态',
-  radar: '从最新热榜筛选高潜命题并直接建立一源三端战役',
-  aihot: '将高分 AI 情报聚类转化为公众号深文选题立项',
+  radar: '从最新热榜挑选高潜选题，直接生成公众号大纲与短视频脚本',
+  aihot: '将高分 AI 资讯整理为公众号深度文章选题与大纲',
   replicator: '用硬核实测人设反同质化改写当前拆解样本',
   extractor: '提取当前视频纯净人声音轨与时间轴双语字幕',
   video: '为当前视频工程批量渲染 16:9 / 9:16 / 3:4 三比例封面',
-  autopilot: '检视最近一次全链路批处理产物并同步至分发中心',
+  autopilot: '检视最近一次全链路批处理产物并同步至一键发布',
   agent: '查询 6 大业务域实时实体实例并检查 1:1 工具对齐率',
   settings: '检视本地 SQLite WAL 数据表状态与混合模型路由策略',
 };
@@ -1483,7 +1483,7 @@ export function AiCopilotDrawer() {
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        toast.error(`OmniAgent 执行失败：${cleanInlineText(msg)}`);
+        toast.error(`AI 助手 执行失败：${cleanInlineText(msg)}`);
         setTurns((prev) => [
           ...prev,
           {
@@ -1576,7 +1576,7 @@ export function AiCopilotDrawer() {
     <aside
       id="ai-copilot-drawer"
       className={`ai-copilot-drawer ${copilotOpen ? 'is-open' : 'is-closed'} ${isWide ? 'is-wide' : 'is-normal'}`}
-      aria-label="OmniAgent 全局智能助手"
+      aria-label="AI 助手 全局智能助手"
       aria-hidden={!copilotOpen}
     >
       <style>{SCOPED_COPILOT_CSS}</style>
@@ -1596,7 +1596,7 @@ export function AiCopilotDrawer() {
             background: '#FFFFFF',
           }}
         >
-          {/* Left: 22px #09090B badge + OmniAgent + subtle 67 Tools soft pill */}
+          {/* Left: 22px #09090B badge + AI 助手 + subtle 67 Tools soft pill */}
           <div
             style={{
               display: 'flex',
@@ -1630,15 +1630,14 @@ export function AiCopilotDrawer() {
                 whiteSpace: 'nowrap',
               }}
             >
-              OmniAgent
+              AI 助手
             </span>
 
-            <Tooltip content="查看原生原子工具与业务域本体中枢">
+            <Tooltip content="查看全站工具与业务数据模型">
               <button
                 id="btn-copilot-open-parity"
                 type="button"
                 onClick={() => navigateTo('agent', { tab: 'ontology' })}
-                className="studio-mono"
                 style={{
                   appearance: 'none',
                   border: 'none',
@@ -1653,7 +1652,7 @@ export function AiCopilotDrawer() {
                   lineHeight: 1.4,
                 }}
               >
-                {toolCount} Tools
+                {toolCount} 项工具
               </button>
             </Tooltip>
           </div>
@@ -2050,7 +2049,7 @@ export function AiCopilotDrawer() {
                             color: '#09090B',
                           }}
                         >
-                          OmniAgent
+                          AI 助手
                         </span>
 
                         {driverPillText ? (
@@ -2442,7 +2441,7 @@ export function AiCopilotDrawer() {
                                           marginBottom: 3,
                                         }}
                                       >
-                                        Args
+                                        调用参数
                                       </div>
                                       <pre
                                         className="studio-mono"
@@ -2471,7 +2470,7 @@ export function AiCopilotDrawer() {
                                             marginBottom: 3,
                                           }}
                                         >
-                                          Result
+                                          返回结果
                                         </div>
                                         <pre
                                           className="studio-mono"
@@ -2930,7 +2929,7 @@ export function AiCopilotDrawer() {
               ref={textareaRef}
               id="copilot-prompt-input"
               rows={2}
-              placeholder={`交给 OmniAgent 处理「${STUDIO_LABELS[activeStudio]}」任务，支持 @Entity:ID 与 /plan...`}
+              placeholder={`交给 AI 助手处理「${STUDIO_LABELS[activeStudio]}」任务，比如写文章、剪视频或排期...`}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -2968,9 +2967,9 @@ export function AiCopilotDrawer() {
                   disabled={busy}
                   onClick={() => handleToggleSlashCommand('/plan')}
                   className={`manus-ghost-pill ${input.startsWith('/plan') ? 'is-active' : ''}`}
-                  title="先拆解分步执行计划与依赖工具链，再按步骤推进"
+                  title="先拆解分步执行计划与工具链，再按步骤推进"
                 >
-                  /plan
+                  分步规划
                 </button>
 
                 <button
@@ -2978,9 +2977,9 @@ export function AiCopilotDrawer() {
                   disabled={busy}
                   onClick={() => handleToggleSlashCommand('/goal')}
                   className={`manus-ghost-pill ${input.startsWith('/goal') ? 'is-active' : ''}`}
-                  title="启动跨工坊多智能体端到端全矩阵交付战役"
+                  title="启动多智能体端到端全案交付任务"
                 >
-                  /goal
+                  全案生成
                 </button>
 
                 {turns.length > 0 && (
@@ -2989,9 +2988,9 @@ export function AiCopilotDrawer() {
                     disabled={busy}
                     onClick={() => handleToggleSlashCommand('/compact')}
                     className="manus-ghost-pill"
-                    title="压缩长对话历史并保留关键实体引用与资产锚点"
+                    title="精简长对话历史并保留关键引用与草稿进度"
                   >
-                    /compact
+                    精简对话
                   </button>
                 )}
 
@@ -3007,7 +3006,7 @@ export function AiCopilotDrawer() {
                     color="gray"
                     radius="full"
                     className="manus-micro-select"
-                    aria-label="选择通用 Agent Harness 驱动"
+                    aria-label="选择模型路由驱动"
                   />
                   <Select.Content position="popper" sideOffset={6}>
                     {HARNESS_DRIVER_OPTIONS.map((drv) => (
@@ -3085,10 +3084,10 @@ export function AiCopilotDrawer() {
       <Dialog.Root open={pickerOpen} onOpenChange={setPickerOpen}>
         <Dialog.Content maxWidth="700px" style={{ borderRadius: 14 }}>
           <Dialog.Title style={{ fontSize: 16, fontWeight: 650, letterSpacing: '-0.015em' }}>
-            引用业务域实时实例 (@Entity:ID)
+            引用站内内容与草稿 (@Entity:ID)
           </Dialog.Title>
           <Dialog.Description size="2" color="gray">
-            按「6 大业务域 → 16 核心实体 → 实时 SQLite 实例」锁定操作目标，OmniAgent 将自动绑定上下文与原子工具。
+            按「6 大业务分类 → 16 类内容对象 → 实时数据记录」锁定操作目标，AI 助手将自动关联当前内容与工具。
           </Dialog.Description>
 
           <Flex direction="column" gap="3" mt="3">
@@ -3231,7 +3230,7 @@ export function AiCopilotDrawer() {
                       </Text>
                     ) : pickerInstances.length === 0 ? (
                       <Text size="2" color="gray">
-                        暂无匹配实例，可直接引用 @{pickerEntityKey}:latest 或让 OmniAgent 新建。
+                        暂无匹配实例，可直接引用 @{pickerEntityKey}:latest 或让 AI 助手 新建。
                       </Text>
                     ) : (
                       pickerInstances.map((inst) => (

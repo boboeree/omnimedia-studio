@@ -48,17 +48,28 @@ export function Sidebar() {
 
   const handleToggleDensity = () => {
     const next = toggleNavDensity();
-    toast.message(
-      next === 'full' ? '已展开全部 15 个工作台模块' : '已切换为精简 6 项核心视图',
-    );
+    toast.message(next === 'full' ? '已展开全部菜单' : '已收起次要菜单');
   };
 
   const handleRefreshStatus = async () => {
     await Promise.all([refreshOverview(), checkHealth()]);
-    toast.success('系统状态与概览指标已同步');
+    toast.success('系统状态与概览数据已同步');
   };
 
-  const statusText = healthOnline ? 'Runtime Online' : 'Runtime Offline';
+  const handleQuickNew = () => {
+    navigateTo('trinity');
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        const el = document.getElementById('workbench-quick-input') as HTMLInputElement | null;
+        if (el) {
+          el.focus();
+          el.select();
+        }
+      }, 45);
+    }
+  };
+
+  const statusText = healthOnline ? '服务运行中' : '服务未连接';
 
   return (
     <>
@@ -85,7 +96,7 @@ export function Sidebar() {
               </svg>
             </div>
             <span className="sidebar-brand-title">声浪工坊</span>
-            <span className="sidebar-brand-version studio-mono">v5</span>
+            <span className="sidebar-brand-version studio-mono">v6</span>
           </div>
         </div>
 
@@ -94,10 +105,10 @@ export function Sidebar() {
             id="btn-new-campaign"
             type="button"
             className="sidebar-primary-action"
-            onClick={() => navigateTo('trinity')}
+            onClick={handleQuickNew}
           >
             <Plus size={14} strokeWidth={2.1} aria-hidden="true" />
-            <span>新建创作战役</span>
+            <span>快速新建</span>
           </button>
         </div>
 
@@ -149,7 +160,7 @@ export function Sidebar() {
             onClick={handleToggleDensity}
           >
             <span id="nav-expand-label">
-              {navDensity === 'full' ? '收起至核心视图 (6)' : '展开全部工坊 (15)'}
+              {navDensity === 'full' ? '收起次要菜单' : '展开全部菜单'}
             </span>
             <span id="nav-expand-arrow" aria-hidden="true">
               {navDensity === 'full' ? (

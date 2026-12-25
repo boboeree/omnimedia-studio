@@ -55,17 +55,17 @@
   background: rgba(15, 23, 42, 0.26);
 }
 
-.is-bleed *,
+.oc-dark *,
 .radix-themes.dark * {
   scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
-.is-bleed *::-webkit-scrollbar-thumb,
+.oc-dark *::-webkit-scrollbar-thumb,
 .radix-themes.dark *::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.18);
 }
 
-.is-bleed *::-webkit-scrollbar-thumb:hover,
+.oc-dark *::-webkit-scrollbar-thumb:hover,
 .radix-themes.dark *::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.32);
 }
@@ -742,9 +742,10 @@ body,
 
 .app-workspace.is-bleed {
   padding: 0;
-  background: #09090b;
+  background: transparent;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .studio-page {
